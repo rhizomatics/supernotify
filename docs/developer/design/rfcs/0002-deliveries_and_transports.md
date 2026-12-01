@@ -2,6 +2,8 @@
 
 2026-09-10 · Jey Burrows · Status: complete
 
+>[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/190)
+
 See also [Principles](../design_principles.md).
 
 ## Feedback

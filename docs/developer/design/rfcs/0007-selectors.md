@@ -2,6 +2,8 @@
 
 2026-10-06 · Jey Burrows · Status: Ready for Review
 
+>[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/267)
+
 ## Summary
 
 Current design goals are to increase scope of UI, and give as much capability as possible to people who aren't technical, won't mess with YAML, and probably not with conditions.
