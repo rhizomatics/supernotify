@@ -62,7 +62,7 @@ jobs:
       with:
         category: "integration"
     - name: HACS Hassfest
-      uses: "home-assistant/actions/hassfest@86d4564712fa02543c808e3a693dd04f9d3f8361"
+      uses: "home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235"
     # mise.toml and mise.lock are the one source of the tools - ruff, ty, prek, uv and Python
     - name: Install tools
       uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
