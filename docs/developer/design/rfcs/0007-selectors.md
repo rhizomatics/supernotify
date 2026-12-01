@@ -1,4 +1,4 @@
-# RFC 0007: Quick Selectors
+# RFC 0007: Selectors
 
 2026-10-06 · Jey Burrows · Status: Ready for Review
 
@@ -8,7 +8,58 @@ Current design goals are to increase scope of UI, and give as much capability as
 
 Looking at my own use of scenarios, the biggest single thing that would cut down the number I have is filtering deliveries by priority and armed state. That covers being quiet at night, or doing something different when house is unoccupied.
 
-## Quick Selectors
+Its also common for conditions in scenarios to be relatively complicated for common logic (occupied, time of day), be duplicated across several scenarios and many tests needing only simple priority/occupancy checks.
+
+## Selectors and their Variations
+
+The conditions are generalized into selectors, with several ways of making a selection
+
+- Empty
+  - Not applied unless explicitly selected in a notification
+- Condition
+  - Standard Home Asssistant condition blocks, evaluated via HA core routines
+- Streamlined
+  - Limited set of criteria fields available to construct simple AND/OR/NAND logic
+- Pre-Defined
+  - Common conditions that are built into Supernotify
+
+### Potential Developments
+
+- Delegated
+  - Selection delegated to a script or AI Task
+  - Possibility, however could be inefficient and expensive, so future possibility not in current scope
+- Sharable Selectors
+  - Create them as [Helpers](https://www.home-assistant.io/docs/configuration/helpers/), in a similar way that *Times of the Day* sensors are defined and used.
+  - For example, time/occupancy based ones like 'bedtime', 'getting ready for work', day of year based like 'Xmas' or anything else HA conditions can express.
+  - These could also be used anywhere else in Home Assistant.
+  - Built-in ones are presumed to be straight forward to be efficiently event driven (much as AutoArm does) and offered as a `binary_sensor`.
+  - Existing scenario logic available for making others available as sensors
+  - Restricted to conditions that refer to non notification state, e.g. not using `priority`.
+
+### Where Used
+
+While these would be back-ported to scenarios and YAML, the primary target is ConfigFlow UI, including proposed ([RFC0013](./0013-rules.md) rules.
+
+## Conditional Selectors
+
+Reuses Home Assistant condition builder UI.
+
+## Streamlined Selectors
+
+A UI offers a restricted set of fields:
+
+- Multi-select priority
+  - Invert button considered, but not required, since very small set of priorities, so easy to define the inverse set
+- Multi-select Alarm Control Panel Arm Stats
+  - Only the primary ones, leave out ephemeral
+- Multi-select Occupancy
+- Entities and value, with suggestion to use Time of Day, Calendar etc sensor
+- A master button to choose "all of these","any of these","none of these"
+  - Suggestion to use regular conditions for anything more complex
+
+## Pre-defined Selectors
+
+> Lesser priority, if streamlined are quick to define, so reserve for later phase
 
 A combination of priority and armed state, which makes a simple alternative both to AND/OR login in conditions, and to the need for scenarios.
 
@@ -18,7 +69,7 @@ They are intentionally simplistic, no regular expressions, no conditional logic 
 
 This also means the general integration settings needs a way of selecting which alarm control panel, though as most people have 0..1 panels, it can automatically choose the first and allow that to be overridden. Most to benefit are **Auto Arm** users, where the `ARMED_HOME`, `ARMED_AWAY` is automatically set based on occupancy.
 
-### Example Selectors
+### Example Pre-Defined Selectors
 
 ```yaml
 - LOW_PRIORITY_DISARMED

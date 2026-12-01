@@ -55,7 +55,7 @@ Test only with Home Assistant's own `pytest-home-assistant` package, which repla
 ### Quick Selectors
 
 Minimize need of scenarios and conditional logic.
-[RFC0007](design/rfcs/0007-quick_selectors.md)
+[RFC0007](design/rfcs/0007-selectors.md)
 
 ### Live Notifications
 
