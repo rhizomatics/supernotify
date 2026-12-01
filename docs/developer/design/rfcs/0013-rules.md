@@ -1,4 +1,4 @@
-# RFC 0012: Rules
+# RFC 0013: Rules
 
 2026-11-08 · Jey Burrows · Status: draft
 
