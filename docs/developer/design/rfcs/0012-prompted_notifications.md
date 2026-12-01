@@ -23,4 +23,4 @@ data:
 
 ## Scenarios
 
-Use a scenario to set `content_prompt` and/or `delivery_prompt`.  The prompt will be given the condition variables as context and can generate config like a scenario, including target and delivery selection.
+See [RFC0013 - Rules](./0013-rules.md) for an equivalent to scenarios for prompted control.

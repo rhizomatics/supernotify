@@ -1,0 +1,65 @@
+# RFC 0012: Rules
+
+2026-11-08 · Jey Burrows · Status: draft
+
+Provide a UI-first alternative to scenarios, that offer the core most useful functionality without the full flexibility of scenarios where that's beyond UI ability.
+
+Allow the output of scenarios (delivery selection, delivery options, action groups, media) to be set from fixed text, templates, or delegated to a script or AI task. There will be distinct subtype of rules, with UI tailored for each. Scripts can also be provided by script Blueprints.
+
+Rules are created as config entries, like Transport and Recipient, and have the same naming scheme as them to work around HA UI limitations with large numbers of config entries.
+
+## Undelegated
+
+Two types
+
+- advanced ones with free text YAML for delivery and media, and selectors for action groups
+- simpler ones that have some pre-canned action-like outcomes, such as override priority and delivery selection, suppressing the notification altogether, overriding message/spoken_message/title/targets. These should use the same UI elements as the `supernotify.notify` call.
+
+## Delegation
+
+### Configuration
+- All
+  - Selection
+    - As defined in [RFC0007](./0007-selectors.md)
+- AI Tasks
+  - `entity_id` - LLM entity, empty for default
+  - `instruction` - the prompt embedded in the rule, default provided by Supernotify
+- Scripts
+  - Script entity
+  - Additional variables
+    - Variable name and text or template value
+  - Reuse standard script config flow as used by automations
+
+### Inputs
+
+- AI tasks will be provided with
+  - `attachments` - optionally any attached media
+  - `structured_data` - the expected response schema
+  - `state` - (`evaluate` only) condition variables that are provided to conditions.
+  - `instruction` - `generate_data` and `generate_image` will be provided with condition variables as addition to the instruction, and also Supernofify specific skill guidance
+- Scripts will get the condition variables as input variables, and the configured additional variables
+
+### Outputs
+
+- Scripts provide a `response_variable` that matches the scenario schema for delivery, delivery selection, media and action groups.
+  - These are each optional, and it can return any empty JSON or null value in which case no overrides take place
+  - Script output can be everything scenario can do, including switching off deliveries and wildcarding
+    - The message/spoken_message/title and priority may also be overridden in for deliveries
+  - Scripts may do other automation calls too, albeit not suggested or recommended by Supernotify
+- AI Tasks
+   - `ai_task.generate_data` called, to provide same output as script/scenario
+   - `ai_task.evaluate` with various flavours
+     - `yes/no` go ahead with notification
+     - `choice` for priority
+     - `choice` for delivery methods
+     - `choice` for targets
+    - `ai_task.generate_image` to generate a `media` attachment
+      - `ai_task.clear_image` incorporated into housekeeping
+
+## Phasing
+
+### 1 - Basic AI Rule
+
+Add a rule, with the RFC0007 streamlined selector, and action for `ai_task.generate_data`. Use this in practice to get feedback on AI use in general, before adding the other flavours of AI Task, or [RFC0012](./0012-prompted_notifications.md)
+
+### 2 - Predefined R

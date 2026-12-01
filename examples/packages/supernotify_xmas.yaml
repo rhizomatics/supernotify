@@ -1,0 +1,58 @@
+# Christmas doorbell and greeting for Supernotify, tuned from the Home Assistant UI
+# https://supernotify.rhizomatics.org.uk/recipes/seasonal_greetings/
+
+input_number:
+  xmas_days_before:
+    name: Christmas starts, days before the 25th
+    icon: mdi:calendar-start
+    min: 0
+    max: 24
+    step: 1
+    mode: box
+  xmas_days_after:
+    name: Christmas ends, days after the 25th
+    icon: mdi:calendar-end
+    min: 0
+    max: 12
+    step: 1
+    mode: box
+
+input_select:
+  xmas_tune:
+    name: Christmas doorbell tune
+    icon: mdi:music
+    options:
+      - christmas_05
+      - bell_02
+      - amzn_sfx_church_bell_1x_02
+
+input_text:
+  xmas_greeting:
+    name: Christmas greeting
+    icon: mdi:pine-tree
+
+supernotify:
+  scenarios:
+    xmas:
+      alias: Christmas season
+      conditions:
+        - >-
+          {% set today = now().date() %}
+          {% set this_xmas = today.replace(month=12, day=25) %}
+          {% set last_xmas = this_xmas.replace(year=today.year - 1) %}
+          {% set before = states('input_number.xmas_days_before') | int(0) %}
+          {% set after = states('input_number.xmas_days_after') | int(0) %}
+          {{ -before <= (today - this_xmas).days <= after or (today - last_xmas).days <= after }}
+      delivery:
+        doorbell_rang: # change this to the name of your own chime delivery
+          enabled:
+          data:
+            chime_tune: "{{ states('input_select.xmas_tune') }}"
+        .*: # every other delivery
+          enabled:
+          data:
+            message_template: >-
+              {{ notification_message }}
+              {%- if has_value('input_text.xmas_greeting') and notification_priority not in ('critical', 'high') %}
+              {{ states('input_text.xmas_greeting') }}
+              {%- endif %}
