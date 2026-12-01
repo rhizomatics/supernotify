@@ -206,7 +206,7 @@
         <changefreq>daily</changefreq>
     </url>
     <url>
-        <loc>https://supernotify.rhizomatics.org.uk/latest/developer/design/rfcs/0007-quick_selectors/</loc>
+        <loc>https://supernotify.rhizomatics.org.uk/latest/developer/design/rfcs/0007-selectors/</loc>
         <lastmod>2026-12-01</lastmod>
         <changefreq>daily</changefreq>
     </url>
@@ -232,6 +232,11 @@
     </url>
     <url>
         <loc>https://supernotify.rhizomatics.org.uk/latest/developer/design/rfcs/0012-prompted_notifications/</loc>
+        <lastmod>2026-12-01</lastmod>
+        <changefreq>daily</changefreq>
+    </url>
+    <url>
+        <loc>https://supernotify.rhizomatics.org.uk/latest/developer/design/rfcs/0013-rules/</loc>
         <lastmod>2026-12-01</lastmod>
         <changefreq>daily</changefreq>
     </url>
