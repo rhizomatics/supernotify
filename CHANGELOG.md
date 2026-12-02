@@ -34,6 +34,13 @@
     - Deliveries spread over files with `!include_dir_*`, written in flow style, or using anchors, can be read but not saved
   - Implemented by ([#337](https://github.com/rhizomatics/supernotify/issues/337)), contributed by @lollox80
 
+### Delivery Tracking
+- New `tracking: confirm_receipt` on a delivery, or as a field of the notification, to fall back when a *Mobile Push* never arrives, for example to an Alexa announcement when the phone is off ([#341](https://github.com/rhizomatics/supernotify/issues/341)), contributed by @lollox80
+  - Android phones are sent `confirmation: true` and a `tag`, and their `mobile_app_notification_received` events are waited for, 20 seconds by default
+  - When they don't come in time, the delivery's own `fallback:` list is tried, as if it had failed, unless it already fell back
+  - `devices` chooses which phones to ask, leaving out by default those nobody is using, and `when: any_missing` falls back when any of them didn't confirm, rather than none
+  - The archived notification shows what was awaited and received, and is archived once the wait is over, see [Tracking](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#tracking)
+
 ## 🐛 Bug fixes
 - *Actions*: the `supernotify.*` actions, such as `supernotify.notify` and `supernotify.snooze`, are there from when Home Assistant starts, rather than only once Supernotify has loaded.
   - Automations using them no longer fails to validate while it starts, or if it failed to start.

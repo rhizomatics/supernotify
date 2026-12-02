@@ -241,6 +241,31 @@ entry exists) and no `mobile_push` delivery is configured, a `mobile_push` deliv
 generated automatically and fires on every notification, with targets resolved per-recipient
 from the HA Companion App at delivery time.
 
+## Confirming Receipt
+
+With [`tracking: confirm_receipt`](../configuration/deliveries.md#tracking) on the delivery, or on the
+notification, Supernotify asks each Android phone to confirm the notification arrived, and falls back to the
+delivery's `fallback:` list when it doesn't in time.
+
+- Android only: the Companion App on Android fires `mobile_app_notification_received` for a notification
+  sent with `confirmation: true`, the iPhone app doesn't, so iPhones aren't asked, and nothing is waited for from them.
+- The phone has to reach Home Assistant to confirm, so a phone that got the notification but can't
+  reach Home Assistant counts as not having received it.
+- Receipts are matched by the notification's `tag` and the phone. The tag is the one given with
+  `mobile_push_notification_tag`, or `supernotify_<notification id>_<delivery>` when there's none, so two
+  deliveries to the same phone don't replace each other. A tag given by the caller still replaces an earlier
+  notification with the same tag on the phone, as before, and if two notifications with that tag are both
+  still waiting, one receipt confirms both.
+- If the delivery's `data_keys_select` option leaves out `confirmation` or `tag`, the phone isn't asked, and
+  nothing is waited for.
+- `inactive` in `devices` matches a device whose in-use sensor is `off`, the same sensor as in
+  [Devices Not in Use](#devices-not-in-use), so by default a device nobody is using isn't waited for.
+  Reached through a recipient, such a device only gets the notification with `include_idle_devices` or a
+  `critical` priority anyway.
+- Commands, TTS and `mobile_push_clear_notification` calls aren't asked to confirm.
+- A notification's own `tracking` field only changes the `mobile_push` deliveries it already uses, it
+  doesn't add one.
+
 ## Devices Not in Use
 
 A recipient's mobile devices that nobody is using are left out, so a sleeping Mac doesn't
