@@ -7,9 +7,30 @@
 # v2.20.0
 
 ## ✨ Enhancements
-- *Media*: `media` can be a list, for more than one image in a notification, such as a close-up of a number plate, a recognised face, or another camera's view of the same visit. Each item has all the same choices as a single `media` section, which is the same as a list of one. The first item is the notification's own image, and *Email* attaches the others after it, in list order, while *Mobile Push* and the other transports send only the first, so what a phone shows doesn't change. A scenario's single `media` section overrides the notification's own image as before, while a scenario's list is added to the end of the notification's. Only the first item is compared for [duplicates](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/#what-counts-as-a-duplicate) ([#348](https://github.com/rhizomatics/supernotify/issues/348)), see [More Than One Image](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#more-than-one-image)
-- *Media*: `crop` crops an image, given as `[x1, y1, x2, y2]` in its own pixels, widened a little and enlarged if small, and `desc` describes it, as its caption and alternative text in *Email*. Where a delivery such as *Mobile Push* would pass `snapshot_url` on for the phone to fetch, a cropped image is fetched by Home Assistant and served from the media URL instead. A `snapshot_image_path` isn't cropped, see [Cropping and Captions](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#cropping-and-captions)
-- *Deliveries*: websocket commands for a delivery editor on a dashboard, for administrators only, with the YAML still the one place deliveries are kept and still editable by hand. `supernotify/delivery/get` reads the deliveries as written, keeping templates, `!secret`, `!env_var` and `!include` as they are rather than resolving them, `supernotify/delivery/validate` checks them as at startup, and `supernotify/delivery/save` rewrites only the deliveries that changed, leaving comments in between alone, then reloads Supernotify. A save is refused if the file was changed since it was read, the file is backed up first, keeping the last 5 in `supernotify/backups` in the config folder, and if the new file doesn't load, the old one is put back. Deliveries spread over files with `!include_dir_*`, written in flow style, or using anchors, can be read but not saved ([#337](https://github.com/rhizomatics/supernotify/issues/337)), contributed by @lollox80
+### Media
+- Can now supply a list of media items rather a single image.
+  - Supports [camera-autonotify](https://camera-autonotify.rhizomatics.org.uk) new feature to get close-up of a number plate.
+  - Could also be used for a recognised face, or another camera's view of the same visit.
+  - Each item has all the same choices as a single `media` section, which is the same as a list of one.
+  - First item is the primary, and used for all notifications
+  - *Email* transport is able to handle multiple attachments, so will use all supplied
+    - Attached in list order
+    - *Mobile Push* and the other transports send only the first, so what a phone shows doesn't change.
+  - A scenario's single `media` section overrides the notification's own image as before, while a scenario's list is added to the end of the notification's.
+  - Only the first item is compared for [duplicates](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/#what-counts-as-a-duplicate) ([#348](https://github.com/rhizomatics/supernotify/issues/348)), see [More Than One Image](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#more-than-one-image)
+- New `crop` option to attach a rectangle cropped out of image
+  - Given as `[x1, y1, x2, y2]` in its own pixels, widened a little and enlarged if small
+  - Where a delivery such as *Mobile Push* would pass `snapshot_url` on for the phone to fetch, a cropped image is fetched by Home Assistant and served from the media URL instead. A `snapshot_image_path` isn't cropped, see [Cropping and Captions](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#cropping-and-captions)
+- New `desc` option to describe images, as its caption and alternative text in *Email*.
+### Delivery Editing
+- New websocket commands for a delivery editor on a dashboard (administrators only)
+  - YAML remains the one place where deliveries are kept and still editable by hand.
+  - `supernotify/delivery/get` reads the deliveries as written, keeping templates, `!secret`, `!env_var` and `!include` as they are rather than resolving them
+  - `supernotify/delivery/validate` checks them as at startup
+  - `supernotify/delivery/save` rewrites only the deliveries that changed, leaving comments in between alone, then reloads Supernotify.
+    - A save is refused if the file was changed since it was read, the file is backed up first, keeping the last 5 in `supernotify/backups` in the config folder, and if the new file doesn't load, the old one is put back.
+    - Deliveries spread over files with `!include_dir_*`, written in flow style, or using anchors, can be read but not saved
+  - Implemented by ([#337](https://github.com/rhizomatics/supernotify/issues/337)), contributed by @lollox80
 
 ## 🐛 Bug fixes
 - *Actions*: the `supernotify.*` actions, such as `supernotify.notify` and `supernotify.snooze`, are there from when Home Assistant starts, rather than only once Supernotify has loaded, so an automation using them no longer fails to validate while it starts, or if it failed to start. Until it has loaded, they say so with an error. Home Assistant's [action-setup](https://contributors.home-assistant.io/core/quality-scale/action-setup/) rule, needed for its Bronze quality level
