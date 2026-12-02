@@ -45,6 +45,14 @@
 ## 📚 Documentation
 - The [Seasonal Greetings](https://supernotify.rhizomatics.org.uk/latest/recipes/seasonal_greetings/#christmas-package) recipe has a Christmas package, a single file to copy, with the days, doorbell tune and greeting then set from the Home Assistant UI
 - A page on [Supernotify's entities](https://supernotify.rhizomatics.org.uk/latest/usage/entities/), what each does and when it updates, and [common problems](https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/#common-problems) on the Troubleshooting page, each with its cause and fix
+- Proposals published for the next steps of moving away from relying on YAML
+  - [RFC0013 - Rules](https://github.com/rhizomatics/supernotify/discussions/354)
+  - [RFC0014 - Presets](https://github.com/rhizomatics/supernotify/discussions/355)
+- New proposal for more people wanting to use Home Assistant's AI support as a replacement for scenario or delivery logic
+  - [RFC0012 - Prompted Notifications](https://supernotify.rhizomatics.org.uk/dev/developer/design/rfcs/0012-prompted_notifications/)
+- Previous proposal for 'quick selectors' not revised extensively to better fit the new Rules and Presets proposals
+  - [RFC0007 - Selectors](https://github.com/rhizomatics/supernotify/discussions/267)
+
 
 # v2.19.1
 
