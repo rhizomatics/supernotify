@@ -507,6 +507,48 @@ alexa_inform:
     - notify.studio_speak
 ```
 
+## Scenarios
+
+**Q**: My Christmas scenario changes the `chime_tune` on my `chime_person` delivery, but now the Christmas chime plays for other notifications too, such as when Home Assistant restarts. Why?
+
+**A**: The scenario's `enabled` setting for that delivery is switching it on, so it's added to every notification while the scenario applies, rather than only changing it when something else has picked it. Each delivery in a scenario's `delivery` section can say one of three things:
+
+- `enabled: true`, or no `enabled` at all - switch this delivery on for every notification while the scenario applies
+- `enabled: false` - switch this delivery off
+- `enabled:` with nothing after it - change this delivery only when it has already been picked, otherwise leave it alone
+
+To only change the tune, leave `enabled` empty:
+
+```yaml
+scenarios:
+  xmas:
+    alias: Christmas season
+    conditions:
+      - "{{ (12,1) <= (now().month, now().day) <= (12,31) }}"
+    delivery:
+      chime_person:
+        enabled:
+        data:
+          chime_tune: xmas_person
+```
+
+It's also worth checking the scenario's conditions. Under `condition: or`, any one condition is enough on its own, so adding something like "the alarm is disarmed" alongside the dates makes the scenario apply all year whenever the alarm is off. Put the date conditions in their own `or`, inside an `and` with the rest:
+
+```yaml
+    conditions:
+      condition: and
+      conditions:
+        - condition: or
+          conditions:
+            - "{{ (12,1) <= (now().month, now().day) <= (12,31) }}"
+            - "{{ (1,1) <= (now().month, now().day) <= (1,7) }}"
+        - condition: state
+          entity_id: alarm_control_panel.home_alarm_control
+          state: [disarmed, armed_home]
+```
+
+The `supernotify.enquire_deliveries_by_scenario` action shows, for each scenario, which deliveries it switches on (`enabled`), switches off (`disabled`) and changes (`applies`). See [Overriding Delivery Selection and Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/#overriding-delivery-selection-and-configuration), and the [Seasonal Greetings](https://supernotify.rhizomatics.org.uk/latest/recipes/seasonal_greetings/index.md) recipe for a ready-made Christmas package.
+
 # Troubleshooting
 
 Source: https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/
