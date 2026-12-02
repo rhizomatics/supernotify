@@ -35,7 +35,7 @@ updates:
         # Inherited from Home Assistant / its test harness: follow the platform, don't bump.
     ignore:
       - dependency-name: homeassistant
-      - dependency-name: pytest-homeassistant-custom-component
+      - dependency-name: pytest-homeassistant
       - dependency-name: pytest
       - dependency-name: zeroconf
     groups:

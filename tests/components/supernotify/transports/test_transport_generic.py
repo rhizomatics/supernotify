@@ -12,7 +12,7 @@ from dataclasses import replace
 import pytest
 
 try:
-    from homeassistant.components.script import SCRIPT_TURN_ONOFF_SCHEMA  # type: ignore[attr-defined,unused-ignore]
+    from homeassistant.components.script import SCRIPT_TURN_ONOFF_SCHEMA  # type: ignore[attr-defined,unused-ignore] # ty: ignore[missing-module-member]
 except ImportError:  # moved to services in 2026.11
     from homeassistant.components.script.services import (  # type: ignore[import-not-found,no-redef,unused-ignore]
         SCRIPT_TURN_ONOFF_SCHEMA,
