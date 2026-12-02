@@ -64,7 +64,7 @@ Presets have no rank other than the order of application, so a list of presets i
 
 ## Phasing
 
-### Phase 1 - Rules
+### Phase 1 - Rules
 
 Presets will first be made available as part of [RFC0013 - Rules](./0013-rules.md) as the way to define what a rule does, for those rules that don't delegate this to a script or AI Task.
 

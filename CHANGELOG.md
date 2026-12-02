@@ -151,7 +151,7 @@ This release continues the move of configuration from YAML into the configuratio
   - Set up automatically with the LG webOS TV integration
   - Shows a toast on each TV targeted directly or by area, floor, label or device,
   - Skips TVs that are off ([#313](https://github.com/rhizomatics/supernotify/issues/313))
-### Deliveries
+### Deliveries
 - An `area_id`, `floor_id` or `label_id` target now selects a delivery by what's in it, so an area with an Alexa echo uses `alexa_devices`, rather than the generic notify entity delivery
 
 ## 🐛 Bug fixes
@@ -485,7 +485,7 @@ These are now evaluated more thoroughly at start-up, so you may find old overloo
 ## ✨ Enhancements
 > These enhancements support the [Supernotify Cards](https://github.com/lollox80/supernotify-cards) dashboard panels, and work too in the regular Home Assistants Actions page.
 
-### Fallback Deliveries
+### Fallback Deliveries
 - A delivery can now have one or more other deliveries list under a `fallback:` key
  - If the main delivery fails each of these is tried in turn
  - This also forces the primary delivery into wait-for-response rather than the usual fire-and-forget Home Assistant action calls
@@ -839,7 +839,7 @@ This version brings target selection up to date with all the latest Home Assista
 
 ## 📝 Other changes
 - Cleaned up some spurious or noisy debug logging for test execution
-### Privacy
+### Privacy
 - Email and phone numbers redacted where identified in Diagnostics bundle, and when debug logging recipients
 
 ## 📚 Documentation
@@ -1038,7 +1038,7 @@ There has a wide overhaul of how targets are categorized and tied back to transp
 - Home Assistant context added to state changes and events driven by notifications.
 ### Home Assistant Compatibility
 - New *Repair* raised if running under Python 3.13, to warn about support dropping with the HA 2026.10 release. Note that 2026.3.0 is the first Home Assistant release to require Python 3.14.
-### Testing
+### Testing
 - Automated testing of 6 month prior Home Assistant release added, and versions will be rolled to maintain compatibility check.
 
 # 2.4.0
@@ -1105,7 +1105,7 @@ There has a wide overhaul of how targets are categorized and tied back to transp
 - New `supernotify.notify` action propagates any context it rexeives
 - Context IDs ( context id, parent context id, user id ) are saved with the archive notification JSON object for debug or analysis
 
-### Technical
+### Technical
 - `ty` type checker reinstalled, and several type usages tightened up
 - Avoided the mkdocsalypse by switching docs generation to `properdocs`
 
@@ -1227,12 +1227,12 @@ Gratitude to [@lollox80](https://github.com/lollox80) for contributing 4 new tra
   - Final 2 `media_grab.py` Pillow image I/O wrapped as async
   - SMTP attach file now uses `aiofiles`
 
-## 1.17.1
+## 1.17.1
 - New standalone `smtp` integration will reuse connection details from an existing Home Assistant SMTP integration
   - Only for the new UI based SMTP configuration, not the original yaml configuration
   - This can be used to avoid defining the same information twice
 
-## 1.17.0
+## 1.17.0
 - Adds an alternative `smtp` integration which preserves the original Home Assistant behaviour
   - No need to have the overhead of pre-registering every e-mail address as a 'notify entity'
   - Attachment, template and HTML behaviour identical to existing email integration

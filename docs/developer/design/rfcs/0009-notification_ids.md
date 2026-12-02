@@ -4,7 +4,7 @@
 
 >[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/354)
 
-## Outcome
+## Outcome
 
 Switch from `uuid1` to `ulid` as used by Home Assistant, IDs are shorter and more private, since not hashing the MAC address. Don't go any further in implementing complementary IDs, rely on HA contexts and tracing to allow moving from a state -> automation -> notification.
 

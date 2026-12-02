@@ -49,7 +49,7 @@ committed, when the thumbnail is older than the diagram. To regenerate them all,
 
 ## Skills
 
-### Archify
+### Archify
 
 ```bash
 npx -y skills add tt-a1i/archify --skill archify --agent codex --copy --yes

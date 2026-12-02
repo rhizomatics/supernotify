@@ -30,6 +30,6 @@ All you need is:
 
 ![Configure Action](../assets/images/automation_action_simple.png){width=400}
 
-## Variations
+## Variations
 
 See [Mobile Push](../transports/mobile_push.md) for lots more options to add to the notification, such as camera snapshots, sounds, vibrations, links, grouping, priority, badges and more.

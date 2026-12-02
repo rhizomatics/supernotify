@@ -78,7 +78,7 @@ This will require a change to [When Scenarios Disagree](../../../usage/notifying
   - Enhancements
     - Timeouts set by priority or time sensitivity
 
-## Phasing
+## Phasing
 
 ### 1 - Basic AI Rule
 

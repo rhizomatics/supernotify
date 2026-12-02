@@ -1,7 +1,7 @@
 # Rolling Review
 
 
-## Functionality
+## Functionality
 
 Review the functionality across the code base, including architecture alignment with current Supernotify and Home Assistant including opportunities to simplify using newer platform features. Check also test coverage, including end to end flow gaps.  For documentation check gaps on explaining functionality, errors in text or examples. Ensure there is no user visible text, including for repairs/exceptions that is hard-coded for English and create translation keys for them.
 
@@ -24,7 +24,7 @@ Review the functionality across the code base, including architecture alignment 
 | Supernotify Cards Integration |               |             |
 | Cyber Resilience              |               |             |
 
-## Transports
+## Transports
 
 Review the transport, including architecture alignment with current Supernotify and Home Assistant. Check also test coverage, including end to end flow gaps.  For documentation check gaps on explaining functionality, errors in text or examples. Ensure there is no user visible text, including for repairs/exceptions that is hard-coded for English and create translation keys for them.
 

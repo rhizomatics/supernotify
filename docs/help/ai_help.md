@@ -19,7 +19,7 @@ They can diagnose issues, suggest how make a notification work how you want, and
 
 In all the examples below there is no special setup, no skills or other context - they are given a simple prompt as might be the case for a new user.
 
-## Google Example
+## Google Example
 
 Searching in Google for "what is the difference between a delivery and a scenario on supernotify" turns up this advice, with an offer to write some YAML:
 
