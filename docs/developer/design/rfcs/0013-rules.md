@@ -15,6 +15,7 @@ Rules are created as config entries, like Transport and Recipient, and have the 
 Two types
 
 - advanced ones with free text YAML for delivery and media, and selectors for action groups
+  - Consider supporting only presets (see [RFC0014 - Presets](./0014-presets.md)) although with a UX penalty that two steps are required for a rule (and possibly more presets created than necessary, for one off rules), but with benefit of simpler form. This may be solved within ConfigFlow by allowing a new preset to be created inside the rule.
 - simpler ones that have some pre-canned action-like outcomes, such as override priority and delivery selection, suppressing the notification altogether, overriding message/spoken_message/title/targets. These should use the same UI elements as the `supernotify.notify` call.
 
 ## Delegation
@@ -89,7 +90,9 @@ Add a rule, with the RFC0007 streamlined selector, and action for `ai_task.evalu
 
 ### 3 - Presets
 
-Rules with streamlined selectors and regular presets for control
+Rules with streamlined selectors and regular presets for control.
+
+See [RFC0014 - Presets](./0014-presets.md)
 
 ### 4 - Scripts
 
