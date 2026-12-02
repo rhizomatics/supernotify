@@ -99,25 +99,28 @@ Notification Using That Delivery
 
 Supernotify also adds an `alert` variable for context of the current notification, with these values:
 
-| Attribute         | Description                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------ |
-| message           | Notification message                                                                       |
-| title             | Notification title                                                                         |
-| preheader         | Invisible `div` contents at top of html used to show info below heading                    |
-| priority          | Notification priority                                                                      |
-| envelope          | Delivery Envelope (complex nested object)                                                  |
-| subheading        | "Home Assistant Notification", in the Home Assistant language                              |
-| server            | Access to `name`,`language`,`internal_url` and `external_url` of this HomeAssistant server |
-| preformatted_html | HTML supplied to the notify action, for example by an Automation                           |
-| action_url        | Action URL for mobile action                                                               |
-| action_url_title  | Title for the Action URL                                                                   |
-| img               | Snapshot image attachment, with `url` and `desc` fields                                    |
+| Attribute         | Description                                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| message           | Notification message                                                                                                                                                   |
+| title             | Notification title                                                                                                                                                     |
+| preheader         | Invisible `div` contents at top of html used to show info below heading                                                                                                |
+| priority          | Notification priority                                                                                                                                                  |
+| envelope          | Delivery Envelope (complex nested object)                                                                                                                              |
+| subheading        | "Home Assistant Notification", in the Home Assistant language                                                                                                          |
+| server            | Access to `name`,`language`,`internal_url` and `external_url` of this HomeAssistant server                                                                             |
+| preformatted_html | HTML supplied to the notify action, for example by an Automation                                                                                                       |
+| action_url        | Action URL for mobile action                                                                                                                                           |
+| action_url_title  | Title for the Action URL                                                                                                                                               |
+| img               | Snapshot image attachment, with `url` and `desc` fields                                                                                                                |
+| extra_images      | Images of the other items of a `media` [list](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#more-than-one-image), each with `url` and `desc` |
 
 The `preheader` defaults to a minimum 100 characters packed with `&#847;&zwnj;&nbsp;` to force e-mail clients not to dig into the message contents when showing a preview in the in-box.
 
 ### Image Attachments
 
 Where the image is snapped rather than being only a URL, it will be included as an attachment and an `cid:XXXX` URL generated to point to the attachment name.
+
+Where `media` is a [list](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#more-than-one-image), the images of its other items are attached after the notification's own, in list order, each with a `cid:XXXX` URL. The default template shows them below it, and so does [Pre-generated HTML](#pre-generated-html), each with its `desc` as a caption.
 
 Only files in Supernotify's media path are attached, or in a folder Home Assistant allows files to be read from: its `media_dirs`, `www`, and `allowlist_external_dirs`. A file from anywhere else, given in `images` or as a `snapshot_image_path`, is left out of the email with a warning, so that a notification can't be used to send out a file like `secrets.yaml`.
 

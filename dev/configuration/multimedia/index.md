@@ -117,6 +117,49 @@ These options can be set in the `delivery` or `transport` configuration, or in t
             quality: 50
 ```
 
+### Cropping and Captions
+
+Since v2.20.0, any image can be cropped, by giving `crop` in the `media` section, as `[x1, y1, x2, y2]` in the image's own pixels. The crop is widened by a tenth on each side, so what's cropped to isn't right at the edge, and enlarged if it is small. A crop that misses the image altogether is ignored, and all of the image used. It applies to an image from a camera, image entity or `snapshot_url`.
+
+A crop changes how the image reaches a phone
+
+Where a delivery would pass `snapshot_url` on to be fetched by the phone or other device itself, as *Mobile Push*, *ntfy*, *HTML5*, *Gotify*, *Kodi* and *Media Player* do, a crop has Home Assistant fetch the image, crop it and serve it from the [media URL](#accessing-media-via-web) instead, as for a camera snapshot. So:
+
+- The image is fetched before the notification is sent, rather than by the phone when it's shown
+- It needs a `media_path`, and the media URL, which has no login, so anyone with the link can see the image
+- Where Home Assistant can't fetch the image, or there's no media URL because `media_url_prefix` is empty, the phone is given the `snapshot_url`, and shows all of it
+
+`snapshot_image_path` isn't cropped
+
+A `snapshot_image_path` is sent as the file it is, without being cropped or [reprocessed](#controlling-image-reprocessing), so a `crop` given with it is ignored.
+
+`desc` describes the image, as its caption and alternative text in *Email*.
+
+### More Than One Image
+
+Since v2.20.0, `media` can also be a list, each item with all the same choices as a single `media` section, for other images sent as well, such as a close-up of a number plate, a recognised face, or another camera's view of the same visit. Unlike a `snapshot_url` list, which gives alternatives for the same image, each item is a different image.
+
+- The first item is the notification's own image, the same as a single `media` section, which is the same as a list of one
+- Only *Email* sends the rest, attached after the first image, in list order, each with its `desc` as a caption. *Mobile Push* and the other transports send only the first, so what a phone shows doesn't change
+- The images are taken in list order, after the first, so two items can be of the same camera at different PTZ presets
+- An item that gives no image is left out, without stopping the others being sent
+
+A scenario's `media` works as it always has where it's a single section, overriding what's given for the notification's own image, the first item, and leaving the rest of a list alone. Where a scenario's `media` is a list, it's added to the end of the notification's list, so each of its items is another image. There's no way yet for a scenario's list to override items of the notification's list, which could be added in future if there's demand for it.
+
+```yaml
+ -  action: supernotify.notify
+    data:
+      message: "Car on the drive"
+      media:
+        - snapshot_url: /api/frigate/notifications/1792602227.86265-dyoaxn/snapshot.jpg
+        - snapshot_url: /api/frigate/notifications/1792602227.86265-dyoaxn/snapshot.jpg?bbox=0
+          crop: [1210, 640, 1380, 700]
+          desc: "Number plate, read as AB12 CDE"
+        - camera_entity_id: camera.gate
+          camera_ptz_preset: closeup
+          desc: "Gate camera"
+```
+
 ## Cameras
 
 Additional information can be provided for cameras, such as PTZ control and backup cameras. It is entirely optional, and if omitted sensible defaults will used.

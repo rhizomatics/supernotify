@@ -179,85 +179,195 @@
       "items": {}
     },
     "media": {
-      "type": "object",
-      "properties": {
-        "camera_entity_id": {},
-        "camera_delay": {
-          "type": "integer"
-        },
-        "camera_ptz_preset": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 0
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "camera_entity_id": {},
+            "camera_delay": {
+              "type": "integer"
             },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "clip_url": {
-          "type": "string"
-        },
-        "snapshot_url": {
-          "anyOf": [
-            {
+            "camera_ptz_preset": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "clip_url": {
               "type": "string"
             },
-            {
+            "snapshot_url": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "reprocess": {
+                            "type": "string",
+                            "enum": [
+                              "always",
+                              "never",
+                              "preserve"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "url"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "help_url": {
+              "type": "string"
+            },
+            "snapshot_image_path": {},
+            "jpeg_opts": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "png_opts": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "reprocess": {
+              "type": "string",
+              "enum": [
+                "always",
+                "never",
+                "preserve"
+              ]
+            },
+            "crop": {
               "type": "array",
               "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "desc": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "camera_entity_id": {},
+              "camera_delay": {
+                "type": "integer"
+              },
+              "camera_ptz_preset": {
                 "anyOf": [
                   {
-                    "type": "object",
-                    "properties": {
-                      "url": {
-                        "type": "string"
-                      },
-                      "reprocess": {
-                        "type": "string",
-                        "enum": [
-                          "always",
-                          "never",
-                          "preserve"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "url"
-                    ],
-                    "additionalProperties": false
+                    "type": "integer",
+                    "minimum": 0
                   },
                   {
                     "type": "string"
                   }
                 ]
+              },
+              "clip_url": {
+                "type": "string"
+              },
+              "snapshot_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "reprocess": {
+                              "type": "string",
+                              "enum": [
+                                "always",
+                                "never",
+                                "preserve"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "url"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "help_url": {
+                "type": "string"
+              },
+              "snapshot_image_path": {},
+              "jpeg_opts": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "png_opts": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "reprocess": {
+                "type": "string",
+                "enum": [
+                  "always",
+                  "never",
+                  "preserve"
+                ]
+              },
+              "crop": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "desc": {
+                "type": "string"
               }
-            }
-          ]
-        },
-        "help_url": {
-          "type": "string"
-        },
-        "snapshot_image_path": {},
-        "jpeg_opts": {
-          "type": "object",
-          "additionalProperties": true
-        },
-        "png_opts": {
-          "type": "object",
-          "additionalProperties": true
-        },
-        "reprocess": {
-          "type": "string",
-          "enum": [
-            "always",
-            "never",
-            "preserve"
-          ]
+            },
+            "additionalProperties": false
+          }
         }
-      },
-      "additionalProperties": false
+      ]
     },
     "message_html": {
       "type": "string"
