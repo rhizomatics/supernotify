@@ -5,7 +5,7 @@
 #   docker compose -f preview/compose.yaml down
 #
 # The component is mounted read-only, so a restart of the container picks up code changes.
-# HA_VERSION picks the Home Assistant image tag, e.g. HA_VERSION=2026.5 for the oldest supported.
+# HA_VERSION picks the Home Assistant image tag, e.g. HA_VERSION=2026.6 for the oldest supported.
 # HA_REPL_VERSION must match the ha-repl client, homeassistant_repl in uv.lock.
 name: supernotify-preview
 

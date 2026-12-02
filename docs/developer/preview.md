@@ -21,7 +21,7 @@ Supernotify is mounted read-only from the checkout, so restart the container to 
 
 | Environment variable | Default  | Picks                                                                     |
 |----------------------|----------|---------------------------------------------------------------------------|
-| `HA_VERSION`         | `stable` | The Home Assistant image tag, e.g. `2026.5` for the oldest supported      |
+| `HA_VERSION`         | `stable` | The Home Assistant image tag, e.g. `2026.6` for the oldest supported      |
 | `HA_PORT`            | `9123`   | The port Home Assistant is on                                             |
 | `HA_REPL_VERSION`    | `0.14.1` | The `ha_repl_server` release, which has to match `homeassistant_repl` in `uv.lock` |
 
