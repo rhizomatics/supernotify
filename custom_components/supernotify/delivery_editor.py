@@ -304,7 +304,7 @@ def analyse_block(path: Path, text: str, key_lines: dict[str, int], parent_key_l
     try:
         if any(getattr(event, "anchor", None) or isinstance(event, yaml.AliasEvent) for event in yaml.parse(region)):
             return _not_editable("deliveries use YAML anchors or aliases", path)
-        raw = yaml.load(region, Loader=_RawLoader)  # a SafeLoader with three scalar tags added
+        raw = yaml.load(region, Loader=_RawLoader)  # nosec B506: _RawLoader is a SafeLoader with three scalar tags added
     except yaml.YAMLError as e:
         return _not_editable(f"deliveries could not be read as written: {e}", path)
     if not isinstance(raw, dict) or set(raw) != set(spans):
