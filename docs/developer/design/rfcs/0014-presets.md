@@ -10,6 +10,17 @@ These may have a subset of the full power available to the YAML based concepts w
 
 They will also be selectable on `supernotify.notify` calls, so a user can select a single preset, a collection of presets, or one or more presets plus the regular fields (the latter taking precedence).
 
+## Enhancements
+
+- Support the [Seasonal Greetings](../../../recipes/seasonal_greetings.md) pattern.
+  - Consider alternative way of doing chime replacement that doesn't need change to underlying delivery
+    - Allow direct swap of chime tune, e.g. `amzn_sfx_doorbell_chime_02` to `christmas_05`
+    - Support randomization, possibly using HA `random` helper
+      - Randomly select if override applied, with chosen % of calls
+      - Randomly choose from a list of alternatives, so people not driven mad by sleigh bells
+      - Combine those two random effects
+
+
 ## Precedence
 
 Presets have no rank other than the order of application, so a list of presets in an action call is has meaningful order. For rules, the rank is applied to the rule not the preset - for each rule, the presets are applied in the order provided inside the rule, with later presets overriding earlier ones.
