@@ -25,6 +25,8 @@ The conditions are generalized into selectors, with several ways of making a sel
 - Pre-Defined
   - Common conditions that are built into Supernotify
 
+Selectors are not inherently Supernotify, the only linkage is the condition variables. They could be provided by a completely separate integration.
+
 ### Potential Developments
 
 - Delegated
