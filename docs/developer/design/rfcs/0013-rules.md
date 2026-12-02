@@ -58,6 +58,25 @@ Two types
     - `ai_task.generate_image` to generate a `media` attachment
       - `ai_task.clear_image` incorporated into housekeeping
 
+## Precedence
+
+Rules may overlap or override other rules, or with original things like scenarios and deliveries.
+
+A `rank` is required as an option for everything that has to be chosen from, with scenarios defaulting to higher privilege than rules. Ideally users could visually drap and drop the order, though that would await a Home Assistant change.
+
+This will require a change to [When Scenarios Disagree](../../../usage/notifying.md#when-scenarios-disagree)
+
+## AI Guard Rules
+
+- AI Task Failure
+  - Basic behaviour is as if the rule didn't exist at all
+  - Enhancements
+    -  Fallback rule or preset defined on the AI rule
+- Slow tasks
+  - Timeout to cut off how long a task can take
+  - Enhancements
+    - Timeouts set by priority or time sensitivity
+
 ## Phasing
 
 ### 1 - Basic AI Rule
