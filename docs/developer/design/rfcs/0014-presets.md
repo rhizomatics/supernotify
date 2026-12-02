@@ -1,5 +1,7 @@
 # RFC0014 - Presets
 
+>[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/355)
+
 A UI-first alternative to the `DELIVERY_CUSTOMIZE_SCHEMA` used by scenario, delivery and transport defaults, only with the delivery selection, media attachments and mobile action groups.
 
 A **preset** is almost everything a user might select on a `supernotify.notify` call, canned and reusable for multiple future notifications. It can be the entire thing, or just one field. The analogy is to presets on radios or home appliances like microwaves.
