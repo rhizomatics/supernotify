@@ -19,7 +19,12 @@ from homeassistant.const import (
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.entity_registry import RegistryEntry
-from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change, async_track_time_interval
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_state_change_event,
+    async_track_time_change,
+    async_track_time_interval,
+)
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.target import TargetSelection, async_extract_referenced_entity_ids
 from homeassistant.util import slugify
@@ -29,7 +34,8 @@ from .compat import vol
 
 if TYPE_CHECKING:
     import asyncio
-    from collections.abc import Awaitable, Callable, Iterable
+    import datetime as dt
+    from collections.abc import Awaitable, Callable, Coroutine, Iterable
 
     import aiohttp
     from anyio import Path
@@ -570,6 +576,14 @@ class HomeAssistantAPI:
     def create_job(self, func: Callable[..., Any], *args: Any) -> asyncio.Future[Any]:
         """Wrap a blocking function call in a HomeAssistant awaitable job"""
         return self._hass.async_add_executor_job(func, *args)
+
+    def call_later(self, delay: float, action: Callable[[dt.datetime], Coroutine[Any, Any, None] | None]) -> CALLBACK_TYPE:
+        """Call `action` once, `delay` seconds from now, returning what cancels it"""
+        return async_call_later(self._hass, delay, action)
+
+    def create_task(self, coro: Coroutine[Any, Any, Any], name: str) -> None:
+        """Run a coroutine as a task tracked by Home Assistant"""
+        self._hass.async_create_task(coro, name)
 
     def fire_event(
         self, event_name: str, event_data: dict[str, Any] | None = None, context: HomeAssistantContext | None = None

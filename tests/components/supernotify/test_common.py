@@ -75,7 +75,7 @@ def test_call_record():
 
 @fixture
 def delivery() -> Delivery:
-    d = Mock(Delivery, name="test_delivery", message=None, title=None)
+    d = Mock(Delivery, name="test_delivery", message=None, title=None, tracking={})
     d.name = "testdel"
     d.transport = Mock(Transport, "test_transport")
     d.transport.name = "testtrans"

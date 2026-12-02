@@ -195,6 +195,10 @@
                     "name": "Includi i dispositivi inattivi",
                     "description": "Invia anche ai dispositivi mobili dei destinatari che nessuno sta usando, come un Mac in stop o un orologio non indossato."
                 },
+                "tracking": {
+                    "name": "Tracking dopo l'invio",
+                    "description": "Segue le delivery selezionate dopo l'invio, al posto del loro `tracking`. `confirm_receipt` chiede ai telefoni Android di confermare che la notifica è arrivata e passa al fallback se non lo fanno entro `wait` secondi; `false` lo disattiva per questa chiamata."
+                },
                 "dry_run": {
                     "name": "Simulazione",
                     "description": "Simula calcola quali consegne verrebbero usate e chi raggiungerebbero, senza inviare realmente nulla. La modalità live è la normale modalità operativa."

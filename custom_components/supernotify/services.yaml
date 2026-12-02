@@ -122,6 +122,10 @@ notify:
         include_idle_devices:
           selector:
             boolean:
+        tracking:
+          example: "confirm_receipt: {wait: 30}"
+          selector:
+            object:
         dry_run:
           required: false
           default: live

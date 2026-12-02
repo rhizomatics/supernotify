@@ -52,6 +52,7 @@ from .const import (
     CONF_TEMPLATE_PATH,
     CONF_TRANSPORTS,
     DRY_RUN_LIVE,
+    EVENT_MOBILE_APP_NOTIFICATION_RECEIVED,
     EVENT_NOTIFICATION,
     MEDIA_MAX_SIZE_DEFAULT,
     OVERRIDE_KIND_DELIVERY,
@@ -180,6 +181,7 @@ class SupernotifyEngine:
         # Every entity - switches, binary_sensors and counters - is a real platform entity, added
         # once this method returns (see __init__.py), and keeps its own state current
         self.context.hass_api.subscribe_event("mobile_app_notification_action", self.on_mobile_action)
+        self.context.hass_api.subscribe_event(EVENT_MOBILE_APP_NOTIFICATION_RECEIVED, self.context.receipts.on_receipt)
         self.context.hass_api.subscribe_mobile_app_changes(self.on_mobile_app_change)
 
         housekeeping_schedule = self.housekeeping.get(CONF_HOUSEKEEPING_TIME)
@@ -200,6 +202,7 @@ class SupernotifyEngine:
         self.shutdown()
 
     def shutdown(self) -> None:
+        self.context.receipts.abandon()
         self.context.hass_api.disconnect()
         _LOGGER.info("SUPERNOTIFY Shut down")
 
@@ -285,7 +288,9 @@ class SupernotifyEngine:
             if notification.dry_run == DRY_RUN_LIVE:
                 self.last_notification = notification
                 self._record_delivery_outcomes(notification)
-                await self.context.archive.archive(notification)
+                if not self.context.receipts.start(notification, self._async_no_receipt, self._async_tracking_done):
+                    # otherwise archived once it is known whether the deliveries arrived
+                    await self.context.archive.archive(notification)
                 self.context.hass_api.fire_event(
                     EVENT_NOTIFICATION,
                     {
@@ -311,6 +316,21 @@ class SupernotifyEngine:
                 raise UncategorizedTargetError(notification.delivered, notification.uncategorized_targets)
         return notification
 
+    async def _async_no_receipt(self, notification: Notification, delivery_name: str) -> None:
+        """A delivery whose receipt wait ran out falls back, as if it had failed - recorded only on
+        the fallbacks, as the other deliveries may have sent newer notifications since"""
+        delivering = _DELIVERING.set(True)
+        try:
+            tried: list[str] = await notification.fall_back_no_receipt(delivery_name)
+        finally:
+            _DELIVERING.reset(delivering)
+        if tried:
+            self._record_delivery_outcomes(notification, only=tried)
+
+    async def _async_tracking_done(self, notification: Notification) -> None:
+        """Archive a notification once every receipt wait of its deliveries is over"""
+        await self.context.archive.archive(notification)
+
     @callback
     def refresh_entities(self) -> None:
         """Re-publish the current state of every entity SuperNotify provides.
@@ -330,15 +350,15 @@ class SupernotifyEngine:
             switch.async_write_ha_state()
 
     @callback
-    def _record_delivery_outcomes(self, notification: Notification) -> None:
-        """Keep on each delivery when it last sent and how this live notification went for it, and
-        show it on the delivery's switch"""
+    def _record_delivery_outcomes(self, notification: Notification, only: Iterable[str] | None = None) -> None:
+        """Keep on each delivery, or `only` these, when it last sent and how this live notification
+        went for it, and show it on the delivery's switch"""
         try:
             now = dt_util.utcnow()
             registry = self.context.delivery_registry
             for name, (outcome, reason) in notification.delivery_outcomes().items():
                 delivery = registry.deliveries.get(name)
-                if delivery is None:
+                if delivery is None or (only is not None and name not in only):
                     continue
                 delivery.record_outcome(str(outcome), at=now, sent=outcome == EnvelopeOutcome.SUCCESS, skip_reason=reason)
                 switch = self.override_switches.get(f"{OVERRIDE_KIND_DELIVERY}_{name}")

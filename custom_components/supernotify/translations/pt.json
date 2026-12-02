@@ -160,6 +160,10 @@
                     "name": "Incluir dispositivos inativos",
                     "description": "Envia também para os dispositivos móveis dos destinatários que ninguém está a usar, como um Mac em repouso ou um relógio que não está no pulso."
                 },
+                "tracking": {
+                    "name": "Acompanhamento",
+                    "description": "Acompanha as entregas selecionadas depois de enviadas, em vez do seu próprio `tracking`. `confirm_receipt` pede aos telefones Android que confirmem que a notificação chegou e recorre ao fallback se não o fizerem em `wait` segundos; `false` desativa-o para esta chamada."
+                },
                 "dry_run": {
                     "name": "Simulação",
                     "description": "Simular calcula quais entregas seriam usadas e quem alcançariam, sem realmente enviar nada. O modo real é o modo de funcionamento habitual."

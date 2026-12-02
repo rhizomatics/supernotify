@@ -42,6 +42,7 @@ from .const import (
     CONF_TARGET_USAGE,
     CONF_TEMPLATE,
     CONF_TITLE,
+    CONF_TRACKING,
     CONF_TRANSPORT,
     CONF_VOICE_OCCUPANCY,
     INCLUSION_DEFAULT,
@@ -123,6 +124,8 @@ class Delivery(DeliveryConfig):
         self.enabled: bool = self.config_enabled
         # deliveries to try, in order, if this one fails - see Notification._fall_back()
         self.fallback: list[str] = list(conf.get(CONF_FALLBACK) or [])
+        # following up once sent, e.g. confirm_receipt - see Notification.confirm_receipt_for()
+        self.tracking: dict[str, Any] = conf.get(CONF_TRACKING) or {}
         self.notify_entity: str | None = conf.get(CONF_NOTIFY_ENTITY)
         # set once its notify entity is made, see exposed_notify_entities() in notify.py
         self.notify_entity_id: str | None = None

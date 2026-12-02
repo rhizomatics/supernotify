@@ -13,12 +13,14 @@ from homeassistant.const import (
     CONF_CONDITIONS,
     CONF_DEBUG,
     CONF_DESCRIPTION,
+    CONF_DEVICES,
     CONF_EMAIL,
     CONF_ENABLED,
     CONF_EXCLUDE,
     CONF_HOST,
     CONF_ICON,
     CONF_ID,
+    CONF_INCLUDE,
     CONF_NAME,
     CONF_PASSWORD,
     CONF_PORT,
@@ -82,6 +84,7 @@ from .const import (
     ATTR_SPOKEN_MESSAGE,
     ATTR_TIMESTAMP,
     ATTR_TITLE,
+    ATTR_TRACKING,
     CONF_ACTION_GROUP_NAMES,
     CONF_ACTION_GROUPS,
     CONF_ACTION_TEMPLATE,
@@ -100,6 +103,7 @@ from .const import (
     CONF_CAMERA,
     CONF_CAMERAS,
     CONF_CLASS,
+    CONF_CONFIRM_RECEIPT,
     CONF_CONNECTION,
     CONF_DATA,
     CONF_DEFAULT_INCLUSION,
@@ -164,6 +168,7 @@ from .const import (
     CONF_TEMPLATE_PATH,
     CONF_TITLE,
     CONF_TITLE_TEMPLATE,
+    CONF_TRACKING,
     CONF_TRANSPORT,
     CONF_TRANSPORTS,
     CONF_TTL,
@@ -171,8 +176,11 @@ from .const import (
     CONF_URI_TEMPLATE,
     CONF_USER_ID,
     CONF_VOICE_OCCUPANCY,
+    CONF_WAIT,
+    CONF_WHEN,
     DEFAULT_INCLUSION_VALUES,
     DELIVERY_SELECTION_VALUES,
+    DEVICES_INACTIVE,
     DRY_RUN_LIVE,
     DRY_RUN_VALUES,
     INCLUSION_VALUES,
@@ -195,6 +203,8 @@ from .const import (
     TARGET_USE_ON_NO_ACTION_TARGETS,
     TARGET_USE_ON_NO_DELIVERY_TARGETS,
     TRANSPORT_VALUES,
+    WHEN_ANY_MISSING,
+    WHEN_NONE_RECEIVED,
 )
 
 
@@ -386,6 +396,20 @@ def _migrate_condition(config: dict[str, Any]) -> dict[str, Any]:
     return config
 
 
+# whether a delivery arrived, see tracking.py - `devices` is a SelectionRule, with the same
+# include/exclude keys as options.SELECT_INCLUDE/SELECT_EXCLUDE, which can't be imported here
+CONFIRM_RECEIPT_SCHEMA = vol.Schema({
+    vol.Optional(CONF_WAIT, default=20): vol.All(vol.Coerce(int), vol.Range(min=5, max=600)),
+    vol.Optional(CONF_DEVICES, default={CONF_EXCLUDE: [DEVICES_INACTIVE]}): vol.Schema({
+        vol.Optional(CONF_INCLUDE): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional(CONF_EXCLUDE): vol.All(cv.ensure_list, [cv.string]),
+    }),
+    vol.Optional(CONF_WHEN, default=WHEN_NONE_RECEIVED): vol.In([WHEN_NONE_RECEIVED, WHEN_ANY_MISSING]),
+})
+# true, or left empty, for all the defaults, false to switch it off
+TRACKING_SCHEMA = vol.Schema({vol.Optional(CONF_CONFIRM_RECEIPT): vol.Any(None, cv.boolean, CONFIRM_RECEIPT_SCHEMA)})
+
+
 DELIVERY_SCHEMA = vol.All(
     _migrate_condition,
     cv.deprecated(key=CONF_SELECTION, replacement_key=CONF_INCLUSION),
@@ -394,6 +418,8 @@ DELIVERY_SCHEMA = vol.All(
         vol.Optional(CONF_ENABLED): cv.boolean,
         # deliveries to try in order when this one fails, see Notification._fall_back()
         vol.Optional(CONF_FALLBACK): vol.All(cv.ensure_list, [cv.string]),
+        # following the delivery up once sent, see tracking.py
+        vol.Optional(CONF_TRACKING): TRACKING_SCHEMA,
         vol.Optional(CONF_NOTIFY_ENTITY): cv.slug,
     }),
 )
@@ -729,6 +755,7 @@ _ACTION_DATA_FIELDS_SCHEMA = vol.Schema(
         vol.Optional(ATTR_DEBUG, default=False): cv.boolean,
         vol.Optional(ATTR_FORCE_RESEND, default=False): cv.boolean,
         vol.Optional(ATTR_INCLUDE_IDLE_DEVICES, default=False): cv.boolean,
+        vol.Optional(ATTR_TRACKING): TRACKING_SCHEMA,
         vol.Optional(ATTR_DRY_RUN, default=DRY_RUN_LIVE): vol.In(DRY_RUN_VALUES),
         vol.Optional(ATTR_DATA): vol.Any(None, DATA_SCHEMA),
         vol.Optional(ATTR_TIMESTAMP): cv.string,
