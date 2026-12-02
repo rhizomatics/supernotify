@@ -41,7 +41,7 @@ Test only with Home Assistant's own `pytest-home-assistant` package, which repla
   - `device_model_include`
   - `device_model_exclude`
 
-### v2.5.0
+### v2.5.0
 - Delivery
   - `selection`
 

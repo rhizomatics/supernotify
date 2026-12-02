@@ -324,7 +324,7 @@ delivery:
         priority:
             - high
             - critical
-        # only deliver if there's someone determined ( by mobile app tracker ) to be home
+        # only deliver if there's someone determined ( by mobile app tracker ) to be home
         occupancy: any_in
         # apply a further time and day of week condition
         conditions:
@@ -338,7 +338,7 @@ delivery:
                 - fri
         # Send this delivery last ( this has affect on unique selection choice, so another delivery might hit a target first)
         selection_rank: last
-        # fix the message and title, ignoring what's sent on notification
+        # fix the message and title, ignoring what's sent on notification
         message: ALERT!
         title: Overridden title
 ```

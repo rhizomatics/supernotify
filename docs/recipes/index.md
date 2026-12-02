@@ -35,7 +35,7 @@ hidden_tags:
   - people
   - rflink
 ---
-# Recipe Index
+# Recipe Index
 
 Ideas for Home Assistant notifications using Supernotify, with example configurations.
 

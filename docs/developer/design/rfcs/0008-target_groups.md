@@ -63,6 +63,6 @@ scenarios:
 
 [1] fixed vs higher rank `no_delivery` or `no_action` is a no-op combine, i.e. there's no need for the back up no_delivery/no_action targets because targets provided by the `fixed` list
 
-## Alternatives
+## Alternatives
 
 Provide a Supernotify implementation of the modern [Group Integration](https://www.home-assistant.io/integrations/group/)

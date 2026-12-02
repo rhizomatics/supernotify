@@ -49,7 +49,7 @@ description: Advanced concepts of Supernotify for Home Assistant, including Tran
 - Each transport has a default configuration, which allows lots of fine tuning and defaults to be made, saving need to add the same values into every notification.
 - See [Transports](../transports/index.md) for more detail
 
-## Delivery
+## Delivery
 
 - A **Delivery** defines each notification channel you want to use
   - Out of the box, every Transport has a Delivery with the same name, for example `email` or `mobile_push`.

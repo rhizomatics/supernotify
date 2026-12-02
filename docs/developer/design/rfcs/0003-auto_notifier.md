@@ -8,7 +8,7 @@
 
 Often SuperNotify is a small part of what's needed for example setting up notifications - Frigate involves understanding blueprints using live activities for a dishwasher requires setting up multiple automations and fine tuning mobile push the blocks. The real value from SuperNotify comes when a less technical user is able to immediately start getting notifications from things like their washing machine or dishwasher of Frigate with minimal technical understanding zero knowledge of YAML and minimal automation set up.
 
-## Vision
+## Vision
 
 When setting up Supernotify, it checks for things that could have automatic notifications configured, and asks if want to switch those on.
 
@@ -35,7 +35,7 @@ Potential applications are discovered as entities are created within Home Assist
 
 ## Design Decisions
 
-### Responsibilities
+### Responsibilities
 
 How much of the this becomes Supernotify functionality or at least visible within Supernotify code, either for direct functional reasons, or to allow use within scenario conditions, e-mail templates etc
 
@@ -81,7 +81,7 @@ Where elapsed and progress are available, the notification will be periodically 
 
 If the end never happens, there's a timeout where the notification is auto-cleared.
 
-#### Bosch / Home Connect
+#### Bosch / Home Connect
 
 Example entity IDs. An actual match would be on translation keys, since users change entity IDs.
 

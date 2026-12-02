@@ -99,7 +99,7 @@ delivery:
            - MINIMAL_PRIORITY_DISARMED
  ```
 
-### Questions and Issues
+### Questions and Issues
 
 Why not `occupancy`?
   Its only simple if combinations limited, and occupancy is accounted for by alarm control panels (`ARMED_HOME`,`DISARMED`,`ARMED_NIGHT`)
