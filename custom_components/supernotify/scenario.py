@@ -380,6 +380,15 @@ class Scenario:
                     learn_more_url="https://supernotify.rhizomatics.org.uk/configuration/scenarios/",
                 )
 
+        if self.enabling_deliveries():
+            # deliberate as often as not, so info not warning - but easily mistaken for an override only
+            _LOGGER.info(
+                "SUPERNOTIFY Scenario %s switches on %s for every notification while it applies,"
+                " leave `enabled:` empty to only change a delivery when already selected",
+                self.name,
+                ", ".join(self.enabling_deliveries()),
+            )
+
         if valid_action_group_names is not None:
             invalid_action_groups: list[str] = []
             for action_group_name in self.action_groups:

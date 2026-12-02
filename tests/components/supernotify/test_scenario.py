@@ -85,6 +85,37 @@ async def test_validate(mock_hass_api: HomeAssistantAPI, mock_delivery_registry)
     )
 
 
+async def test_validate_logs_deliveries_switched_on(mock_hass_api: HomeAssistantAPI, mock_delivery_registry, caplog) -> None:
+    mock_delivery_registry.deliveries = {name: Delivery(name, {}, Mock()) for name in ("chime_person", "email", "alexa")}
+    uut = Scenario(
+        "xmas",
+        {
+            "delivery": {
+                "chime_person": {CONF_ENABLED: True},
+                "email": {"data": {"priority": "high"}},
+                "alexa": {CONF_ENABLED: None},
+            }
+        },
+        mock_delivery_registry,
+        mock_hass_api,
+    )
+    with caplog.at_level(logging.INFO, logger="custom_components.supernotify.scenario"):
+        assert await uut.validate()
+
+    switched_on = [r.getMessage() for r in caplog.records if "switches on" in r.getMessage()]
+    assert len(switched_on) == 1
+    assert "Scenario xmas switches on chime_person, email for every notification" in switched_on[0]
+
+
+async def test_validate_no_log_when_only_overriding(mock_hass_api: HomeAssistantAPI, mock_delivery_registry, caplog) -> None:
+    mock_delivery_registry.deliveries = {"chime_person": Delivery("chime_person", {}, Mock())}
+    uut = Scenario("xmas", {"delivery": {"chime_person": {CONF_ENABLED: None}}}, mock_delivery_registry, mock_hass_api)
+    with caplog.at_level(logging.INFO, logger="custom_components.supernotify.scenario"):
+        assert await uut.validate()
+
+    assert not [r for r in caplog.records if "switches on" in r.getMessage()]
+
+
 async def test_repair_for_bad_conditions(mock_hass_api: HomeAssistantAPI, mock_delivery_registry) -> None:
     mock_hass_api.build_conditions = AsyncMock(side_effect=Exception("integrations"))  # type: ignore[method-assign]
     uut = Scenario("testing", {CONF_CONDITIONS: [{"condition": "xor"}]}, mock_delivery_registry, mock_hass_api)
