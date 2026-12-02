@@ -129,6 +129,17 @@ The application of this principle in the `mobile_push` case is:
     Credentials are never given back, logged or archived. See [SECURITY.md](https://github.com/rhizomatics/supernotify/blob/main/SECURITY.md)
     for the measures in place.
 
+14. Changing a delivery never selects it
+
+    Choosing where a notification goes and changing how it goes there are separate, and are configured separately.
+    A change, such as a different chime tune, a target or a message template, only applies to a delivery that
+    something else has already selected. Leaving a setting out never sends a notification anywhere new.
+
+    !!! note
+        Scenarios have the flexibility to override this, and enable, disable or change deliveries. A scenario delivery with `enabled: true` or no `enabled` key switches the delivery on as well as changing it, and only an empty `enabled:` just changes it. That stays for existing installs, with a log line at startup naming what each scenario switches on.
+
+    Presets, rules, and anything a script or AI Task returns, keep the two apart - see [Selecting versus Changing Deliveries](rfcs/0014-presets.md#selecting-versus-changing-deliveries).
+
 ## How the design changes
 
 - Major changes are planned as [RFCs](rfcs/index.md) ([design policy](https://hq.rhizomatics.org.uk/policies/design/)). They're
