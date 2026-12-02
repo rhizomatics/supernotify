@@ -13,6 +13,7 @@ exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for 
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
+hass-nabucasa = { timestamp = "0001-01-01T00:00:00Z", span = "P2D" }
 homeassistant = { timestamp = "0001-01-01T00:00:00Z", span = "P2D" }
 homeassistant-repl = false
 homeassistant-stubs = { timestamp = "0001-01-01T00:00:00Z", span = "P2D" }
