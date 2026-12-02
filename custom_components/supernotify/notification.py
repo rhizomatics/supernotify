@@ -863,16 +863,21 @@ class Notification(ArchivableObject):
             failed: bool = bool(outcomes.get(EnvelopeOutcome.ERROR)) or name in self.delivery_exceptions
             if delivery is None or not delivery.fallback or outcomes.get(EnvelopeOutcome.SUCCESS) or not failed:
                 continue
-            for fallback_name in delivery.fallback:
-                fallback: Delivery | None = registry.deliveries.get(fallback_name)
-                if fallback is None or not fallback.enabled or fallback_name in self.deliveries:
-                    continue
-                _LOGGER.info("SUPERNOTIFY Delivery %s failed, falling back to %s", name, fallback_name)
-                self.debug_trace.record_delivery_provenance(fallback_name, "enabled_by", f"fallback:{name}")
-                await self.call_transport(fallback, skip_already_sent=True)
-                self.fallback += 1
-                if self.deliveries.get(fallback_name, {}).get(EnvelopeOutcome.SUCCESS):
-                    break
+            await self._try_fallbacks(name, delivery)
+
+    async def _try_fallbacks(self, name: str, delivery: Delivery) -> None:
+        """Try a delivery's `fallback:` list in order until one sends"""
+        registry = self.context.delivery_registry
+        for fallback_name in delivery.fallback:
+            fallback: Delivery | None = registry.deliveries.get(fallback_name)
+            if fallback is None or not fallback.enabled or fallback_name in self.deliveries:
+                continue
+            _LOGGER.info("SUPERNOTIFY Delivery %s failed, falling back to %s", name, fallback_name)
+            self.debug_trace.record_delivery_provenance(fallback_name, "enabled_by", f"fallback:{name}")
+            await self.call_transport(fallback, skip_already_sent=True)
+            self.fallback += 1
+            if self.deliveries.get(fallback_name, {}).get(EnvelopeOutcome.SUCCESS):
+                break
 
     async def _schedule_deliveries(self, deliveries: dict[str, DeliveryTargetOverride | None]) -> None:
         delivery_coros = []
