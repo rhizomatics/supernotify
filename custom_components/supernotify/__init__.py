@@ -94,6 +94,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async_setup_actions(hass)
 
+    # websocket commands for a frontend delivery editor, see delivery_editor.py
+    from .delivery_editor import async_register_commands
+
+    async_register_commands(hass)
+
     if not hass.config_entries.async_entries(DOMAIN):
         from homeassistant.config_entries import SOURCE_IMPORT
 

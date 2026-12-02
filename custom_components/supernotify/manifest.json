@@ -37,7 +37,8 @@
     "config_flow": true,
     "dependencies": [
         "notify",
-        "person"
+        "person",
+        "websocket_api"
     ],
     "documentation": "https://supernotify.rhizomatics.org.uk/latest/configuration/",
     "integration_type": "service",
