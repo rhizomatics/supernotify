@@ -72,4 +72,4 @@ It's also worth checking the scenario's conditions. Under `condition: or`, any o
           state: [disarmed, armed_home]
 ```
 
-The `supernotify.enquire_deliveries_by_scenario` action shows, for each scenario, which deliveries it switches on (`enabled`), switches off (`disabled`) and changes (`applies`). See [Overriding Delivery Selection and Configuration](../configuration/scenarios.md#overriding-delivery-selection-and-configuration), and the [Seasonal Greetings](../recipes/seasonal_greetings.md) recipe for a ready-made Christmas package.
+At startup, Supernotify logs an `INFO` message naming the deliveries that each scenario switches on. The `supernotify.enquire_deliveries_by_scenario` action shows, for each scenario, which deliveries it switches on (`enabled`), switches off (`disabled`) and changes (`applies`). See [Overriding Delivery Selection and Configuration](../configuration/scenarios.md#overriding-delivery-selection-and-configuration), and the [Seasonal Greetings](../recipes/seasonal_greetings.md) recipe for a ready-made Christmas package.
