@@ -117,6 +117,7 @@ Supernotify also adds an `alert` variable for context of the current notificatio
 | action_url        | Action URL for mobile action                                                               |
 | action_url_title  | Title for the Action URL                                                                   |
 | img               | Snapshot image attachment, with `url` and `desc` fields                                    |
+| extra_images      | Images of the other items of a `media` [list](../configuration/multimedia.md#more-than-one-image), each with `url` and `desc` |
 
 The `preheader` defaults to a minimum 100 characters packed with `&#847;&zwnj;&nbsp;` to force e-mail clients
 not to dig into the message contents when showing a preview in the in-box.
@@ -125,6 +126,10 @@ not to dig into the message contents when showing a preview in the in-box.
 
 Where the image is snapped rather than being only a URL, it will be included as an attachment and
 an `cid:XXXX` URL generated to point to the attachment name.
+
+Where `media` is a [list](../configuration/multimedia.md#more-than-one-image), the images of its other items
+are attached after the notification's own, in list order, each with a `cid:XXXX` URL. The default template
+shows them below it, and so does [Pre-generated HTML](#pre-generated-html), each with its `desc` as a caption.
 
 Only files in Supernotify's media path are attached, or in a folder Home Assistant allows files to be read
 from: its `media_dirs`, `www`, and `allowlist_external_dirs`. A file from anywhere else, given in `images` or

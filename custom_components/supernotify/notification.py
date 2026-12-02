@@ -74,12 +74,12 @@ from .schema import ACTION_DATA_SCHEMA, STRICT_ACTION_DATA_SCHEMA, DeliveryOutco
 from .target import TargetEntityCategory
 
 if TYPE_CHECKING:
-    from anyio import Path
     from homeassistant.core import Context as HAContext
 
     from .context import Context
     from .delivery import Delivery, DeliveryRegistry
     from .hass_api import HomeAssistantAPI
+    from .media_grab import SnappedImage
     from .people import PeopleRegistry, Recipient
     from .scenario import Scenario
     from .transport import (
@@ -253,7 +253,11 @@ class Notification(ArchivableObject):
             _LOGGER.warning("SUPERNOTIFY Unable to interpret delivery data %s", delivery_data)
 
         self.action_groups: list[str] | None = nullable_ensure_list(action_data.get(ATTR_ACTION_GROUPS))
-        self.media: dict[str, Any] = action_data.get(ATTR_MEDIA) or {}
+        # `media` can be a list, of different images: the first is the notification's own, and the rest
+        # are sent as well by the transports that can send more than one. Copies, as each is changed later
+        media_items: list[dict[str, Any]] = [dict(m or {}) for m in ensure_list(action_data.get(ATTR_MEDIA))]
+        self.media: dict[str, Any] = media_items[0] if media_items else {}
+        self.extra_media: list[dict[str, Any]] = media_items[1:]
         self.snapshot_sources: list[dict[str, Any]] = []
         self.debug: bool = action_data.get(ATTR_DEBUG, False)
         self.actions: list[dict[str, Any]] = ensure_list(action_data.get(ATTR_ACTIONS))
@@ -263,9 +267,9 @@ class Notification(ArchivableObject):
         self.enabled_scenarios: dict[str, Scenario] = {}
         self.selected_scenario_names: list[str] = []
         self._suppression_reason: SuppressionReason | None = None
-        self._raw_image_path: Path | None = None
-        # the `reprocess` given with the snapshot URL that gave the image, if any
-        self._raw_image_reprocess: str | None = None
+        # each `media` item's image once snapped, by its place in the list, see media_grab.snap_media_image()
+        self._snapped_images: dict[int, SnappedImage] = {}
+        self._extra_images_lock = asyncio.Lock()
         self._delivery_error: list[str] | None = None
         self.condition_variables: ConditionVariables
         self.unknown_names: dict[str, list[str]] = self._unknown_names()
@@ -356,6 +360,10 @@ class Notification(ArchivableObject):
             self.media = {**self.media, ATTR_MEDIA_SNAPSHOT_URL: self.snapshot_sources[0][CONF_URL]}
         # a scenario may have chosen the camera, too late for conditions but in time for templates
         self.condition_variables.camera = self.camera_variables()
+
+    def media_item(self, index: int) -> dict[str, Any]:
+        """The `media` item at `index`, the notification's own image being the first"""
+        return self.media if index == 0 else self.extra_media[index - 1]
 
     def camera_variables(self) -> dict[str, Any]:
         """Camera of the notification for conditions and templates, with its `cameras` config if there is any"""
@@ -562,14 +570,19 @@ class Notification(ArchivableObject):
             raise vol.Invalid(f"Unable to validate action data - {e2}") from e2
 
     def apply_enabled_scenarios(self) -> None:
-        """Set media and action_groups from scenario if defined, first come first applied"""
+        """Set media and action_groups from scenario if defined, first come first applied - a scenario's
+        `media` mapping merged into the notification's own image, as it always was, and a list added to
+        the end of the notification's `media` list"""
         action_groups: list[str] = []
         for scenario in self.enabled_scenarios.values():
-            if scenario.media:
-                if self.media:
-                    self.media.update(scenario.media)
-                else:
-                    self.media = scenario.media
+            if isinstance(scenario.media, list):
+                # where the notification has no media, the scenario's first item is its own image
+                media_items: list[dict[str, Any]] = [self.media, *self.extra_media] if self.media or self.extra_media else []
+                media_items.extend(dict(m or {}) for m in scenario.media)
+                if media_items:
+                    self.media, self.extra_media = media_items[0], media_items[1:]
+            elif scenario.media:
+                self.media.update(scenario.media)
             if scenario.action_groups:
                 action_groups.extend(ag for ag in scenario.action_groups if ag not in action_groups)
         # self.action_groups only accessed from inside Envelope
@@ -784,7 +797,11 @@ class Notification(ArchivableObject):
             deferred_deliveries: dict[str, DeliveryTargetOverride | None] = {}
             for delivery_name, details in self.selected_deliveries.items():
                 d = self.context.delivery_registry.deliveries.get(delivery_name)
-                if d and camera_configured and d.transport.supported_features & TransportFeature.SNAPSHOT_IMAGE:
+                if d and (
+                    (camera_configured and d.transport.supported_features & TransportFeature.SNAPSHOT_IMAGE)
+                    # after the notification's own image, so the extra images are snapped after it, in list order
+                    or (self.extra_media and d.transport.supported_features & TransportFeature.EXTRA_IMAGES)
+                ):
                     deferred_deliveries[delivery_name] = details
                 else:
                     immediate_deliveries[delivery_name] = details

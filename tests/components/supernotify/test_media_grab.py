@@ -685,7 +685,7 @@ async def test_grab_image_invalid_reprocess(hass: HomeAssistant, tmp_aiopath: Pa
     notification = Notification(ctx, "Test", action_data={"media": {"snapshot_url": "http://x"}})
     notification.media[MEDIA_OPTION_REPROCESS] = "bogus"  # inject directly — not in schema
     fixture_path = anyio.Path(IMAGE_PATH / "example_image.jpeg")
-    with patch("custom_components.supernotify.media_grab.snap_notification_image", return_value=fixture_path):
+    with patch("custom_components.supernotify.media_grab.snap_media_image", return_value=fixture_path):
         result = await grab_image(notification, ctx.delivery("mail"), ctx)
     assert result is not None
 
@@ -698,7 +698,7 @@ async def test_grab_image_preserve_without_options(hass: HomeAssistant, tmp_aiop
     notification = Notification(ctx, "Test", action_data={"media": {"snapshot_url": "http://x"}})
     notification.media[MEDIA_OPTION_REPROCESS] = "preserve"  # inject directly - not in schema
     fixture_path = anyio.Path(IMAGE_PATH / "example_image.jpeg")
-    with patch("custom_components.supernotify.media_grab.snap_notification_image", return_value=fixture_path):
+    with patch("custom_components.supernotify.media_grab.snap_media_image", return_value=fixture_path):
         result = await grab_image(notification, ctx.delivery("mail"), ctx)
     assert result is not None
     assert str(result).endswith(".jpeg")
@@ -711,7 +711,7 @@ async def test_grab_image_keeps_png_format(hass: HomeAssistant, tmp_aiopath: Pat
     await ctx.test_initialize()
     notification = Notification(ctx, "Test", action_data={"media": {"snapshot_url": "http://x"}})
     fixture_path = anyio.Path(IMAGE_PATH / "example_image.png")
-    with patch("custom_components.supernotify.media_grab.snap_notification_image", return_value=fixture_path):
+    with patch("custom_components.supernotify.media_grab.snap_media_image", return_value=fixture_path):
         result = await grab_image(notification, ctx.delivery("mail"), ctx)
     assert result is not None
     assert str(result).endswith(".png")
@@ -732,7 +732,7 @@ async def test_grab_image_cache_key_stable_across_restarts(hass: HomeAssistant, 
             action_data={"media": {"snapshot_url": "http://x", "jpeg_opts": {"quality": 30}}},
         )
         notification.id = "fixed-id"
-        with patch("custom_components.supernotify.media_grab.snap_notification_image", return_value=fixture_path):
+        with patch("custom_components.supernotify.media_grab.snap_media_image", return_value=fixture_path):
             result = await grab_image(notification, ctx.delivery("mail"), ctx)
         assert result is not None
         names.append(anyio.Path(str(result)).name)

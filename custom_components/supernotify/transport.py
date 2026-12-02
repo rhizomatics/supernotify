@@ -32,6 +32,7 @@ from . import DOMAIN
 from .common import CallRecord
 from .const import (
     ATTR_ENABLED,
+    ATTR_MEDIA_CROP,
     ATTR_MEDIA_SNAPSHOT_URL,
     CONF_DELIVERY_DEFAULTS,
     INCLUSION_DEFAULT,
@@ -295,20 +296,23 @@ class Transport:
 
     async def image_url(self, envelope: Envelope, grab: bool = True) -> str | None:
         """A URL the recipient's device can fetch the notification's image from - its `snapshot_url`,
-        or else, with `grab`, an image grabbed from its camera and served from the media folder"""
-        snapshot_url: str | None = (envelope.media or {}).get(ATTR_MEDIA_SNAPSHOT_URL)
-        if snapshot_url:
+        or else, with `grab`, an image grabbed from its camera and served from the media folder, as is
+        one with a `crop`, which the device fetching the URL wouldn't do"""
+        media: dict[str, Any] = envelope.media or {}
+        snapshot_url: str | None = media.get(ATTR_MEDIA_SNAPSHOT_URL)
+        if snapshot_url and not (grab and media.get(ATTR_MEDIA_CROP)):
             return self.absolute_url(str(snapshot_url))
         if not grab:
             return None
+        url: str | None = None
         image_path: Path | None = await self.safe_grab_image(envelope)
-        if image_path is None:
-            return None
-        try:
-            return await self.context.media_storage.object_url(image_path)
-        except Exception as e:
-            _LOGGER.debug("SUPERNOTIFY %s: no url for %s: %s", self.name, image_path, e)
-            return None
+        if image_path is not None:
+            try:
+                url = await self.context.media_storage.object_url(image_path)
+            except Exception as e:
+                _LOGGER.debug("SUPERNOTIFY %s: no url for %s: %s", self.name, image_path, e)
+        # a cropped image that couldn't be grabbed or served falls back to all of it
+        return url or (self.absolute_url(str(snapshot_url)) if snapshot_url else None)
 
     def attributes(self) -> dict[str, Any]:
         attrs: dict[str, Any] = {

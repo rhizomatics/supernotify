@@ -276,7 +276,7 @@
     <![endif]-->
 
     <!-- Image Section -->
-    {% if alert.img is not none %}
+    {% if alert.img is not none or alert.extra_images %}
     <!--[if mso | IE]>
     <table align="center" border="0" cellpadding="0" cellspacing="0" style="width:600px;" width="600">
       <tr>
@@ -295,6 +295,7 @@
                       <td style="direction:ltr;font-size:0px;padding:20px 0;text-align:center;">
                         <div class="mj-column-per-100 mj-outlook-group-fix" style="font-size:0px;text-align:left;direction:ltr;display:inline-block;vertical-align:top;width:100%;">
                           <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="vertical-align:top;" width="100%">
+                            {% if alert.img is not none %}
                             <tr>
                               <td align="left" style="font-size:0px;padding:10px 25px;word-break:break-word;">
                                 <a href="{{ alert.img.url | e }}">
@@ -302,6 +303,17 @@
                                 </a>
                               </td>
                             </tr>
+                            {% endif %}
+                            {% for extra in alert.extra_images %}
+                            <tr>
+                              <td align="left" style="font-size:0px;padding:10px 25px;word-break:break-word;">
+                                <img width="550" alt="{{ extra.desc | e }}" src="{{ extra.url | e }}" />
+                                {% if extra.desc %}
+                                <div style="font-family:Roboto, Helvetica, Arial, sans-serif;font-size:14px;font-weight:400;line-height:20px;text-align:center;color:#ffffff;">{{ extra.desc | e }}</div>
+                                {% endif %}
+                              </td>
+                            </tr>
+                            {% endfor %}
                           </table>
                         </div>
                       </td>

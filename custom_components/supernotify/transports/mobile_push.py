@@ -74,6 +74,7 @@ from custom_components.supernotify.const import (
     ATTR_IMAGE,
     ATTR_MEDIA_CAMERA_ENTITY_ID,
     ATTR_MEDIA_CLIP_URL,
+    ATTR_MEDIA_CROP,
     ATTR_MEDIA_SNAPSHOT_PATH,
     ATTR_MEDIA_SNAPSHOT_URL,
     ATTR_MOBILE_APP_ID,
@@ -387,11 +388,13 @@ class MobilePushTransport(Transport):
         clip_url: str | None = media.get(ATTR_MEDIA_CLIP_URL)
         snapshot_url: str | None = media.get(ATTR_MEDIA_SNAPSHOT_URL)
 
-        if camera_entity_id or media.get(ATTR_MEDIA_SNAPSHOT_PATH):
+        # a cropped image is grabbed, as the phone fetching snapshot_url itself would get all of it
+        if camera_entity_id or media.get(ATTR_MEDIA_SNAPSHOT_PATH) or media.get(ATTR_MEDIA_CROP):
             image_path = await envelope.grab_image()
             if image_path:
                 image_url = await self.context.media_storage.share_path(image_path)
-                data[ATTR_IMAGE] = image_url or str(image_path)
+                if image_url or not snapshot_url:
+                    data[ATTR_IMAGE] = image_url or str(image_path)
             elif camera_entity_id:
                 # fall back to letting device take the image, but only from a camera that's up,
                 # since one that's switched off or unavailable would only show a broken image.

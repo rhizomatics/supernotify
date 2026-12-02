@@ -46,6 +46,8 @@ from custom_components.supernotify.const import (
     ATTR_EMAIL,
     ATTR_MEDIA,
     ATTR_MEDIA_CAMERA_ENTITY_ID,
+    ATTR_MEDIA_CROP,
+    ATTR_MEDIA_DESC,
     ATTR_MEDIA_SNAPSHOT_URL,
     CONF_CONNECTION,
     CONF_DELIVERY_DEFAULTS,
@@ -83,6 +85,7 @@ if TYPE_CHECKING:
     from custom_components.supernotify.context import Context
     from custom_components.supernotify.envelope import Envelope
     from custom_components.supernotify.hass_api import HomeAssistantAPI
+    from custom_components.supernotify.media_grab import ExtraImage
 
 # RE_VALID_EMAIL = (
 #    r"^[a-zA-Z0-9.+/=?^_-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
@@ -190,6 +193,8 @@ class Alert(TypedDict):
     server: AlertServer
     preformatted_html: str | None
     img: AlertImage | None
+    # the images of the `media` items after the first, attached after the notification's own image
+    extra_images: list[AlertImage]
 
 
 class EmailTransport(Transport):
@@ -335,6 +340,7 @@ class EmailTransport(Transport):
             | TransportFeature.IMAGES
             | TransportFeature.TEMPLATE_FILE
             | TransportFeature.SNAPSHOT_IMAGE
+            | TransportFeature.EXTRA_IMAGES
         )
 
     def extra_attributes(self) -> dict[str, Any]:
@@ -409,6 +415,9 @@ class EmailTransport(Transport):
         image_path: Path | None = await envelope.grab_image()
         if image_path:
             data["images"] = [*ensure_list(data.get("images")), str(image_path)]
+        extra_images: list[ExtraImage] = await envelope.grab_extra_images()
+        if extra_images:
+            data["images"] = [*ensure_list(data.get("images")), *(str(extra.path) for extra in extra_images)]
 
         if not template_name and footer and action_data.get(ATTR_MESSAGE):
             action_data[ATTR_MESSAGE] = f"{action_data[ATTR_MESSAGE]}\n\n{footer}"
@@ -418,15 +427,19 @@ class EmailTransport(Transport):
             if not template_name:
                 if envelope.message_html:
                     html: str = envelope.message_html
-                    if image_path:
-                        image_name = image_path.name
-                        if not html.rstrip().endswith("</html>"):
+                    if not html.rstrip().endswith("</html>"):
+                        if image_path:
+                            image_name = image_path.name
+                            desc: str | None = (envelope.media or {}).get(ATTR_MEDIA_DESC)
                             if snapshot_url:
                                 html += f'<div><p><a href="{html_lib.escape(snapshot_url)}">'
-                                html += f'<img src="cid:{image_name}"/></a>'
-                                html += "</p></div>"
+                                html += f'<img src="cid:{image_name}"{self._alt(desc)}/></a>'
+                                html += f"{self._caption(desc)}</p></div>"
                             else:
-                                html += f'<div><p><img src="cid:{image_name}"></p></div>'
+                                html += f'<div><p><img src="cid:{image_name}"{self._alt(desc)}>{self._caption(desc)}</p></div>'
+                        for extra in extra_images:
+                            html += f'<div><p><img src="cid:{extra.path.name}"{self._alt(extra.desc)}>'
+                            html += f"{self._caption(extra.desc)}</p></div>"
                     data["html"] = html
             else:
                 rendered: str | None = await self.render_template(
@@ -436,6 +449,7 @@ class EmailTransport(Transport):
                     debug_trace,
                     image_path=image_path,
                     snapshot_url=snapshot_url,
+                    extra_images=extra_images,
                     extra_data=template_data,
                     strict_template=strict_template,
                 )
@@ -445,6 +459,16 @@ class EmailTransport(Transport):
         if data:
             action_data[ATTR_DATA] = data
         return await self._send(envelope, action_data)
+
+    @staticmethod
+    def _alt(desc: str | None) -> str:
+        """An `alt` attribute for an image's `desc`, if it has one"""
+        return f' alt="{html_lib.escape(desc)}"' if desc else ""
+
+    @staticmethod
+    def _caption(desc: str | None) -> str:
+        """A caption below an image for its `desc`, if it has one"""
+        return f"<br/>{html_lib.escape(desc)}" if desc else ""
 
     async def _send(self, envelope: Envelope, action_data: dict[str, Any]) -> bool:
         """Send the built action_data, either via an HA notify action, or by owning the SMTP
@@ -743,6 +767,7 @@ class EmailTransport(Transport):
         snapshot_url: str | None = None,
         extra_data: dict[str, Any] | None = None,
         strict_template: bool = False,
+        extra_images: list[ExtraImage] | None = None,
     ) -> str | None:
         extra_data = extra_data or {}
         alert: Alert
@@ -771,12 +796,15 @@ class EmailTransport(Transport):
                 ),
                 preformatted_html=envelope.message_html,
                 img=None,
+                extra_images=[AlertImage(url=f"cid:{extra.path.name}", desc=extra.desc or "") for extra in extra_images or []],
             )
 
-            if snapshot_url:
-                alert["img"] = AlertImage(url=snapshot_url, desc=await self.common_string("email_snapshot_desc"))
+            desc: str | None = (envelope.media or {}).get(ATTR_MEDIA_DESC)
+            # a cropped image is the attachment, the snapshot_url being all of it
+            if snapshot_url and not (image_path and (envelope.media or {}).get(ATTR_MEDIA_CROP)):
+                alert["img"] = AlertImage(url=snapshot_url, desc=desc or await self.common_string("email_snapshot_desc"))
             elif image_path:
-                alert["img"] = AlertImage(url=f"cid:{image_path.name}", desc=image_path.name)
+                alert["img"] = AlertImage(url=f"cid:{image_path.name}", desc=desc or image_path.name)
 
             template_content: str | None = await self.load_template(template_name)
 

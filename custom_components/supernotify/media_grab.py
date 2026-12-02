@@ -7,6 +7,7 @@ import json
 import logging
 import os.path
 from asyncio import sleep
+from dataclasses import dataclass
 from enum import StrEnum, auto
 from http import HTTPStatus
 from io import BytesIO
@@ -27,6 +28,8 @@ from custom_components.supernotify.const import (
     ATTR_MEDIA_CAMERA_DELAY,
     ATTR_MEDIA_CAMERA_ENTITY_ID,
     ATTR_MEDIA_CAMERA_PTZ_PRESET,
+    ATTR_MEDIA_CROP,
+    ATTR_MEDIA_DESC,
     ATTR_MEDIA_HELP_URL,
     ATTR_MEDIA_SNAPSHOT_PATH,
     ATTR_MEDIA_SNAPSHOT_URL,
@@ -394,25 +397,103 @@ def report_snapshot_failures(
         hass_api.raise_issue(issue_id, "snapshot_unavailable", {"failures": "\n".join(failures)}, learn_more_url=help_url)
 
 
+@dataclass(frozen=True)
+class ExtraImage:
+    """The image of one of a notification's `media` items after the first, ready for a delivery"""
+
+    path: Path
+    desc: str | None = None
+
+
+@dataclass
+class SnappedImage:
+    """One `media` item's image once snapped, kept on the notification for all its deliveries"""
+
+    raw_path: Path | None = None
+    # the `reprocess` given with the snapshot URL that gave the image, if any
+    reprocess: str | None = None
+
+
+# of the crop box's width and height, added on each side, so what's cropped to isn't right at the edge
+CROP_MARGIN = 0.1
+# pixels, a crop with a longer side than this is enlarged to it, so a small close-up can be made out
+CROP_MIN_SIZE = 320
+
+
+def crop_image(raw_path: str, crop: list[float], output_path: str) -> bool:
+    """Write the part of the image in `crop`, `[x1, y1, x2, y2]` in its pixels, widened by CROP_MARGIN and
+    enlarged to CROP_MIN_SIZE if smaller, in the image's own format. False, with nothing written, if
+    `crop` has nothing of the image in it. Blocking, so run as a job."""
+    with Image.open(raw_path) as img:
+        x1, y1, x2, y2 = crop
+        margin_x: float = (x2 - x1) * CROP_MARGIN
+        margin_y: float = (y2 - y1) * CROP_MARGIN
+        box: tuple[int, int, int, int] = (
+            max(0, round(x1 - margin_x)),
+            max(0, round(y1 - margin_y)),
+            min(img.width, round(x2 + margin_x)),
+            min(img.height, round(y2 + margin_y)),
+        )
+        if box[2] <= box[0] or box[3] <= box[1]:
+            return False
+        cropped: Image.Image = img.crop(box)
+        longest: int = max(cropped.size)
+        if longest < CROP_MIN_SIZE:
+            scale: float = CROP_MIN_SIZE / longest
+            cropped = cropped.resize((round(cropped.width * scale), round(cropped.height * scale)), Image.Resampling.LANCZOS)
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+        cropped.save(output_path, format=img.format)
+    return True
+
+
+async def _cropped(hass_api: HomeAssistantAPI, raw_path: Path, crop: list[float]) -> Path:
+    """The raw image cropped, alongside it, or the whole of it where `crop` can't be applied"""
+    cropped_path: Path = raw_path.with_name(f"{raw_path.stem}_crop{raw_path.suffix}")
+    try:
+        if await hass_api.create_job(crop_image, str(raw_path), crop, str(cropped_path)):
+            return cropped_path
+        _LOGGER.warning("SUPERNOTIFY Crop %s is outside image %s, using all of it", crop, raw_path.name)
+    except Exception as e:
+        _LOGGER.warning("SUPERNOTIFY Unable to crop image %s, using all of it: %s", raw_path.name, e)
+    return raw_path
+
+
+def _file_stem(notification: Notification, index: int) -> str:
+    """The name of a `media` item's image files, the notification's id for the first item, as it
+    always was, and with the item's place in the list for the rest"""
+    return notification.id if index == 0 else f"{notification.id}_{index}"
+
+
 async def snap_notification_image(
     notification: Notification, context: Context, ha_context: HAContext | None = None
 ) -> Path | None:
-    """Delivery-neutral image acquisition: PTZ movement, camera snap, URL fetch, or image entity.
+    """The notification's own image, from the first item of its `media`, see snap_media_image()"""
+    return await snap_media_image(notification, 0, context, ha_context=ha_context)
 
-    Caches the raw image path on notification._raw_image_path. Safe to call multiple times;
-    subsequent calls return the cached path immediately.
+
+async def snap_media_image(
+    notification: Notification, index: int, context: Context, ha_context: HAContext | None = None
+) -> Path | None:
+    """Delivery-neutral image acquisition for the `media` item at `index`: URL fetch, then PTZ movement and
+    camera snap, or image entity, cropped where the item has a `crop`.
+
+    Caches the raw image path on the notification. Safe to call multiple times; subsequent calls
+    return the cached path immediately.
     """
-    if getattr(notification, "_raw_image_path", None) is not None:
-        return notification._raw_image_path
+    snapped: SnappedImage = notification._snapped_images.setdefault(index, SnappedImage())
+    if snapped.raw_path is not None:
+        return snapped.raw_path
 
-    if notification.media.get(ATTR_MEDIA_SNAPSHOT_PATH) is not None:
-        return Path(notification.media[ATTR_MEDIA_SNAPSHOT_PATH])
+    media: dict[str, Any] = notification.media_item(index)
+    if media.get(ATTR_MEDIA_SNAPSHOT_PATH) is not None:
+        return Path(media[ATTR_MEDIA_SNAPSHOT_PATH])
 
-    sources: list[dict[str, Any]] = notification.snapshot_sources or snapshot_sources(
-        notification.media.get(ATTR_MEDIA_SNAPSHOT_URL)
+    sources: list[dict[str, Any]] = (notification.snapshot_sources if index == 0 else []) or snapshot_sources(
+        media.get(ATTR_MEDIA_SNAPSHOT_URL)
     )
-    camera_entity_id = cast("str", notification.media.get(ATTR_MEDIA_CAMERA_ENTITY_ID))
+    camera_entity_id = cast("str", media.get(ATTR_MEDIA_CAMERA_ENTITY_ID))
     media_path: Path | None = context.media_storage.media_path
+    file_stem: str = _file_stem(notification, index)
 
     if not media_path or (not sources and not camera_entity_id):
         return None
@@ -427,7 +508,7 @@ async def snap_notification_image(
         raw_path = await snapshot_from_url(
             context.hass_api,
             url,
-            notification.id,
+            file_stem,
             media_path,
             context.hass_api.internal_url,
             max_bytes=context.media_storage.max_size * 1024 * 1024,
@@ -435,29 +516,29 @@ async def snap_notification_image(
             failures=reasons,
         )
         if raw_path is not None:
-            notification._raw_image_reprocess = source.get(MEDIA_OPTION_REPROCESS)
-            if notification.media.get(ATTR_MEDIA_SNAPSHOT_URL) != url:
+            snapped.reprocess = source.get(MEDIA_OPTION_REPROCESS)
+            if media.get(ATTR_MEDIA_SNAPSHOT_URL) != url:
                 # deliveries that pass the URL on, rather than fetch it, get the one that worked
-                notification.media[ATTR_MEDIA_SNAPSHOT_URL] = url
+                media[ATTR_MEDIA_SNAPSHOT_URL] = url
             break
         failures.extend(f"- `{url}`: {reason}" for reason in reasons)
     if sources:
-        report_snapshot_failures(context.hass_api, notification.media.get(ATTR_MEDIA_HELP_URL), failures, raw_path)
+        report_snapshot_failures(context.hass_api, media.get(ATTR_MEDIA_HELP_URL), failures, raw_path)
 
     if raw_path is None and camera_entity_id:
         # the camera is the last resort, its live image not being the event a URL is for
         if camera_entity_id.startswith("image."):
             raw_path = await snap_image_entity(
-                context.hass_api, camera_entity_id, media_path, notification.id, max_image_wait=SNAP_WAIT_DEFAULT
+                context.hass_api, camera_entity_id, media_path, file_stem, max_image_wait=SNAP_WAIT_DEFAULT
             )
         else:
             active_camera_entity_id = select_avail_camera(context.hass_api, context.cameras, camera_entity_id)
             if active_camera_entity_id:
                 camera_config = context.cameras.get(active_camera_entity_id, {})
                 camera_ptz_entity_id: str = camera_config.get(CONF_PTZ_CAMERA, active_camera_entity_id)
-                camera_delay: int | None = int_or_none(notification.media.get(ATTR_MEDIA_CAMERA_DELAY))
+                camera_delay: int | None = int_or_none(media.get(ATTR_MEDIA_CAMERA_DELAY))
                 camera_ptz_preset_default = camera_config.get(CONF_PTZ_PRESET_DEFAULT)
-                camera_ptz_preset = notification.media.get(ATTR_MEDIA_CAMERA_PTZ_PRESET)
+                camera_ptz_preset = media.get(ATTR_MEDIA_CAMERA_PTZ_PRESET)
                 camera_ptz_method = camera_config.get(CONF_PTZ_METHOD)
                 if camera_ptz_method is None:
                     camera_ptz_method = infer_ptz_method(context.hass_api, camera_ptz_entity_id)
@@ -493,7 +574,7 @@ async def snap_notification_image(
                 raw_path = await snap_camera(
                     context.hass_api,
                     active_camera_entity_id,
-                    notification.id,
+                    file_stem,
                     media_path=media_path,
                     max_camera_wait=max_camera_wait,
                 )
@@ -508,27 +589,61 @@ async def snap_notification_image(
 
     if raw_path is None:
         _LOGGER.warning("SUPERNOTIFY No media available to attach (%s,%s)", sources, camera_entity_id)
-    notification._raw_image_path = raw_path
+    elif media.get(ATTR_MEDIA_CROP):
+        raw_path = await _cropped(context.hass_api, raw_path, media[ATTR_MEDIA_CROP])
+    snapped.raw_path = raw_path
     return raw_path
 
 
 async def grab_image(
     notification: Notification, delivery: Delivery, context: Context, ha_context: HAContext | None = None
 ) -> Path | None:
-    """Get a delivery-ready image, reprocessing the raw snap with delivery-specific settings.
+    """The notification's own image, from the first item of its `media`, see grab_media_image()"""
+    return await grab_media_image(notification, 0, delivery, context, ha_context=ha_context)
+
+
+async def grab_extra_images(
+    notification: Notification, delivery: Delivery, context: Context, ha_context: HAContext | None = None
+) -> list[ExtraImage]:
+    """The images of the notification's `media` items after the first, in list order, each left out
+    where it gives no image.
+
+    One delivery at a time, so each is snapped once for all of them, and never alongside another
+    of them, as two could be of the same camera at different PTZ presets."""
+    images: list[ExtraImage] = []
+    async with notification._extra_images_lock:
+        for index, media in enumerate(notification.extra_media, start=1):
+            image_path: Path | None = await grab_media_image(notification, index, delivery, context, ha_context)
+            if image_path is not None:
+                images.append(ExtraImage(path=image_path, desc=media.get(ATTR_MEDIA_DESC)))
+    return images
+
+
+async def grab_media_image(
+    notification: Notification,
+    index: int,
+    delivery: Delivery,
+    context: Context,
+    ha_context: HAContext | None = None,
+) -> Path | None:
+    """Get a delivery-ready image for the `media` item at `index`, reprocessing the raw snap with
+    delivery-specific settings.
 
     The raw snap is cached on the notification; reprocessed variants are cached by filename
     so multiple deliveries with the same settings share the processed file.
 
-    Filename convention:
-      raw/{nid}.{ext}                  — delivery-neutral camera output
-      image/{nid}.jpg                  — default reprocessing (ALWAYS, no extra opts)
-      image/{nid}_{hashed_opts}}.jpg   — delivery-specific opts or non-ALWAYS reprocess mode
+    Filename convention, where {stem} is the notification id for the first `media` item, and
+    {nid}_{index} for the rest:
+      raw/{stem}.{ext}                  — delivery-neutral camera output
+      raw/{stem}_crop.{ext}             — cropped, where the item has a `crop`
+      image/{stem}.jpg                  — default reprocessing (ALWAYS, no extra opts)
+      image/{stem}_{hashed_opts}}.jpg   — delivery-specific opts or non-ALWAYS reprocess mode
     """
-    if notification.media.get(ATTR_MEDIA_SNAPSHOT_PATH) is not None:
-        return Path(notification.media[ATTR_MEDIA_SNAPSHOT_PATH])
+    media: dict[str, Any] = notification.media_item(index)
+    if media.get(ATTR_MEDIA_SNAPSHOT_PATH) is not None:
+        return Path(media[ATTR_MEDIA_SNAPSHOT_PATH])
 
-    raw_path = await snap_notification_image(notification, context, ha_context=ha_context)
+    raw_path = await snap_media_image(notification, index, context, ha_context=ha_context)
     if raw_path is None:
         return None
 
@@ -537,12 +652,13 @@ async def grab_image(
         return None
 
     delivery_config = notification.delivery_data(delivery)
-    jpeg_opts = notification.media.get(ATTR_JPEG_OPTS, delivery_config.get(CONF_OPTIONS, {}).get(OPTION_JPEG))
-    png_opts = notification.media.get(ATTR_PNG_OPTS, delivery_config.get(CONF_OPTIONS, {}).get(OPTION_PNG))
+    jpeg_opts = media.get(ATTR_JPEG_OPTS, delivery_config.get(CONF_OPTIONS, {}).get(OPTION_JPEG))
+    png_opts = media.get(ATTR_PNG_OPTS, delivery_config.get(CONF_OPTIONS, {}).get(OPTION_PNG))
     # a `reprocess` given with the snapshot URL that worked comes first
+    snapped: SnappedImage | None = notification._snapped_images.get(index)
     reprocess_option = (
-        getattr(notification, "_raw_image_reprocess", None)
-        or notification.media.get(MEDIA_OPTION_REPROCESS, delivery_config.get(CONF_OPTIONS, {}).get(MEDIA_OPTION_REPROCESS))
+        (snapped.reprocess if snapped else None)
+        or media.get(MEDIA_OPTION_REPROCESS, delivery_config.get(CONF_OPTIONS, {}).get(MEDIA_OPTION_REPROCESS))
         or "always"
     )
     reprocess: ReprocessOption = ReprocessOption.ALWAYS
@@ -563,14 +679,14 @@ async def grab_image(
     processed_ext = raw_ext or "jpg"
     is_default = not relevant_opts and reprocess == ReprocessOption.ALWAYS
     if is_default:
-        processed_name = f"{notification.id}.{processed_ext}"
+        processed_name = f"{_file_stem(notification, index)}.{processed_ext}"
     else:
         # a stable digest, unlike hash(), which is salted per process and so never matched an
         # image reprocessed before the last restart
         key = hashlib.sha1(  # not security, just a cache key
             json.dumps([reprocess_option, relevant_opts], sort_keys=True, default=str).encode(), usedforsecurity=False
         ).hexdigest()[:12]
-        processed_name = f"{notification.id}_{key}.{processed_ext}"
+        processed_name = f"{_file_stem(notification, index)}_{key}.{processed_ext}"
     processed_path = Path(media_path) / "image" / processed_name
 
     if await processed_path.exists():

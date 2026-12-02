@@ -34,7 +34,7 @@ from .const import (
     CONF_URI,
     PRIORITY_MEDIUM,
 )
-from .media_grab import grab_image
+from .media_grab import grab_extra_images, grab_image
 from .model import (
     ConditionVariables,
     DataFilter,
@@ -59,6 +59,7 @@ if typing.TYPE_CHECKING:
 
     from .context import Context
     from .delivery import Delivery
+    from .media_grab import ExtraImage
     from .notification import Notification
     from .scenario import Scenario
 
@@ -181,6 +182,15 @@ class Envelope(DupeCheckable):
                 self._notification, self.delivery, self._notification.context, ha_context=self.ha_context
             )
         return image_path
+
+    async def grab_extra_images(self) -> list[ExtraImage]:
+        """The images of the `media` items after the first, for a transport that sends more than one
+        image - none for any other, which sends only the notification's own image"""
+        if self._notification and self.delivery.transport.supported_features & TransportFeature.EXTRA_IMAGES:
+            return await grab_extra_images(
+                self._notification, self.delivery, self._notification.context, ha_context=self.ha_context
+            )
+        return []
 
     def render_action(self, action: dict[str, Any], caller: bool = False) -> dict[str, Any]:
         """Mobile action with its `action_template`, `title_template` and `uri_template` rendered, and `level` dropped

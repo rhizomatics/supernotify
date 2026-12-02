@@ -63,6 +63,8 @@ from .const import (
     ATTR_MEDIA_CAMERA_ENTITY_ID,
     ATTR_MEDIA_CAMERA_PTZ_PRESET,
     ATTR_MEDIA_CLIP_URL,
+    ATTR_MEDIA_CROP,
+    ATTR_MEDIA_DESC,
     ATTR_MEDIA_HELP_URL,
     ATTR_MEDIA_SNAPSHOT_PATH,
     ATTR_MEDIA_SNAPSHOT_URL,
@@ -467,7 +469,7 @@ CAMERA_SCHEMA = vol.Schema({
     vol.Optional(CONF_SNAP_WAIT, default=SNAP_WAIT_DEFAULT): int,
 })
 REPROCESS_VALUES = ["always", "never", "preserve"]
-MEDIA_SCHEMA = vol.Schema({
+MEDIA_ITEM_SCHEMA = vol.Schema({
     vol.Optional(ATTR_MEDIA_CAMERA_ENTITY_ID): cv.entity_id,
     vol.Optional(ATTR_MEDIA_CAMERA_DELAY): int,
     vol.Optional(ATTR_MEDIA_CAMERA_PTZ_PRESET): vol.Any(cv.positive_int, cv.string),
@@ -489,7 +491,14 @@ MEDIA_SCHEMA = vol.Schema({
     vol.Optional(ATTR_JPEG_OPTS): dict,
     vol.Optional(ATTR_PNG_OPTS): dict,
     vol.Optional(ATTR_REPROCESS): vol.In(REPROCESS_VALUES),
+    # `[x1, y1, x2, y2]` in the image's pixels, see media_grab.crop_image()
+    vol.Optional(ATTR_MEDIA_CROP): vol.All([vol.Coerce(float)], vol.Length(min=4, max=4)),
+    vol.Optional(ATTR_MEDIA_DESC): cv.string,
 })
+# a list is of different images, the first the notification's own, and the rest sent as well by the
+# transports that can send more than one, see media_grab.grab_extra_images() - a single item is the
+# same as a list of one
+MEDIA_SCHEMA = vol.Any(MEDIA_ITEM_SCHEMA, [MEDIA_ITEM_SCHEMA])
 
 
 SCENARIO_SCHEMA = vol.All(
