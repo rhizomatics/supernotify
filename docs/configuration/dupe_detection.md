@@ -23,6 +23,8 @@ Two notifications are the same if they have:
 - The same delivery and the same resolved targets
 - The same camera, and the same `clip_url`, if there's media attached. The `snapshot_url` isn't compared, since
   Frigate and other NVRs create a new one for each detection, even for the same ongoing scene.
+- Where `media` is a [list](multimedia.md#more-than-one-image), only its first item, the notification's own
+  image, is compared, so two notifications that differ only in their other images are duplicates.
 
 Removing digits and punctuation means two messages that only differ in a count, a time or a date are duplicates, for
 example `Washing machine finished at 14:02` and `Washing machine finished at 14:05`. It also means `Door 1 open` and

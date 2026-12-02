@@ -67,6 +67,7 @@ class TransportFeature(IntFlag):
     SNAPSHOT_IMAGE = 64  # transports will be deferred if a camera PTZ is defined
     SPOKEN = 128
     SOUND = 256  # sirens, chimes, buzzers, all non-spoken audio
+    EXTRA_IMAGES = 512  # sends the images of a `media` list after the first, where others send only the first
 
 
 class TransportConfig:

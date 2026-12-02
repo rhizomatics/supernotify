@@ -271,7 +271,8 @@ class Scenario:
         # With no conditions to evaluate, whether the scenario applies is set from outside, by
         # the state of its binary_sensor - see SupernotifyScenarioManualBinarySensor
         self.manual_active: bool = False
-        self.media: dict[str, Any] | None = scenario_definition.get(CONF_MEDIA)
+        # a mapping for the notification's own image, or a list of images added after the notification's
+        self.media: dict[str, Any] | list[dict[str, Any]] | None = scenario_definition.get(CONF_MEDIA)
         self.action_groups: list[str] = scenario_definition.get(CONF_ACTION_GROUP_NAMES, [])
         self._config_delivery: dict[str, DeliveryCustomization]
         self.delivery_overrides: dict[str, DeliveryCustomization] = {}

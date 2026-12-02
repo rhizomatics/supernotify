@@ -460,6 +460,31 @@ async def test_notify_action_promotes_media_fields_into_media_block(hass: HomeAs
     }
 
 
+async def test_notify_action_promotes_media_fields_into_first_of_media_list(hass: HomeAssistant) -> None:
+    """Where media: is a list, the promoted fields are for the notification's own image, its first item"""
+    entry = MockConfigEntry(domain=DOMAIN, data={}, options={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    await hass.services.async_call(
+        DOMAIN,
+        "notify",
+        {
+            "message": "hello there",
+            "snapshot_url": "http://example.com/snap.jpg",
+            "media": [{"camera_delay": 3}, {"snapshot_url": "http://example.com/plate.jpg", "desc": "Plate"}],
+        },
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+
+    notification = entry.runtime_data.last_notification
+    assert notification is not None
+    assert notification.media == {"snapshot_url": "http://example.com/snap.jpg", "camera_delay": 3}
+    assert notification.extra_media == [{"snapshot_url": "http://example.com/plate.jpg", "desc": "Plate"}]
+
+
 async def test_notify_action_top_level_media_field_overrides_nested_media_block(hass: HomeAssistant) -> None:
     """If camera_entity_id is set both as a top-level field and nested inside media: on
     supernotify.notify, the nested value is ignored - the top-level field is the one with a

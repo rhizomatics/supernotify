@@ -107,6 +107,10 @@ Supernotify doesn't add text to a caller's message anywhere at present, so this 
 - **Where Supernotify didn't choose the image**: a transport that passes `snapshot_url` on to the phone can't know whether the phone's fetch worked, so it can't say anything. Label only images Supernotify fetched or snapped itself
 - **One note for each notification**: set once, when the image is chosen in `snap_notification_image()`, so every delivery says the same thing. It's in the language of Home Assistant, as recipients have no language of their own yet
 
+### Extra Images on Other Transports
+
+The images of a `media` list after the first ([#348](https://github.com/rhizomatics/supernotify/issues/348)) are sent only by *Email*, the one transport declaring `TransportFeature.EXTRA_IMAGES`. Telegram (a media group), Discord and Matrix can also send several images in one message, and could declare it too. The rest send only the first image, so a phone shows what it did before. `desc` is used only by *Email* so far, and could be the caption of a Telegram photo, or a Discord or Matrix image.
+
 ### Other Features
 
 - Transport overrides for scenarios

@@ -281,9 +281,11 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             if key in data
         }
         if promoted_media:
-            media = dict(data.get(ATTR_MEDIA) or {})
-            media.update(promoted_media)
-            data[ATTR_MEDIA] = media
+            # into the first item, the notification's own image, where `media` is a list
+            given_media: Any = data.get(ATTR_MEDIA)
+            media_items: list[dict[str, Any]] = [dict(m or {}) for m in ensure_list(given_media)] or [{}]
+            media_items[0].update(promoted_media)
+            data[ATTR_MEDIA] = media_items if isinstance(given_media, list) else media_items[0]
         notification = await engine.async_send_message(message, title=title, target=target, data=data, context=call.context)
         return notification.contents() if notification else None
 
