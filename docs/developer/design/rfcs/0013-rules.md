@@ -64,4 +64,21 @@ Two types
 
 Add a rule, with the RFC0007 streamlined selector, and action for `ai_task.generate_data`. Use this in practice to get feedback on AI use in general, before adding the other flavours of AI Task, or [RFC0012](./0012-prompted_notifications.md)
 
-### 2 - Predefined R
+### 2 - Decision Model
+
+Add a rule, with the RFC0007 streamlined selector, and action for `ai_task.evaluate` to select priority (treating 'no-go' as a priority). Use this in practice to get feedback on decision vs chat models.
+
+### 3 - Presets
+
+Rules with streamlined selectors and regular presets for control
+
+### 4 - Scripts
+
+Rules with streamlined selectors and outcomes delegated to scripts.
+
+### Out of Phase Scope
+
+These may not be required, or will be follow-on RFCs:
+
+- `ai_task.generate_image`
+- Other selectors
