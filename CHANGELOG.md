@@ -11,8 +11,9 @@
 
 ## 📝 Other changes
 - *Quality*: Supernotify now meets every rule of Home Assistant's [Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/) up to Platinum, self-assessed, see [quality_scale.yaml](https://github.com/rhizomatics/supernotify/blob/main/custom_components/supernotify/quality_scale.yaml). The last were the actions being there from startup, the entities and troubleshooting documentation, and strict type checking with Home Assistant's own settings
-- *Documentation*: a page on [Supernotify's entities](https://supernotify.rhizomatics.org.uk/latest/usage/entities/), what each does and when it updates, and [common problems](https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/#common-problems) on the Troubleshooting page, each with its cause and fix
-- *Documentation*: the [Seasonal Greetings](https://supernotify.rhizomatics.org.uk/latest/recipes/seasonal_greetings/#christmas-package) recipe has a Christmas package, a single file to copy, with the days, doorbell tune and greeting then set from the Home Assistant UI
+## 📚 Documentation
+- The [Seasonal Greetings](https://supernotify.rhizomatics.org.uk/latest/recipes/seasonal_greetings/#christmas-package) recipe has a Christmas package, a single file to copy, with the days, doorbell tune and greeting then set from the Home Assistant UI
+- A page on [Supernotify's entities](https://supernotify.rhizomatics.org.uk/latest/usage/entities/), what each does and when it updates, and [common problems](https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/#common-problems) on the Troubleshooting page, each with its cause and fix
 
 # v2.19.1
 
@@ -21,8 +22,8 @@
 - *Mobile Push*: a recipient's mobile devices that nobody is using are left out of a notification, so a sleeping Mac doesn't show a pile of stale alerts on waking, and a watch on the bedside table doesn't buzz. The Companion App's `active` sensor on macOS and `on_body` on Wear OS are found automatically, and `in_use_entity` on a `mobile_devices` entry gives or overrides a device's sensor. A device is only left out when its sensor is plainly `off`, critical notifications go to every device, and if all of a person's devices would be left out, none is. `send_when_idle` on a device, *Notify even when not in use* on the recipient's form, or `include_idle_devices: true` on a notification, notifies regardless ([#299](https://github.com/rhizomatics/supernotify/issues/299)), contributed by @lollox80, see [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use)
 - *Archive*: `enquire_archive` with `verbosity: daily` reads each archive file only once, rather than every file in the range on every call, making it several times quicker on a large archive ([#338](https://github.com/rhizomatics/supernotify/issues/338)), contributed by @lollox80
 
-## 📝 Other changes
-- *Documentation*: a checklist of [what to look for in an email integration](https://supernotify.rhizomatics.org.uk/latest/transports/email/#what-to-look-for-in-an-email-integration)
+## 📚 Documentation
+- A checklist of [what to look for in an email integration](https://supernotify.rhizomatics.org.uk/latest/transports/email/#what-to-look-for-in-an-email-integration)
 
 # v2.19.0
 
@@ -51,7 +52,8 @@ A security release, from a review of what a notification, or whoever sends it, c
 ## 📝 Other changes
 - *Dependencies*: `beautifulsoup4` is required by its own name rather than as `bs4`, and it and `aiofiles` have a minimum version, that of the oldest supported Home Assistant, so they follow the versions Home Assistant ships
 - *Development*: every GitHub workflow action is pinned to a commit, and the tests of a pull request run with a read-only token, badges and documentation being published by a separate job
-- *Documentation*: a [security policy](https://github.com/rhizomatics/supernotify/blob/main/SECURITY.md), and advice on protecting the SMTP password and on who can snooze
+## 📚 Documentation
+- A [security policy](https://github.com/rhizomatics/supernotify/blob/main/SECURITY.md), and advice on protecting the SMTP password and on who can snooze
 
 # v2.18.2
 
