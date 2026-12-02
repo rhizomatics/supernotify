@@ -6,6 +6,8 @@
 
 # v2.20.0
 
+> Supernotify is now self-assessed as meeting the **Platinum** level of the [Home Assistant Quality Scale](https://www.home-assistant.io/docs/quality_scale/). This is backed by detailed evidence of each requirement from the latest version of the scale.
+
 ## ✨ Enhancements
 ### Media
 - Can now supply a list of media items rather a single image.
@@ -33,7 +35,10 @@
   - Implemented by ([#337](https://github.com/rhizomatics/supernotify/issues/337)), contributed by @lollox80
 
 ## 🐛 Bug fixes
-- *Actions*: the `supernotify.*` actions, such as `supernotify.notify` and `supernotify.snooze`, are there from when Home Assistant starts, rather than only once Supernotify has loaded, so an automation using them no longer fails to validate while it starts, or if it failed to start. Until it has loaded, they say so with an error. Home Assistant's [action-setup](https://contributors.home-assistant.io/core/quality-scale/action-setup/) rule, needed for its Bronze quality level
+- *Actions*: the `supernotify.*` actions, such as `supernotify.notify` and `supernotify.snooze`, are there from when Home Assistant starts, rather than only once Supernotify has loaded.
+  - Automations using them no longer fails to validate while it starts, or if it failed to start.
+  - Until it has loaded, they report an error.
+  - Home Assistant's [action-setup](https://contributors.home-assistant.io/core/quality-scale/action-setup/) rule, needed for its Bronze quality level
 
 ## 📝 Other changes
 - *Quality*: Supernotify now meets every rule of Home Assistant's [Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/) up to Platinum, self-assessed, see [quality_scale.yaml](https://github.com/rhizomatics/supernotify/blob/main/custom_components/supernotify/quality_scale.yaml). The last were the actions being there from startup, the entities and troubleshooting documentation, and strict type checking with Home Assistant's own settings
