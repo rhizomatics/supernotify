@@ -20,6 +20,19 @@ They will also be selectable on `supernotify.notify` calls, so a user can select
       - Randomly choose from a list of alternatives, so people not driven mad by sleigh bells
       - Combine those two random effects
 
+## Selecting versus Changing Deliveries
+
+A scenario uses one entry per delivery for two different jobs, choosing deliveries and changing them. The job is decided by `enabled`: `true` or no key switches the delivery on, and a key with no value only changes it when something else has already selected it. Leaving the key out and leaving its value empty look almost the same in YAML, but do opposite things. In [#357](https://github.com/rhizomatics/supernotify/issues/357) this meant a Christmas chime tune was meant to change `chime_person`, but switched it on, so it chimed on every notification, including Home Assistant restarts.
+
+Presets don't carry this over. Choosing a delivery and changing one are separate fields:
+
+- **Add deliveries** - deliveries to send through as well, whatever else selected them
+- **Remove deliveries** - deliveries not to send through, even if something else selected them
+- **Delivery changes** - data, targets and so on for named deliveries (or patterns), applied only when that delivery is selected by something else. A change never selects a delivery.
+
+A preset that both adds a delivery and changes it, like a red alert siren with its own tune, lists it in both places. Nothing is implied by leaving something out, so there's no hidden default for a UI or a script to get wrong. In the ConfigFlow UI these are two delivery multi-selects and a list of changes, so the screen shows what the preset does.
+
+Where a scenario is shown as, or converted to, a preset, `enabled: true` or no `enabled` key becomes **Add** plus **Delivery changes**, `enabled: false` becomes **Remove**, and an empty `enabled:` becomes **Delivery changes** only. The behaviour stays the same, and now shows on the screen.
 
 ## Precedence
 

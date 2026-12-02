@@ -44,13 +44,14 @@ Two types
 
 ### Outputs
 
-- Scripts provide a `response_variable` that matches the scenario schema for delivery, delivery selection, media and action groups.
+- Scripts provide a `response_variable` that matches the preset schema for delivery selection, delivery changes, media and action groups. They don't use the scenario's per-delivery `enabled`, where leaving the key out and leaving its value empty do opposite things - see [Selecting versus Changing Deliveries](./0014-presets.md#selecting-versus-changing-deliveries).
   - These are each optional, and it can return any empty JSON or null value in which case no overrides take place
+  - A delivery change on its own never selects a delivery, so a script or model that only meant to change a tune can't send anywhere new
   - Script output can be everything scenario can do, including switching off deliveries and wildcarding
     - The message/spoken_message/title and priority may also be overridden in for deliveries
   - Scripts may do other automation calls too, albeit not suggested or recommended by Supernotify
 - AI Tasks
-   - `ai_task.generate_data` called, to provide same output as script/scenario
+   - `ai_task.generate_data` called, to provide same output as script, in the preset schema
    - `ai_task.evaluate` with various flavours
      - `yes/no` go ahead with notification
      - `choice` for priority
