@@ -18,8 +18,6 @@ homeassistant-repl = false
 homeassistant-stubs = { timestamp = "0001-01-01T00:00:00Z", span = "P2D" }
 pytest-homeassistant = { timestamp = "0001-01-01T00:00:00Z", span = "P2D" }
 pytest-homeassistant-custom-component = { timestamp = "0001-01-01T00:00:00Z", span = "P2D" }
-signalk-cli = false
-updates2mqtt = false
 uv = { timestamp = "0001-01-01T00:00:00Z", span = "P2D" }
 
 [manifest]
@@ -4405,7 +4403,7 @@ docs = [
 requires-dist = [
     { name = "aiofiles", specifier = ">=24.1.0" },
     { name = "beautifulsoup4", specifier = ">=4.13.3" },
-    { name = "homeassistant", specifier = ">=2026.5.0" },
+    { name = "homeassistant", specifier = ">=2026.6.0" },
 ]
 
 [package.metadata.requires-dev]
