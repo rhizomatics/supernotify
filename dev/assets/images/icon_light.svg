@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Supernotify, for light themes</title>
+  <!-- the same tile as the AutoNotify family, with no progress bar -->
+  <rect width="512" height="512" rx="112" fill="#E4EDF2"/>
+  <g transform="translate(0 14)">
+    <!-- a two storey house, with a chimney -->
+    <g fill="#16313F">
+      <rect x="306" y="92" width="40" height="136" rx="4"/>
+      <path d="M256 130 L112 250 L400 250 Z" stroke="#16313F" stroke-width="24" stroke-linejoin="round"/>
+      <rect x="136" y="236" width="240" height="186" rx="16"/>
+    </g>
+    <!-- lit windows, someone is home -->
+    <g fill="#FFB300" stroke="#E4EDF2" stroke-width="6">
+      <rect x="166" y="268" width="50" height="44" rx="7"/>
+      <rect x="296" y="268" width="50" height="44" rx="7"/>
+      <rect x="166" y="346" width="50" height="44" rx="7"/>
+      <rect x="296" y="346" width="50" height="44" rx="7"/>
+    </g>
+    <!-- glazing bars, quartering each window -->
+    <g stroke="#E4EDF2" stroke-width="4">
+      <path d="M191 268 V312 M166 290 H216"/>
+      <path d="M321 268 V312 M296 290 H346"/>
+      <path d="M191 346 V390 M166 368 H216"/>
+      <path d="M321 346 V390 M296 368 H346"/>
+    </g>
+    <path d="M234 422 V364 a22 22 0 0 1 44 0 V422 Z" fill="#E4EDF2"/>
+    <!-- the chimney pot is the antenna -->
+    <rect x="314" y="68" width="24" height="28" rx="4" fill="#E4572E"/>
+    <g fill="none" stroke-width="10" stroke-linecap="round">
+      <path d="M304.1 56.0 A34 34 0 0 0 294.1 93.6" stroke="#FFB300"/>
+      <path d="M347.9 56.0 A34 34 0 0 1 357.9 93.6" stroke="#FFB300"/>
+      <path d="M291.3 40.6 A54 54 0 0 0 275.3 100.5" stroke="#16313F"/>
+      <path d="M360.7 40.6 A54 54 0 0 1 376.7 100.5" stroke="#16313F"/>
+    </g>
+  </g>
+</svg>
