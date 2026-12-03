@@ -252,6 +252,67 @@
               "type": "string"
             }
           },
+          "tracking": {
+            "type": "object",
+            "properties": {
+              "confirm_receipt": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "wait": {
+                        "type": "integer",
+                        "minimum": 5,
+                        "maximum": 600,
+                        "default": 20
+                      },
+                      "devices": {
+                        "type": "object",
+                        "properties": {
+                          "include": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "exclude": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                          "exclude": [
+                            "inactive"
+                          ]
+                        }
+                      },
+                      "when": {
+                        "type": "string",
+                        "enum": [
+                          "none_received",
+                          "any_missing"
+                        ],
+                        "default": "none_received"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "nullable": true,
+                    "description": "Must be null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
           "notify_entity": {}
         },
         "required": [
