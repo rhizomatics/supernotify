@@ -18,8 +18,7 @@ This requires what's known as a "PTZ" camera, for pan-tilt-zoom, though some fis
 
 ## Implementation
 
-Define the camera and presets in the `cameras` section. By default, an ONVIF command will be sent
-for the PTZ preset, although in this case overridden to use Frigate's interface.
+Define the camera and presets in the `cameras` section. By default, an ONVIF command will be sent for the PTZ preset, although in this case overridden to use Frigate's interface.
 
 ## Example Configuration
 

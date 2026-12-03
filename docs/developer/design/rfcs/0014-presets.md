@@ -10,16 +10,6 @@ These may have a subset of the full power available to the YAML based concepts w
 
 They will also be selectable on `supernotify.notify` calls, so a user can select a single preset, a collection of presets, or one or more presets plus the regular fields (the latter taking precedence).
 
-## Enhancements
-
-- Support the [Seasonal Greetings](../../../recipes/seasonal_greetings.md) pattern.
-  - Consider alternative way of doing chime replacement that doesn't need change to underlying delivery
-    - Allow direct swap of chime tune, e.g. `amzn_sfx_doorbell_chime_02` to `christmas_05`
-    - Support randomization, possibly using HA `random` helper
-      - Randomly select if override applied, with chosen % of calls
-      - Randomly choose from a list of alternatives, so people not driven mad by sleigh bells
-      - Combine those two random effects
-
 ## Selecting versus Changing Deliveries
 
 A scenario uses one entry per delivery for two different jobs, choosing deliveries and changing them. The job is decided by `enabled`: `true` or no key switches the delivery on, and a key with no value only changes it when something else has already selected it. Leaving the key out and leaving its value empty look almost the same in YAML, but do opposite things. In [#357](https://github.com/rhizomatics/supernotify/issues/357) this meant a Christmas chime tune was meant to change `chime_person`, but switched it on, so it chimed on every notification, including Home Assistant restarts.
@@ -66,6 +56,7 @@ Presets have no rank other than the order of application, so a list of presets i
          - red_alert
          - snap_porch_cam
          - alexa_announce
+         - parents
 ```
 
 ```yaml title="Presets with Config"
@@ -88,20 +79,27 @@ Presets have no rank other than the order of application, so a list of presets i
 
 ## Phasing
 
-### Phase 1 - Rules
 
-Presets will first be made available as part of [RFC0013 - Rules](./0013-rules.md) as the way to define what a rule does, for those rules that don't delegate this to a script or AI Task.
-
-### Phase 2 - Actions
+### Phase 1 - Actions
 
 Implement `preset` as top level action keyword, taking a single value or list (no mapping supported).
+Convert default auto-generated deliveries to presets, with backward compatibility when called from `delivery:` in `data:`
+Add UI to edit Presets as config entries, including the default ones.
+Move the [Alexa Whispering](../../../recipes/alexa_whisper.md) and [Email CC](../../../recipes/email_cc.md) recipes to the preset model
+
+#### Concerns
+
+It may be necessary to confine the scope of the full `supernotify.notify` schema to make a first release feasible.
+
+### Phase 2 - Rules
+
+Presets will first be made available as part of [RFC0013 - Rules](./0013-rules.md) as the way to define what a rule does, for those rules that don't delegate this to a script or AI Task.
 
 ### Direction
 
 They may prove able to do a sufficiently large amount of what the YAML `delivery` can do that they are all that's needed in Configflow, and `delivery`, like `scenario` remains supported as YAML-first full power options for experienced and motivated users.
 
 ## Questions
-
 
 ### Do the existing default deliveries, named after the transport, become "presets"? What about any `delivery` objects in YAML.
 
@@ -116,12 +114,41 @@ They may prove able to do a sufficiently large amount of what the YAML `delivery
 
 ### Can presets refer to presets? And how deep would that go, and how cycles detected?
 
-- One level of presets
-- Users can modularize by using multiple presets in one call, or by using rules
-  - Problem will be with default presets, since this leaves only bare transport calls which aren't supported at present
+- Multiple levels
+  - Red Alert
+    - All Sirens (Default Preset)
+    - Critical Mobile Push
+      - Mobile Push (Default Preset)
+    - Urgent Email
+      - Email (Default Preset)
+- Preset choice omits presets which call current one directly or transitively, plus self, obvs
+  - In above example, you couldn't edit email and add Red Alert as a preset within it
+- Presets are layered over each other in same way that multiple scenarios are now, with the difference that there's a defined nesting structure for the multiple levels
+  - Multiple separate presets in a notification combine like multiple scenarios
 
-## Alternatives and Variations
+## Rejected Alternatives and Variations
+
+### Single Level Presets
+
+- Users may need multiple presets in one call, or forced to use rules where no real rule
+- Biggest problem will be with default presets, since this leaves only bare transport calls which aren't supported at present
+
 
 ### Typed Presets
 
 Have *Target Presets*, *Transport Presets*, *Media Presets*, *Action Presets*
+
+- Might make it easier to apply more narrow multi-level use
+- On other hand, a single requirement might take 4 presets, then every notification have to list the same 4
+- Having the types of data included in the preset is still a useful UI hint
+
+## Possible Enhancements
+
+- Support the [Seasonal Greetings](../../../recipes/seasonal_greetings.md) pattern.
+  - Consider alternative way of doing chime replacement that doesn't need change to underlying delivery
+    - Allow direct swap of chime tune, e.g. `amzn_sfx_doorbell_chime_02` to `christmas_05`
+    - Support randomization, possibly using HA `random` helper
+      - Randomly select if override applied, with chosen % of calls
+      - Randomly choose from a list of alternatives, so people not driven mad by sleigh bells
+      - Combine those two random effects
+- Validate presets, e.g. if two completely cancel each other out
