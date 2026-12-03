@@ -19,7 +19,7 @@ from homeassistant.helpers.trigger import async_initialize_triggers, async_valid
 from homeassistant.util import dt as dt_util
 
 from . import DOMAIN
-from .model import CommandType, GlobalTargetType, QualifiedTargetType, RecipientType, TargetType
+from .model import CommandType, GlobalTargetType, QualifiedTargetType, RecipientType, SuppressionReason, TargetType
 from .schema import EnvelopeOutcome
 
 if TYPE_CHECKING:
@@ -404,7 +404,7 @@ def _why_not_sent(notification: Notification, voice: Voice) -> str:
     """Why nothing was sent, or nothing to add when there's no plain way to say it"""
     if notification.failed:
         return voice.say("why_error")
-    if not notification.deliveries and not notification._skip_reasons:
+    if not notification.deliveries and set(notification._skip_reasons) <= {SuppressionReason.NO_DELIVERY_SELECTED}:
         return voice.say("why_no_delivery")
     for reason in notification._skip_reasons:
         key: str = f"why_{reason.lower()}"

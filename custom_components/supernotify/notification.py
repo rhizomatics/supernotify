@@ -281,6 +281,8 @@ class Notification(ArchivableObject):
         self.actions: list[dict[str, Any]] = ensure_list(action_data.get(ATTR_ACTIONS))
 
         self.selected_deliveries: dict[str, DeliveryTargetOverride | None] = {}
+        # why select_deliveries() chose nothing, when it did, for the log and the archive
+        self.no_delivery_reason: str | None = None
         self.implicit_only_deliveries: set[str] = set()
         self.enabled_scenarios: dict[str, Scenario] = {}
         self.selected_scenario_names: list[str] = []
@@ -766,6 +768,10 @@ class Notification(ArchivableObject):
         last: list[str] = [d.name for d in sorted(unsorted_objs, key=tie_break) if d.selection_rank == SelectionRank.LAST]
         selected: list[str] = first + anywhere + last
         trace.record_delivery_selection("ranked", selected)
+        if not selected:
+            # not suppress(): that would also stop fallback deliveries, which are for exactly this
+            self.no_delivery_reason = self._why_nothing_selected(bool(all_enabled))
+            self._skip_reasons.append(SuppressionReason.NO_DELIVERY_SELECTED)
 
         selected_deliveries: dict[str, DeliveryTargetOverride | None] = dict.fromkeys(selected)
         personal_deliveries = [d for d in selected if d in recipients_enable_deliveries]
@@ -787,6 +793,22 @@ class Notification(ArchivableObject):
                 fixed=fixed_targets, exclude=exclude_targets, include=include_targets
             )
         return selected_deliveries
+
+    def _why_nothing_selected(self, any_enabled: bool) -> str:
+        """What left select_deliveries() with nothing, in plain words"""
+        if any_enabled:
+            return "every delivery switched on was switched off, by a scenario, the call, or its own or its transport's setting"
+        if self.delivery_selection != DELIVERY_SELECTION_IMPLICIT:
+            parts: list[str] = [f"delivery selection is {self.delivery_selection}, so none by default"]
+        elif self.context.delivery_registry.implicit_deliveries:
+            parts = ["no default delivery had a target for it"]
+        else:
+            parts = ["no delivery is selected by default"]
+        parts.append("the call named none it could use" if self.delivery_overrides else "the call named none")
+        if self.delivery_selection != DELIVERY_SELECTION_FIXED:
+            scenarios: str = ", ".join(self.enabled_scenarios)
+            parts.append(f"active scenarios ({scenarios}) switched none on" if scenarios else "no scenario was active")
+        return "; ".join(parts)
 
     def suppress(self, reason: SuppressionReason) -> None:
         self._suppression_reason = reason
@@ -1221,6 +1243,7 @@ class Notification(ArchivableObject):
             "extra_data",
             "actions",
             "_suppression_reason",
+            "no_delivery_reason",
             "delivery_provenance",
             "unknown_names",
             "original_trace",
@@ -1251,6 +1274,7 @@ class Notification(ArchivableObject):
             "delivery_overrides",
             "delivery_selection",
             "selected_deliveries",
+            "no_delivery_reason",
             "delivery_provenance",
             "applied_scenario_names",
             "constrain_scenario_names",

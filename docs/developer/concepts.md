@@ -156,8 +156,12 @@ for which is which.
 | `PRIORITY`            | Notification priority not in the delivery's `priority` list    | Rule           |
 | `DELIVERY_CONDITION`  | The delivery's `conditions` didn't match                       | Rule           |
 | `OCCUPANCY`           | The delivery's `occupancy` condition wasn't met                | Rule           |
+| `NO_DELIVERY_SELECTED` | No delivery was selected at all - recorded for the notification, not a delivery, with `no_delivery_reason` saying why | Rule |
 | `ERROR`               | Unexpected exception                                           | Miss           |
 | `UNKNOWN`             | The transport declined without a specific reason               | Miss           |
+
+When nothing is sent, the engine logs the reasons at `INFO` if each is a rule or `DUPE`, as that's what was
+configured to happen, and as a warning otherwise.
 
 `PRIORITY`, `DELIVERY_CONDITION` and `OCCUPANCY` are skipped entirely - not even checked - when
 the action call set `delivery_selection: fixed`, since that's an explicit, no-rules-applied

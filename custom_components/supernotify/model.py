@@ -452,15 +452,17 @@ class SuppressionReason(StrEnum):
     PRIORITY = "PRIORITY"
     DELIVERY_CONDITION = "DELIVERY_CONDITION"
     OCCUPANCY = "OCCUPANCY"
+    NO_DELIVERY_SELECTED = "NO_DELIVERY_SELECTED"
     UNKNOWN = "UNKNOWN"
     ERROR = "ERROR"
 
     @property
     def is_rule(self) -> bool:
         """Whether this reason reflects a configured rule (occupancy, priority, condition,
-        snooze, a disabled transport, an inactive required scenario) rather than an unexpected
-        failure. A rule-based skip is exactly what was configured to happen, so it shouldn't
-        count toward a notification's outcome the way a genuine miss does."""
+        snooze, a disabled transport, an inactive required scenario, nothing configured to
+        select a delivery) rather than an unexpected failure. A rule-based skip is exactly what
+        was configured to happen, so it shouldn't count toward a notification's outcome the way
+        a genuine miss does."""
         return self in {
             SuppressionReason.SNOOZED,
             SuppressionReason.NO_SCENARIO,
@@ -468,6 +470,7 @@ class SuppressionReason(StrEnum):
             SuppressionReason.PRIORITY,
             SuppressionReason.DELIVERY_CONDITION,
             SuppressionReason.OCCUPANCY,
+            SuppressionReason.NO_DELIVERY_SELECTED,
         }
 
 
