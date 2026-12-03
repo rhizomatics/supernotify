@@ -246,6 +246,11 @@
         <changefreq>daily</changefreq>
     </url>
     <url>
+        <loc>https://supernotify.rhizomatics.org.uk/latest/developer/design/rfcs/0015-doctor/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+    </url>
+    <url>
         <loc>https://supernotify.rhizomatics.org.uk/latest/developer/design/rfcs/appendices/0003a-auto_notifier_support/</loc>
         <lastmod>2026-12-03</lastmod>
         <changefreq>daily</changefreq>
