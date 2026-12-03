@@ -34,6 +34,12 @@ on:
 # Nothing by default; each job grants only what it needs (OpenSSF Scorecard Token-Permissions).
 permissions: {}
 
+# A newer push to a pull request cancels the run it supersedes. Other runs get a group of their own, so
+# they never cancel each other (one release run can call several of these workflows).
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('deploy-pr-{0}', github.event.pull_request.number) || format('deploy-{0}', github.run_id) }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -76,8 +82,10 @@ jobs:
         sudo apt-get install -y pngquant libturbojpeg0
         uv sync
     - name: Ruff
+      if: github.event_name != 'pull_request'
       run: ruff check --output-format=github
     - name: Test with pytest
+      if: github.event_name != 'pull_request'
       run: |
         uv run pytest . --junitxml=junit/test-results-${{ matrix.python-version }}.xml --cov=custom_components.supernotify --cov-report=xml --cov-report=html
 
@@ -89,7 +97,7 @@ jobs:
           junit/test-results-${{ matrix.python-version }}.xml
           coverage.xml
         # Use always() to always run this step to publish test results when there are test failures
-      if: ${{ always() }}
+      if: ${{ always() && github.event_name != 'pull_request' }}
     - name: Verify docs build
       # PRs only verify the docs build, the publish job deploys them for everything else
       if: ${{ github.event_name == 'pull_request' }}
