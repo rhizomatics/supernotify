@@ -99,3 +99,29 @@ Implement `preset` as top level action keyword, taking a single value or list (n
 ### Direction
 
 They may prove able to do a sufficiently large amount of what the YAML `delivery` can do that they are all that's needed in Configflow, and `delivery`, like `scenario` remains supported as YAML-first full power options for experienced and motivated users.
+
+## Questions
+
+
+### Do the existing default deliveries, named after the transport, become "presets"? What about any `delivery` objects in YAML.
+
+- Default deliveries are replaced by default presets, one per configured transport, and including the alexa_all type ones.
+- The default presets are editable like any others, and could be deleted
+  - soft-delete so not shown in UI or available in action calls, but also not auto-recreated.
+- `delivery:` keyword remains for YAML deliveries
+  - Will also accept though not show in UI the default presets for backward compatibility
+  - Section of form will be hidden if no `delivery` YAML defined
+- `preset:` only accepts user created presets and the auto-generated per transport presets
+- Could be possible to offer migration of YAML deliveries if they are simple enough, user could accept or ignore
+
+### Can presets refer to presets? And how deep would that go, and how cycles detected?
+
+- One level of presets
+- Users can modularize by using multiple presets in one call, or by using rules
+  - Problem will be with default presets, since this leaves only bare transport calls which aren't supported at present
+
+## Alternatives and Variations
+
+### Typed Presets
+
+Have *Target Presets*, *Transport Presets*, *Media Presets*, *Action Presets*

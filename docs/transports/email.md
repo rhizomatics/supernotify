@@ -65,7 +65,7 @@ The notification can have a `message_html` supplied for html that will be used i
 
 ## HTML Templates
 
-HTML templates use the standard Home Assistant Jinja2 [Templating](https://www.home-assistant.io/docs/configuration/templating) with access to entity states, additional filters etc. Templates are read once and kept, so restart Home Assistant after changing one.
+HTML templates uses standard Home Assistant [Templating](https://www.home-assistant.io/docs/configuration/templating) with access to entity states, additional filters etc. Templates are read once and kept, so restart Home Assistant after changing one.
 
 !!! tip
     [HTML EMail Renders](../reference/html_email_renders/index.md) show previews of how the default template looks for different priorities.

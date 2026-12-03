@@ -11,7 +11,8 @@ theme:
   custom_dir: docs/overrides
   highlightjs: true
   language: en
-  logo: assets/images/logo-blank-256x256.png
+  logo: assets/images/dark_icon.png
+  favicon: assets/images/dark_icon.png
   icon:
     repo: fontawesome/brands/github
   features:
@@ -83,7 +84,7 @@ plugins:
       validate_external_urls: False
       ignore_pages:
         - developer/reference/schemas/*
-        - developer/reference/html_email_renders/index.md
+        - developer/reference/html_email_renders/
         - developer/classes.md
         - reference/transports.md
         - reference/options.md
@@ -121,7 +122,7 @@ plugins:
         developer/rfcs/0004-household_appliances_auto_notifier.md: developer/design/rfcs/0004-household_appliances_auto_notifier.md
         developer/rfcs/0005-supernotify-tracked-notifications.md: developer/design/rfcs/0005-supernotify-tracked-notifications.md
         developer/rfcs/0006-frigate_auto_notifier.md: developer/design/rfcs/0006-frigate_auto_notifier.md
-        developer/rfcs/0007-quick_selectors.md: developer/design/rfcs/0007-quick_selectors.md
+        developer/rfcs/0007-selectors.md: developer/design/rfcs/0007-selectors.md
         developer/rfcs/0008-target_groups.md: developer/design/rfcs/0008-target_groups.md
         developer/rfcs/0009-notification_ids.md: developer/design/rfcs/0009-notification_ids.md
         developer/rfcs/0010-sensor_autonotify.md: developer/design/rfcs/0010-sensor_autonotify.md
