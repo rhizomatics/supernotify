@@ -193,6 +193,22 @@ INCLUSION_FALLBACK_ON_ERROR = "fallback_on_error"
 INCLUSION_FALLBACK = "fallback"
 # a delivery's own deliveries to try, in order, when it fails
 CONF_FALLBACK = "fallback"
+# following up a delivery after it was sent, on a delivery or as an action-data field - see tracking.py
+CONF_TRACKING: Final[str] = "tracking"
+ATTR_TRACKING: Final[str] = "tracking"
+CONF_CONFIRM_RECEIPT: Final[str] = "confirm_receipt"
+CONF_WAIT: Final[str] = "wait"
+CONF_WHEN: Final[str] = "when"
+WHEN_NONE_RECEIVED: Final[str] = "none_received"
+WHEN_ANY_MISSING: Final[str] = "any_missing"
+# matched by a confirm_receipt `devices` rule for a mobile device that isn't in use
+DEVICES_INACTIVE: Final[str] = "inactive"
+# fired by the Android companion app when a notification sent with `confirmation: true` arrives
+EVENT_MOBILE_APP_NOTIFICATION_RECEIVED: Final[str] = "mobile_app_notification_received"
+RECEIPT_PENDING: Final[str] = "pending"
+RECEIPT_RECEIVED: Final[str] = "received"
+RECEIPT_NO_RECEIPT: Final[str] = "no_receipt"
+RECEIPT_ABANDONED: Final[str] = "abandoned"
 INCLUSION_BY_SCENARIO = "scenario"
 INCLUSION_DEFAULT = "default"
 INCLUSION_EXPLICIT = "explicit"

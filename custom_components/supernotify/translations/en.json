@@ -195,6 +195,10 @@
                     "name": "Include idle devices",
                     "description": "Also send to the recipients' mobile devices that nobody is using, like a sleeping Mac or a watch not worn."
                 },
+                "tracking": {
+                    "name": "Tracking",
+                    "description": "Follow up the deliveries selected once sent, replacing their own `tracking`. `confirm_receipt` asks Android phones to confirm the notification arrived, and falls back when they don't within `wait` seconds; `false` switches it off for this call."
+                },
                 "dry_run": {
                     "name": "Simulation",
                     "description": "Simulate mode works out which deliveries would be used and who they would reach, without actually sending anything. Live mode is the usual operating mode."

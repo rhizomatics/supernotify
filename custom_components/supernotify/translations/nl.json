@@ -160,6 +160,10 @@
                     "name": "Inactieve apparaten meenemen",
                     "description": "Ook verzenden naar mobiele apparaten van de ontvangers die niemand gebruikt, zoals een slapende Mac of een horloge dat niet gedragen wordt."
                 },
+                "tracking": {
+                    "name": "Opvolging",
+                    "description": "Volgt de geselecteerde leveringen op na het verzenden, in plaats van hun eigen `tracking`. `confirm_receipt` vraagt Android-telefoons te bevestigen dat de melding is aangekomen, en valt terug op de fallback als dat niet binnen `wait` seconden gebeurt; `false` schakelt het uit voor deze aanroep."
+                },
                 "dry_run": {
                     "name": "Testrun",
                     "description": "Simuleren berekent welke bezorgingen gebruikt zouden worden en wie ze zouden bereiken, zonder daadwerkelijk iets te verzenden. De live-modus is de gebruikelijke werkingsmodus."

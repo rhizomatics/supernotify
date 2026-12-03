@@ -177,8 +177,66 @@ delivery:
 - The fallback shows in the archive with `delivery_provenance` `enabled_by: fallback:alexa_announce`.
 - The delivery's switch has a `fallback` attribute with the list, so a dashboard can show it.
 - A delivery with a `fallback:`, and one used as a fallback, waits for its action to finish, so an error from
-  the service is seen. Without that, only a missing action or invalid data would count as a failure. It does
-  not cover a delivery the service accepted but that never arrived - a phone switched off, for example.
+  the service is seen. Without that, only a missing action or invalid data would count as a failure. A delivery
+  the service accepted but that never arrived - a phone switched off, for example - falls back only when it
+  asks for a receipt, see [Tracking](#tracking).
+
+### Tracking
+
+`tracking` follows a delivery up once it has been sent. So far it has one kind, `confirm_receipt`, which asks
+the phones to say the notification arrived, and falls back when they don't in time - for example a push to an
+Android phone that falls back to an Alexa announcement when the phone is off or out of signal:
+
+```yaml
+delivery:
+  mobile_push:
+    transport: mobile_push
+    fallback: [alexa_announce]
+    tracking:
+      confirm_receipt:
+        wait: 20                 # seconds, 5 to 600
+        devices:
+          exclude: [inactive]    # the default
+        when: none_received      # the default, or any_missing
+```
+
+| Key       | Default               | Meaning                                                                                                                                                                                                  |
+|-----------|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `wait`    | `20`                  | Seconds to wait for the receipts, from when the notification has gone                                                                                                                                    |
+| `devices` | `exclude: [inactive]` | Which devices to ask, by `include`/`exclude` of their `mobile_app_id` (regular expressions), with `inactive` matching a device whose in-use sensor is `off`                                             |
+| `when`    | `none_received`       | Fall back when no device confirmed, or with `any_missing` when any device asked didn't                                                                                                                  |
+
+- Only [Mobile Push](../transports/mobile_push.md#confirming-receipt) to Android phones can confirm, other transports and iPhones ignore it.
+- `confirm_receipt:` on its own, `true` or `{}` takes all the defaults, `false` switches it off.
+- When a delivery's wait is over without the receipts, its own `fallback:` list is tried, as if it had failed,
+  without waiting for the other deliveries of the notification. With no `fallback:` it's only recorded.
+- A delivery that already fell back because it failed doesn't fall back again, and a phone the push couldn't
+  be sent to isn't waited for.
+- A delivery called as another's fallback isn't followed up itself.
+- The archived notification has a `tracking` section, with each delivery's `status` - `pending`, `received`,
+  `no_receipt`, or `abandoned` when Supernotify was stopped or reloaded during the wait - and the devices
+  `awaited`, `received` and `missing`. It's archived once the wait is over, the response of the action
+  shows it as `pending`.
+- The notification's outcome in the logbook, and the failures counter, are as they were when it was sent. A
+  later fallback shows in the archive, and in the state of the fallback delivery itself.
+- Nothing is kept across a restart: a wait still open when Supernotify is stopped or reloaded is abandoned,
+  without falling back. A fallback already being sent when that happens isn't waited for: the notification
+  is archived before it ends, without its result. If Home Assistant stops without shutting down cleanly during a wait, the
+  notification isn't archived at all.
+
+A notification can change it for the deliveries it uses with a `tracking` field of its own, whose
+`confirm_receipt` replaces the delivery's, or switches it off with `false`. It only changes deliveries that
+are already selected, it never selects one:
+
+```yaml
+action: supernotify.notify
+data:
+  message: Garage door left open
+  tracking:
+    confirm_receipt:
+      wait: 60
+      when: any_missing
+```
 
 ### Implicit Deliveries
 

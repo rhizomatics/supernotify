@@ -124,8 +124,11 @@ class Envelope(DupeCheckable):
         else:
             self.data = delivery_config_data or {}
 
+        # how to confirm the delivery arrived, for a transport that can - see tracking.py
+        self.confirm_receipt: dict[str, Any] | None = None
         if notification:
             self.notification_id = notification.id
+            self.confirm_receipt = notification.confirm_receipt_for(delivery)
             self.media = notification.media
             self.action_groups = notification.action_groups
             self.actions = notification.actions
@@ -257,7 +260,14 @@ class Envelope(DupeCheckable):
         return data
 
     def contents(self, minimal: bool = True, **_kwargs: Any) -> dict[str, typing.Any]:
-        exclude_attrs: list[str] = ["_notification", "context", "ha_context", "condition_variables", "force_resend"]
+        exclude_attrs: list[str] = [
+            "_notification",
+            "context",
+            "ha_context",
+            "condition_variables",
+            "force_resend",
+            "confirm_receipt",
+        ]
         if minimal:
             exclude_attrs.append("delivery")
             features: TransportFeature = self.delivery.transport.supported_features

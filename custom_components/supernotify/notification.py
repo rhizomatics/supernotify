@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, cast
 import homeassistant.util.dt as dt_util
 from homeassistant.components.notify.const import ATTR_DATA
 from homeassistant.const import ATTR_DEVICE_ID, ATTR_ENTITY_ID, CONF_EXCLUDE, CONF_URL
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.trace import trace_id_get
 from homeassistant.util.ulid import ulid_now
 
@@ -42,7 +43,9 @@ from .const import (
     ATTR_SCENARIOS_CONSTRAIN,
     ATTR_SCENARIOS_REQUIRE,
     ATTR_SPOKEN_MESSAGE,
+    ATTR_TRACKING,
     ATTR_VIDEO,
+    CONF_CONFIRM_RECEIPT,
     DELIVERY_SELECTION_EXPLICIT,
     DELIVERY_SELECTION_FIXED,
     DELIVERY_SELECTION_IMPLICIT,
@@ -70,7 +73,14 @@ from .model import (
     TargetRequired,
     TransportFeature,
 )
-from .schema import ACTION_DATA_SCHEMA, STRICT_ACTION_DATA_SCHEMA, DeliveryOutcome, EnvelopeOutcome, OutcomeSelection
+from .schema import (
+    ACTION_DATA_SCHEMA,
+    CONFIRM_RECEIPT_SCHEMA,
+    STRICT_ACTION_DATA_SCHEMA,
+    DeliveryOutcome,
+    EnvelopeOutcome,
+    OutcomeSelection,
+)
 from .target import TargetEntityCategory
 
 if TYPE_CHECKING:
@@ -217,6 +227,14 @@ class Notification(ArchivableObject):
         self.spoken_message: str | None = action_data.get(ATTR_SPOKEN_MESSAGE)
         self.force_resend: bool = action_data.get(ATTR_FORCE_RESEND, False)
         self.include_idle_devices: bool = action_data.get(ATTR_INCLUDE_IDLE_DEVICES, False)
+        # the call's own `tracking`, changing that of the deliveries selected - see confirm_receipt_for()
+        self._tracking: dict[str, Any] = action_data.get(ATTR_TRACKING) or {}
+        # what is being followed up for each delivery once sent, see tracking.py
+        self.tracking: dict[str, dict[str, Any]] = {}
+        # deliveries called as another's fallback, never followed up themselves
+        self._fallen_back_to: set[str] = set()
+        # deliveries whose `fallback:` list has been tried, never tried again
+        self._fell_back_from: set[str] = set()
         self.dry_run: str = action_data.get(ATTR_DRY_RUN, DRY_RUN_LIVE)
         self.required_scenario_names: list[str] = ensure_list(action_data.get(ATTR_SCENARIOS_REQUIRE))
         self.applied_scenario_names: list[str] = ensure_list(action_data.get(ATTR_SCENARIOS_APPLY))
@@ -863,16 +881,52 @@ class Notification(ArchivableObject):
             failed: bool = bool(outcomes.get(EnvelopeOutcome.ERROR)) or name in self.delivery_exceptions
             if delivery is None or not delivery.fallback or outcomes.get(EnvelopeOutcome.SUCCESS) or not failed:
                 continue
-            for fallback_name in delivery.fallback:
-                fallback: Delivery | None = registry.deliveries.get(fallback_name)
-                if fallback is None or not fallback.enabled or fallback_name in self.deliveries:
-                    continue
-                _LOGGER.info("SUPERNOTIFY Delivery %s failed, falling back to %s", name, fallback_name)
-                self.debug_trace.record_delivery_provenance(fallback_name, "enabled_by", f"fallback:{name}")
-                await self.call_transport(fallback, skip_already_sent=True)
-                self.fallback += 1
-                if self.deliveries.get(fallback_name, {}).get(EnvelopeOutcome.SUCCESS):
-                    break
+            await self._try_fallbacks(name, delivery, "failed")
+
+    async def fall_back_no_receipt(self, name: str) -> list[str]:
+        """Try a delivery's `fallback:` list when it was sent but never confirmed as received, unless
+        it already fell back, returning the fallbacks tried"""
+        delivery: Delivery | None = self.context.delivery_registry.deliveries.get(name)
+        if delivery is None or name in self._fell_back_from:
+            return []
+        return await self._try_fallbacks(name, delivery, "was not confirmed as received")
+
+    def confirm_receipt_for(self, delivery: Delivery) -> dict[str, Any] | None:
+        """How to confirm this delivery arrived, if at all - the call's own `confirm_receipt` replacing
+        the delivery's, and none for a delivery called as another's fallback"""
+        if delivery.name in self._fallen_back_to:
+            return None
+        source: dict[str, Any] = self._tracking if CONF_CONFIRM_RECEIPT in self._tracking else delivery.tracking
+        conf: Any = source.get(CONF_CONFIRM_RECEIPT, False)
+        if conf is None or isinstance(conf, dict):
+            return cast("dict[str, Any]", CONFIRM_RECEIPT_SCHEMA(conf or {}))
+        # true for all the defaults, false (or 0, off) for none
+        return CONFIRM_RECEIPT_SCHEMA({}) if cv.boolean(conf) else None
+
+    async def _try_fallbacks(self, name: str, delivery: Delivery, reason: str) -> list[str]:
+        """Try a delivery's `fallback:` list in order until one sends, returning those tried"""
+        registry = self.context.delivery_registry
+        self._fell_back_from.add(name)
+        tried: list[str] = []
+        for fallback_name in delivery.fallback:
+            fallback: Delivery | None = registry.deliveries.get(fallback_name)
+            if (
+                fallback is None
+                or not fallback.enabled
+                or fallback_name in self.deliveries
+                # already being tried, for another delivery whose wait ran out at the same time
+                or fallback_name in self._fallen_back_to
+            ):
+                continue
+            _LOGGER.info("SUPERNOTIFY Delivery %s %s, falling back to %s", name, reason, fallback_name)
+            self.debug_trace.record_delivery_provenance(fallback_name, "enabled_by", f"fallback:{name}")
+            self._fallen_back_to.add(fallback_name)
+            tried.append(fallback_name)
+            await self.call_transport(fallback, skip_already_sent=True)
+            self.fallback += 1
+            if self.deliveries.get(fallback_name, {}).get(EnvelopeOutcome.SUCCESS):
+                break
+        return tried
 
     async def _schedule_deliveries(self, deliveries: dict[str, DeliveryTargetOverride | None]) -> None:
         delivery_coros = []
@@ -1170,6 +1224,7 @@ class Notification(ArchivableObject):
             "delivery_provenance",
             "unknown_names",
             "original_trace",
+            "tracking",
         ]
         # fine tune dict order to ease the eye-burden when reviewing archived notifications
         preferred_order = [
@@ -1208,6 +1263,7 @@ class Notification(ArchivableObject):
             "unknown_names",
             "extra_data",
             "deliveries",
+            "tracking",
             "actions",
             "delivery_exceptions",
             "original_context",

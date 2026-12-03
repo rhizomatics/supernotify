@@ -49,6 +49,12 @@ New data keys (all optional):
                                       Do Not Disturb and silent mode
     mobile_push_alarm_stream_max    bool  Android: kept for compatibility, same as mobile_push_alarm_stream -
                                       the companion app only supports alarm_stream_max for TTS
+
+Receipts: with `tracking: confirm_receipt` on the delivery or the call, each Android device it
+matches is sent `confirmation: true` and a `tag` - the caller's, or
+`supernotify_<notification id>_<delivery>` - so the companion app reports the notification arriving,
+and the delivery falls back when it doesn't in time (see tracking.py). Not sent with
+clear_notification, nor to iOS or unknown devices.
 """
 
 from __future__ import annotations
@@ -63,6 +69,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from aiohttp import ClientResponse, ClientSession, ClientTimeout
 from bs4 import BeautifulSoup
 from homeassistant.components.notify.const import ATTR_DATA
+from homeassistant.const import CONF_DEVICES, STATE_OFF
 from homeassistant.helpers.typing import ConfigType
 
 from custom_components.supernotify import const
@@ -80,9 +87,11 @@ from custom_components.supernotify.const import (
     ATTR_MOBILE_APP_ID,
     ATTR_VIDEO,
     CONF_LEVEL,
+    DEVICES_INACTIVE,
     MANUFACTURER_APPLE,
     TRANSPORT_MOBILE_PUSH,
 )
+from custom_components.supernotify.hass_api import MOBILE_APP_DOMAIN
 from custom_components.supernotify.media_grab import select_avail_camera
 from custom_components.supernotify.model import (
     CommandType,
@@ -470,6 +479,8 @@ class MobilePushTransport(Transport):
         model_filter = SelectionRule(envelope.delivery.options.get(OPTION_DEVICE_MODEL_SELECT))
         hits = 0
         tts_pending: list[tuple[str, dict[str, Any]]] = []
+        confirm_receipt: dict[str, Any] | None = None if clear_notification else envelope.confirm_receipt
+        receipt_devices = SelectionRule(confirm_receipt[CONF_DEVICES]) if confirm_receipt else None
 
         for mobile_target in mobile_targets:
             full_target = mobile_target if Target.is_notify_entity(mobile_target) else f"notify.{mobile_target}"
@@ -500,6 +511,9 @@ class MobilePushTransport(Transport):
                 target_data.update(android_data)
             else:
                 target_data.update(ios_data)
+            receipt_device: tuple[str, str] | None = None
+            if receipt_devices and is_android and mobile_info is not None:
+                receipt_device = self._ask_for_receipt(envelope, receipt_devices, mobile_info, target_data)
             if is_android:
                 for extra in android_before:
                     await self.call_action(
@@ -509,6 +523,14 @@ class MobilePushTransport(Transport):
             action_data = envelope.core_action_data()
             action_data[ATTR_DATA] = target_data
             action_data = envelope.customize_data(action_data)
+            sent_data: dict[str, Any] = action_data.get(ATTR_DATA) or {}
+            if confirm_receipt and receipt_device and sent_data.get("confirmation") is True and sent_data.get("tag"):
+                # before sending, as the receipt can come back before the call returns
+                self.context.receipts.expect(
+                    str(envelope.notification_id), envelope.delivery.name, confirm_receipt, sent_data["tag"], *receipt_device
+                )
+            else:
+                receipt_device = None  # not asked for after all, its `data` pruned by the delivery's options
 
             if clear_notification:
                 # Override message to "clear_notification" to dismiss same-tag notification on device
@@ -536,6 +558,11 @@ class MobilePushTransport(Transport):
             if success:
                 hits += 1
             else:
+                if receipt_device:
+                    # known not to have been sent, so not waited for
+                    self.context.receipts.forget_device(
+                        str(envelope.notification_id), envelope.delivery.name, receipt_device[0]
+                    )
                 simple_target = (
                     mobile_target if not Target.is_notify_entity(mobile_target) else mobile_target.replace("notify.", "")
                 )
@@ -573,3 +600,24 @@ class MobilePushTransport(Transport):
                     envelope, qualified_action=full_target, action_data=extra, implied_target=True, single_target=True
                 )
         return hits > 0
+
+    def _ask_for_receipt(
+        self,
+        envelope: Envelope,
+        devices: SelectionRule,
+        mobile_info: TrackedDeviceDetails,
+        target_data: dict[str, Any],
+    ) -> tuple[str, str] | None:
+        """Ask an Android device to confirm the notification arrived, if `devices` matches it,
+        returning its companion app device id and mobile_app_id"""
+        app_device_id: str | None = next((i[1] for i in mobile_info.identifiers or () if i[0] == MOBILE_APP_DOMAIN), None)
+        mobile_app_id: str | None = mobile_info.mobile_app_id
+        if not app_device_id or not mobile_app_id:
+            return None
+        inactive: bool = mobile_info.in_use_entity is not None and self.hass_api.is_state(mobile_info.in_use_entity, STATE_OFF)
+        if not devices.match([mobile_app_id, *([DEVICES_INACTIVE] if inactive else [])]):
+            return None
+        target_data["confirmation"] = True
+        # one per delivery, so two deliveries to the same phone neither replace each other nor share a receipt
+        target_data.setdefault("tag", f"supernotify_{envelope.notification_id}_{envelope.delivery.name}")
+        return app_device_id, mobile_app_id

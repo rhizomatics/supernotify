@@ -444,6 +444,8 @@ Add optional warnings to message bodies on missing attachments, identified where
 
 Entire missed deliveries are tracked but not missed targets. Most transports are fire and forget so don't know a target has failed - mobile_push is one that does if the `action` has gone away, and it is an important transport. This would include tracking in the logs and archived notification a list of failed targets, with reasons, and also flagging the entire delivery as 'partial' if an explicitly requested mobile_app couldn't be reached ( notification would be a `success` if multiple implicit targets generated and 1 of them failed)
 
+A mobile_push to an Android phone that was accepted but never arrived can already be followed up, with `tracking: confirm_receipt` ([#341](https://github.com/rhizomatics/supernotify/issues/341)), which falls back when the phones don't confirm in time.
+
 Scenarios can mess with targets but its complicated in config and in code, and not clear how you could use a scenario to a) add targets, b) suppress targets, c) set a fixed list of targets. Presently requires delivery level target add.
 
 ## Completed Roadmap

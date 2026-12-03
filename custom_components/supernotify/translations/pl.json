@@ -160,6 +160,10 @@
                     "name": "Uwzględnij nieaktywne urządzenia",
                     "description": "Wyślij także na urządzenia mobilne odbiorców, z których nikt nie korzysta, np. uśpiony Mac lub niezałożony zegarek."
                 },
+                "tracking": {
+                    "name": "Śledzenie",
+                    "description": "Śledzi wybrane dostarczenia po wysłaniu, zamiast ich własnego `tracking`. `confirm_receipt` prosi telefony z Androidem o potwierdzenie dotarcia powiadomienia i przechodzi do fallback, jeśli nie nastąpi to w ciągu `wait` sekund; `false` wyłącza to dla tego wywołania."
+                },
                 "dry_run": {
                     "name": "Próba",
                     "description": "Symulacja określa, które dostawy zostałyby użyte i kogo by osiągnęły, bez faktycznego wysyłania czegokolwiek. Tryb rzeczywisty jest zwykłym trybem działania."
