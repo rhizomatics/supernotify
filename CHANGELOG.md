@@ -8,6 +8,8 @@
 
 > Supernotify is now self-assessed as meeting the **Platinum** level of the [Home Assistant Quality Scale](https://www.home-assistant.io/docs/quality_scale/). This is backed by detailed evidence of each requirement from the latest version of the scale.
 
+>Tested with Home Assistant 2026.12
+
 ## ✨ Enhancements
 ### Media
 - Can now supply a list of media items rather a single image.
