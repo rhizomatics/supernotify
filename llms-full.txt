@@ -121,7 +121,7 @@ An alternative `supernotify.notify` action is now available that is much easier 
 ## Known Limitations
 
 - **Links** can be configured but not currently used.
-- YAML still required for Transport, Recipient, Action and additional custom Delivery
+- YAML still required for Scenario, Action and additional custom Delivery
 - Versions of Home Assistant more than 6 major releases ( usually 6 months ) aren't tested against Supernotify
 - Until version v2.13.2 in October 2026, it was tested on all development and release builds against Python 3.13 and Home Assistant 2026.2.3 (the last to support v3.13 only)
 - This was dropped when Home Assistant 2026.10 was released on 7-Oct-2026, so Python 3.13 and the older versions of Home Assistant no longer have support assured by running the 2000+ tests of the test suite.
@@ -507,9 +507,128 @@ alexa_inform:
     - notify.studio_speak
 ```
 
+## Scenarios
+
+**Q**: My Christmas scenario changes the `chime_tune` on my `chime_person` delivery, but now the Christmas chime plays for other notifications too, such as when Home Assistant restarts. Why?
+
+**A**: The scenario's `enabled` setting for that delivery is switching it on, so it's added to every notification while the scenario applies, rather than only changing it when something else has picked it. Each delivery in a scenario's `delivery` section can say one of three things:
+
+- `enabled: true`, or no `enabled` at all - switch this delivery on for every notification while the scenario applies
+- `enabled: false` - switch this delivery off
+- `enabled:` with nothing after it - change this delivery only when it has already been picked, otherwise leave it alone
+
+To only change the tune, leave `enabled` empty:
+
+```yaml
+scenarios:
+  xmas:
+    alias: Christmas season
+    conditions:
+      - "{{ (12,1) <= (now().month, now().day) <= (12,31) }}"
+    delivery:
+      chime_person:
+        enabled:
+        data:
+          chime_tune: xmas_person
+```
+
+It's also worth checking the scenario's conditions. Under `condition: or`, any one condition is enough on its own, so adding something like "the alarm is disarmed" alongside the dates makes the scenario apply all year whenever the alarm is off. Put the date conditions in their own `or`, inside an `and` with the rest:
+
+```yaml
+    conditions:
+      condition: and
+      conditions:
+        - condition: or
+          conditions:
+            - "{{ (12,1) <= (now().month, now().day) <= (12,31) }}"
+            - "{{ (1,1) <= (now().month, now().day) <= (1,7) }}"
+        - condition: state
+          entity_id: alarm_control_panel.home_alarm_control
+          state: [disarmed, armed_home]
+```
+
+At startup, Supernotify logs an `INFO` message naming the deliveries that each scenario switches on. The `supernotify.enquire_deliveries_by_scenario` action shows, for each scenario, which deliveries it switches on (`enabled`), switches off (`disabled`) and changes (`applies`). See [Overriding Delivery Selection and Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/#overriding-delivery-selection-and-configuration), and the [Seasonal Greetings](https://supernotify.rhizomatics.org.uk/latest/recipes/seasonal_greetings/index.md) recipe for a ready-made Christmas package.
+
 # Troubleshooting
 
 Source: https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/
+
+## Common Problems
+
+### A notification doesn't arrive
+
+**Symptom**: the notification is sent, without an error, but nothing arrives, or it doesn't arrive by every delivery expected. When nothing at all was sent, the log has `SUPERNOTIFY Deliveries suppressed for ...` at `INFO` level, followed by the reasons. A warning, `SUPERNOTIFY No deliveries made for ...`, means something other than these rules stopped it, such as `NO_TARGET` or an error.
+
+**Cause**: a rule left it out, as configured. The reasons are:
+
+| Reason                 | Why                                                                                                                                               | To fix                                                                                                                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SNOOZED`              | The recipient, delivery or everything is snoozed                                                                                                  | List snoozes with `supernotify.enquire_snoozes`, and end them with `supernotify.unsnooze`                                                                                                                                                 |
+| `PRIORITY`             | The notification's priority isn't one the delivery is for                                                                                         | Change the notification's `priority`, or the delivery's, see [Deliveries](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/index.md)                                                                                |
+| `OCCUPANCY`            | The delivery is only for recipients at home, or only away                                                                                         | Check with `supernotify.enquire_occupancy`, see [Deliveries](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/index.md)                                                                                             |
+| `DELIVERY_CONDITION`   | The delivery's conditions don't hold                                                                                                              | See [Conditions](https://supernotify.rhizomatics.org.uk/latest/configuration/conditions/index.md)                                                                                                                                         |
+| `NO_SCENARIO`          | The delivery is only for a scenario that doesn't apply                                                                                            | Check with `supernotify.enquire_active_scenarios`, see [Scenarios](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md)                                                                                        |
+| `TRANSPORT_DISABLED`   | The transport is switched off                                                                                                                     | Switch it on, or press *Reset overrides*, see [Entities](https://supernotify.rhizomatics.org.uk/latest/usage/entities/index.md)                                                                                                           |
+| `NO_TARGET`            | The delivery has no one to send to                                                                                                                | Give the recipients the addresses or devices it needs, see [People](https://supernotify.rhizomatics.org.uk/latest/configuration/people/index.md)                                                                                          |
+| `NO_DELIVERY_SELECTED` | Nothing chose a delivery: none is selected by default, the call named none, and no active scenario switched one on. The log and archive say which | Name a delivery in the call, switch one on from a scenario, or give a delivery `inclusion: fallback` so it's used when nothing else is, see [Deliveries](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/index.md) |
+
+`supernotify.enquire_last_notification` shows what happened to the last notification, and the [Archive](https://supernotify.rhizomatics.org.uk/latest/configuration/archiving/index.md) to every one.
+
+### An action says Supernotify isn't loaded
+
+**Symptom**: a `supernotify.*` action, such as `supernotify.notify`, fails with *Supernotify isn't loaded*.
+
+**Cause**: Supernotify is still starting, failed to start, or is disabled. If it failed, the log has *Supernotify failed to start, and will retry*, with the reason, and it tries again by itself.
+
+**Fix**: check the reason in the log and on the integration's page, correct the configuration, and reload the integration, or enable it if it's disabled.
+
+### The same notification is only sent once
+
+**Symptom**: a notification sent again soon after, with the same message and title, doesn't arrive.
+
+**Cause**: duplicate detection, which leaves out a repeat of a recent notification at the same or a lower priority.
+
+**Fix**: send it with `force_resend: true`, or change the policy, see [Duplicate Detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md).
+
+### No emails are sent
+
+**Symptom**: nothing goes by email, and the log has a warning at startup that there is no sender.
+
+**Cause**: a direct SMTP email needs a sender address, as Home Assistant's own SMTP integration does.
+
+**Fix**: set `sender` in the email transport's `options`, or set up the SMTP integration from the UI, for Supernotify to reuse, see [Email](https://supernotify.rhizomatics.org.uk/latest/transports/email/#configuring).
+
+### An image is missing from an email
+
+**Symptom**: the email arrives without its image, and the log has a warning that the attachment was skipped.
+
+**Cause**: only files in Supernotify's media path, or a folder Home Assistant allows files to be read from, are attached.
+
+**Fix**: save the image in the media path, `www`, a folder in `media_dirs` or one in `allowlist_external_dirs`, see [Email](https://supernotify.rhizomatics.org.uk/latest/transports/email/#image-attachments).
+
+### A snapshot URL gives no image
+
+**Symptom**: a notification with a `snapshot_url` arrives without the image, and there may be a repair listing why.
+
+**Cause**: the URL didn't give an image, it was bigger than the *Largest Snapshot Download* setting, or, with *Only Local Snapshot URLs* on, it isn't Home Assistant itself, on the same network, or in `allowlist_external_urls`.
+
+**Fix**: see [Snapshot URLs](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#snapshot-urls).
+
+### A template shows as text
+
+**Symptom**: a message has `{{ ... }}` in it, rather than what the template should give.
+
+**Cause**: the *Render Templates in Notify Calls* setting is off, as it is for new installs, so a template that reaches Supernotify unrendered, such as from AppDaemon or a `{% raw %}` block, is left as it is.
+
+**Fix**: switch the setting on, or move the template into a scenario's `message_template`, see [Automation and Templates](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#automation-and-templates).
+
+### A scenario's binary sensor is unknown
+
+**Symptom**: a *Scenario Condition* binary sensor stays *unknown*.
+
+**Cause**: `refresh` is off in `scenario_control`, so nothing keeps its state current, or the scenario has no conditions.
+
+**Fix**: switch on `refresh`, see [Entities](https://supernotify.rhizomatics.org.uk/latest/usage/entities/#how-entities-update) and [Scenarios](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md).
 
 ## Options
 
@@ -802,6 +921,67 @@ sequence:
 
 - [AI Agents for the Smart Home](https://www.home-assistant.io/blog/2024/06/07/ai-agents-for-the-smart-home/) - 2024 vision paper from Home Assistant team
 - [Home Assistant MCP](https://www.home-assistant.io/integrations/mcp/) - Official integrations
+
+# Entities
+
+Source: https://supernotify.rhizomatics.org.uk/latest/usage/entities/
+
+Supernotify adds these entities to Home Assistant. Apart from the recipients' notify entities, they all belong to a single *SuperNotify* device, on the integration's page. Supernotify is a service, not a device integration, so the same entities are available whatever phones, speakers or other devices notifications go to.
+
+## Notify
+
+| Entity             | What it does                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Notify *recipient* | One for each recipient. Sending a message to it notifies that recipient, with all their usual deliveries, occupancy, scenarios, snoozes and duplicate checks applied. Only a message and title can be given, as for any notify entity; use the [`supernotify.notify`](https://supernotify.rhizomatics.org.uk/latest/usage/actions/index.md) action for anything more |
+
+## Switches
+
+Each switch turns something on or off at runtime, overriding its `enabled` in the configuration. The override is kept across a restart or reload, until the configured value itself changes. The *Reset overrides* button puts them all back. All are configuration entities.
+
+| Entity                        | What it does                                                                |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| Scenario *scenario*           | Whether the scenario is enabled, and so able to apply to notifications      |
+| Recipient *recipient* Enabled | Whether the recipient is enabled, and so able to be notified                |
+| Delivery *delivery* Enabled   | Whether the delivery is enabled, and so able to be used for notifications   |
+| *Transport* Enabled           | Whether the transport is enabled. When off, none of its deliveries are used |
+
+## Binary Sensors
+
+All are diagnostic entities.
+
+| Entity                        | What it shows                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scenario Condition *scenario* | Whether the scenario's conditions hold right now, evaluated at medium priority with the current occupancy. Read only: whether the scenario is enabled is its switch. It is *unknown* if `scenario_control` has `refresh` switched off, see [Scenarios](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md) |
+| Scenario Manual *scenario*    | For a scenario with no conditions of its own. This one is the control: a script or automation sets it on or off, and the scenario applies while it's on. Kept across a restart                                                                                                                                                         |
+| Recipient *recipient*         | Whether the recipient is enabled. Deprecated, use the recipient's switch                                                                                                                                                                                                                                                               |
+| Delivery *delivery*           | Whether the delivery is enabled. Deprecated, use the delivery's switch, and disabled unless switched on                                                                                                                                                                                                                                |
+| Transport *transport*         | Whether the transport is enabled. Deprecated, use the transport's switch, and disabled unless switched on                                                                                                                                                                                                                              |
+
+## Sensors
+
+Both are diagnostic entities, counting up from when Supernotify was installed, and kept across a restart.
+
+| Entity                | What it counts                                                                                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Notifications sent    | Notifications delivered by at least one delivery. A notification with `dry_run` isn't counted                                                                                                                                                    |
+| Notification failures | Notifications that stopped with an unexpected error. A delivery failing, or a notification skipped by a rule such as a snooze, isn't counted, see [Troubleshooting](https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/index.md) |
+
+## Button
+
+| Entity          | What it does                                                                                                                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reset overrides | Puts every scenario, recipient, delivery and transport switched on or off at runtime back to its configured state, the same as the `supernotify.reset_overrides` action. A configuration entity |
+
+## How Entities Update
+
+Supernotify doesn't poll anything, and has no requests to an outside service to update its entities, so no rate limits or quotas apply. Its entities change when something happens:
+
+- The **switches** change when switched, or when *Reset overrides* is pressed or the configuration changes
+- The **Scenario Condition** binary sensors are evaluated again straight away when an entity in their conditions changes state, and once a minute for conditions that depend on the time or date, or on something Home Assistant can't track. Both are set in `scenario_control`, see [Scenarios](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md)
+- The **counters** change as each notification is sent
+- **Recipient**, **delivery** and **transport** binary sensors change with their switches
+
+The `supernotify.refresh_entities` [action](https://supernotify.rhizomatics.org.uk/latest/usage/actions/index.md) publishes the state of every entity again, if one ever looks out of date.
 
 # Mobile Actions and Action Groups
 
@@ -2378,7 +2558,51 @@ delivery:
 - A fallback that is switched off, or skipped by its own `conditions`, `priority` or `occupancy`, is passed over.
 - The fallback shows in the archive with `delivery_provenance` `enabled_by: fallback:alexa_announce`.
 - The delivery's switch has a `fallback` attribute with the list, so a dashboard can show it.
-- A delivery with a `fallback:`, and one used as a fallback, waits for its action to finish, so an error from the service is seen. Without that, only a missing action or invalid data would count as a failure. It does not cover a delivery the service accepted but that never arrived - a phone switched off, for example.
+- A delivery with a `fallback:`, and one used as a fallback, waits for its action to finish, so an error from the service is seen. Without that, only a missing action or invalid data would count as a failure. A delivery the service accepted but that never arrived - a phone switched off, for example - falls back only when it asks for a receipt, see [Tracking](#tracking).
+
+### Tracking
+
+`tracking` follows a delivery up once it has been sent. So far it has one kind, `confirm_receipt`, which asks the phones to say the notification arrived, and falls back when they don't in time - for example a push to an Android phone that falls back to an Alexa announcement when the phone is off or out of signal:
+
+```yaml
+delivery:
+  mobile_push:
+    transport: mobile_push
+    fallback: [alexa_announce]
+    tracking:
+      confirm_receipt:
+        wait: 20                 # seconds, 5 to 600
+        devices:
+          exclude: [inactive]    # the default
+        when: none_received      # the default, or any_missing
+```
+
+| Key       | Default               | Meaning                                                                                                                                                     |
+| --------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wait`    | `20`                  | Seconds to wait for the receipts, from when the notification has gone                                                                                       |
+| `devices` | `exclude: [inactive]` | Which devices to ask, by `include`/`exclude` of their `mobile_app_id` (regular expressions), with `inactive` matching a device whose in-use sensor is `off` |
+| `when`    | `none_received`       | Fall back when no device confirmed, or with `any_missing` when any device asked didn't                                                                      |
+
+- Only [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#confirming-receipt) to Android phones can confirm, other transports and iPhones ignore it.
+- `confirm_receipt:` on its own, `true` or `{}` takes all the defaults, `false` switches it off.
+- When a delivery's wait is over without the receipts, its own `fallback:` list is tried, as if it had failed, without waiting for the other deliveries of the notification. With no `fallback:` it's only recorded.
+- A delivery that already fell back because it failed doesn't fall back again, and a phone the push couldn't be sent to isn't waited for.
+- A delivery called as another's fallback isn't followed up itself.
+- The archived notification has a `tracking` section, with each delivery's `status` - `pending`, `received`, `no_receipt`, or `abandoned` when Supernotify was stopped or reloaded during the wait - and the devices `awaited`, `received` and `missing`. It's archived once the wait is over, the response of the action shows it as `pending`.
+- The notification's outcome in the logbook, and the failures counter, are as they were when it was sent. A later fallback shows in the archive, and in the state of the fallback delivery itself.
+- Nothing is kept across a restart: a wait still open when Supernotify is stopped or reloaded is abandoned, without falling back. A fallback already being sent when that happens isn't waited for: the notification is archived before it ends, without its result. If Home Assistant stops without shutting down cleanly during a wait, the notification isn't archived at all.
+
+A notification can change it for the deliveries it uses with a `tracking` field of its own, whose `confirm_receipt` replaces the delivery's, or switches it off with `false`. It only changes deliveries that are already selected, it never selects one:
+
+```yaml
+action: supernotify.notify
+data:
+  message: Garage door left open
+  tracking:
+    confirm_receipt:
+      wait: 60
+      when: any_missing
+```
 
 ### Implicit Deliveries
 
@@ -2497,9 +2721,10 @@ delivery:
             target_categories:
               - entity_id
             # narrow down the entity ids selected
-            target_include_re:
-              - media_player\.chime_[A-Za-z0-9_]+
-              - mqtt\.siren_[A-Za-z0-9_]+
+            target_select:
+              include:
+                - media_player\.chime_[A-Za-z0-9_]+
+                - mqtt\.siren_[A-Za-z0-9_]+
             # don't deliver to a target already notified in this action
             unique_targets: true
         # bunch of data that only makes sense to the transport
@@ -2525,7 +2750,7 @@ delivery:
         priority:
             - high
             - critical
-        # only deliver if there's someone determined ( by mobile app tracker ) to be home
+        # only deliver if there's someone determined ( by mobile app tracker ) to be home
         occupancy: any_in
         # apply a further time and day of week condition
         conditions:
@@ -2539,7 +2764,7 @@ delivery:
                 - fri
         # Send this delivery last ( this has affect on unique selection choice, so another delivery might hit a target first)
         selection_rank: last
-        # fix the message and title, ignoring what's sent on notification
+        # fix the message and title, ignoring what's sent on notification
         message: ALERT!
         title: Overridden title
 ```
@@ -2567,6 +2792,7 @@ Two notifications are the same if they have:
 - The same message and title, after digits and punctuation are removed. For a spoken transport, such as `tts` or `alexa_devices`, it's the spoken message that's compared, if there is one.
 - The same delivery and the same resolved targets
 - The same camera, and the same `clip_url`, if there's media attached. The `snapshot_url` isn't compared, since Frigate and other NVRs create a new one for each detection, even for the same ongoing scene.
+- Where `media` is a [list](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#more-than-one-image), only its first item, the notification's own image, is compared, so two notifications that differ only in their other images are duplicates.
 
 Removing digits and punctuation means two messages that only differ in a count, a time or a date are duplicates, for example `Washing machine finished at 14:02` and `Washing machine finished at 14:05`. It also means `Door 1 open` and `Door 2 open` are duplicates, so put what makes a message different in words, like `Front door open` and `Back door open`, or use [`force_resend`](#overriding).
 
@@ -2752,6 +2978,49 @@ These options can be set in the `delivery` or `transport` configuration, or in t
             progressive: true
             optimize: true
             quality: 50
+```
+
+### Cropping and Captions
+
+Since v2.20.0, any image can be cropped, by giving `crop` in the `media` section, as `[x1, y1, x2, y2]` in the image's own pixels. The crop is widened by a tenth on each side, so what's cropped to isn't right at the edge, and enlarged if it is small. A crop that misses the image altogether is ignored, and all of the image used. It applies to an image from a camera, image entity or `snapshot_url`.
+
+A crop changes how the image reaches a phone
+
+Where a delivery would pass `snapshot_url` on to be fetched by the phone or other device itself, as *Mobile Push*, *ntfy*, *HTML5*, *Gotify*, *Kodi* and *Media Player* do, a crop has Home Assistant fetch the image, crop it and serve it from the [media URL](#accessing-media-via-web) instead, as for a camera snapshot. So:
+
+- The image is fetched before the notification is sent, rather than by the phone when it's shown
+- It needs a `media_path`, and the media URL, which has no login, so anyone with the link can see the image
+- Where Home Assistant can't fetch the image, or there's no media URL because `media_url_prefix` is empty, the phone is given the `snapshot_url`, and shows all of it
+
+`snapshot_image_path` isn't cropped
+
+A `snapshot_image_path` is sent as the file it is, without being cropped or [reprocessed](#controlling-image-reprocessing), so a `crop` given with it is ignored.
+
+`desc` describes the image, as its caption and alternative text in *Email*.
+
+### More Than One Image
+
+Since v2.20.0, `media` can also be a list, each item with all the same choices as a single `media` section, for other images sent as well, such as a close-up of a number plate, a recognised face, or another camera's view of the same visit. Unlike a `snapshot_url` list, which gives alternatives for the same image, each item is a different image.
+
+- The first item is the notification's own image, the same as a single `media` section, which is the same as a list of one
+- Only *Email* sends the rest, attached after the first image, in list order, each with its `desc` as a caption. *Mobile Push* and the other transports send only the first, so what a phone shows doesn't change
+- The images are taken in list order, after the first, so two items can be of the same camera at different PTZ presets
+- An item that gives no image is left out, without stopping the others being sent
+
+A scenario's `media` works as it always has where it's a single section, overriding what's given for the notification's own image, the first item, and leaving the rest of a list alone. Where a scenario's `media` is a list, it's added to the end of the notification's list, so each of its items is another image. There's no way yet for a scenario's list to override items of the notification's list, which could be added in future if there's demand for it.
+
+```yaml
+ -  action: supernotify.notify
+    data:
+      message: "Car on the drive"
+      media:
+        - snapshot_url: /api/frigate/notifications/1792602227.86265-dyoaxn/snapshot.jpg
+        - snapshot_url: /api/frigate/notifications/1792602227.86265-dyoaxn/snapshot.jpg?bbox=0
+          crop: [1210, 640, 1380, 700]
+          desc: "Number plate, read as AB12 CDE"
+        - camera_entity_id: camera.gate
+          camera_ptz_preset: closeup
+          desc: "Gate camera"
 ```
 
 ## Cameras
@@ -4785,25 +5054,28 @@ Notification Using That Delivery
 
 Supernotify also adds an `alert` variable for context of the current notification, with these values:
 
-| Attribute         | Description                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------ |
-| message           | Notification message                                                                       |
-| title             | Notification title                                                                         |
-| preheader         | Invisible `div` contents at top of html used to show info below heading                    |
-| priority          | Notification priority                                                                      |
-| envelope          | Delivery Envelope (complex nested object)                                                  |
-| subheading        | "Home Assistant Notification", in the Home Assistant language                              |
-| server            | Access to `name`,`language`,`internal_url` and `external_url` of this HomeAssistant server |
-| preformatted_html | HTML supplied to the notify action, for example by an Automation                           |
-| action_url        | Action URL for mobile action                                                               |
-| action_url_title  | Title for the Action URL                                                                   |
-| img               | Snapshot image attachment, with `url` and `desc` fields                                    |
+| Attribute         | Description                                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| message           | Notification message                                                                                                                                                   |
+| title             | Notification title                                                                                                                                                     |
+| preheader         | Invisible `div` contents at top of html used to show info below heading                                                                                                |
+| priority          | Notification priority                                                                                                                                                  |
+| envelope          | Delivery Envelope (complex nested object)                                                                                                                              |
+| subheading        | "Home Assistant Notification", in the Home Assistant language                                                                                                          |
+| server            | Access to `name`,`language`,`internal_url` and `external_url` of this HomeAssistant server                                                                             |
+| preformatted_html | HTML supplied to the notify action, for example by an Automation                                                                                                       |
+| action_url        | Action URL for mobile action                                                                                                                                           |
+| action_url_title  | Title for the Action URL                                                                                                                                               |
+| img               | Snapshot image attachment, with `url` and `desc` fields                                                                                                                |
+| extra_images      | Images of the other items of a `media` [list](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#more-than-one-image), each with `url` and `desc` |
 
 The `preheader` defaults to a minimum 100 characters packed with `&#847;&zwnj;&nbsp;` to force e-mail clients not to dig into the message contents when showing a preview in the in-box.
 
 ### Image Attachments
 
 Where the image is snapped rather than being only a URL, it will be included as an attachment and an `cid:XXXX` URL generated to point to the attachment name.
+
+Where `media` is a [list](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#more-than-one-image), the images of its other items are attached after the notification's own, in list order, each with a `cid:XXXX` URL. The default template shows them below it, and so does [Pre-generated HTML](#pre-generated-html), each with its `desc` as a caption.
 
 Only files in Supernotify's media path are attached, or in a folder Home Assistant allows files to be read from: its `media_dirs`, `www`, and `allowlist_external_dirs`. A file from anywhere else, given in `images` or as a `snapshot_image_path`, is left out of the email with a warning, so that a notification can't be used to send out a file like `secrets.yaml`.
 
@@ -5885,6 +6157,18 @@ A `notify.mobile_app_<device>` target, here or on a notification, is picked up b
 ## Discovery
 
 **Default delivery.** If at least one Companion App device is registered (a `mobile_app` config entry exists) and no `mobile_push` delivery is configured, a `mobile_push` delivery is generated automatically and fires on every notification, with targets resolved per-recipient from the HA Companion App at delivery time.
+
+## Confirming Receipt
+
+With [`tracking: confirm_receipt`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#tracking) on the delivery, or on the notification, Supernotify asks each Android phone to confirm the notification arrived, and falls back to the delivery's `fallback:` list when it doesn't in time.
+
+- Android only: the Companion App on Android fires `mobile_app_notification_received` for a notification sent with `confirmation: true`, the iPhone app doesn't, so iPhones aren't asked, and nothing is waited for from them.
+- The phone has to reach Home Assistant to confirm, so a phone that got the notification but can't reach Home Assistant counts as not having received it.
+- Receipts are matched by the notification's `tag` and the phone. The tag is the one given with `mobile_push_notification_tag`, or `supernotify_<notification id>_<delivery>` when there's none, so two deliveries to the same phone don't replace each other. A tag given by the caller still replaces an earlier notification with the same tag on the phone, as before, and if two notifications with that tag are both still waiting, one receipt confirms both.
+- If the delivery's `data_keys_select` option leaves out `confirmation` or `tag`, the phone isn't asked, and nothing is waited for.
+- `inactive` in `devices` matches a device whose in-use sensor is `off`, the same sensor as in [Devices Not in Use](#devices-not-in-use), so by default a device nobody is using isn't waited for. Reached through a recipient, such a device only gets the notification with `include_idle_devices` or a `critical` priority anyway.
+- Commands, TTS and `mobile_push_clear_notification` calls aren't asked to confirm.
+- A notification's own `tracking` field only changes the `mobile_push` deliveries it already uses, it doesn't add one.
 
 ## Devices Not in Use
 
@@ -8393,6 +8677,106 @@ scenarios:
             chime_tune: xmas_doorbell
 ```
 
+## Christmas Package
+
+A Home Assistant [package](https://www.home-assistant.io/docs/configuration/packages/) is a single YAML file that can hold settings for several integrations. This one has the Christmas scenario, plus the helpers to tune it, so that once it is in place you can change these from the Home Assistant UI, with no more YAML:
+
+- How many days before the 25th Christmas starts, and how many days after it ends
+- Which tune the doorbell plays
+- The greeting added to the end of messages. Leave it blank for none.
+
+Critical and high priority notifications don't get the greeting, so that a smoke alarm doesn't wish you a merry Christmas.
+
+### Setting it up
+
+1. If you don't have packages already, create a `packages` directory next to `configuration.yaml`, and add this to `configuration.yaml`. If there is a `homeassistant:` section already, add only the `packages` line to it.
+
+   configuration.yaml
+
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
+
+1. Save the file below as `packages/supernotify_xmas.yaml`, or [download it](https://github.com/rhizomatics/supernotify/blob/main/examples/packages/supernotify_xmas.yaml).
+
+1. Change `doorbell_rang` to the name of your own [chime](https://supernotify.rhizomatics.org.uk/latest/transports/chime/index.md) delivery. If you don't have one, remove `doorbell_rang` and the three lines below it. **A scenario that names a delivery which doesn't exist is ignored altogether**, with a repair to say so.
+
+1. If you already have a scenario called `xmas`, remove it or rename it, since the same name can't be in both places.
+
+1. Restart Home Assistant.
+
+1. Find the helpers by searching for `Christmas` in **Settings → Devices & services → Helpers**, or add them to a dashboard, and set them. Until you do, Christmas is only the 25th, with no greeting.
+
+packages/supernotify_xmas.yaml
+
+```yaml
+# Christmas doorbell and greeting for Supernotify, tuned from the Home Assistant UI
+# https://supernotify.rhizomatics.org.uk/recipes/seasonal_greetings/
+
+input_number:
+  xmas_days_before:
+    name: Christmas starts, days before the 25th
+    icon: mdi:calendar-start
+    min: 0
+    max: 24
+    step: 1
+    mode: box
+  xmas_days_after:
+    name: Christmas ends, days after the 25th
+    icon: mdi:calendar-end
+    min: 0
+    max: 12
+    step: 1
+    mode: box
+
+input_select:
+  xmas_tune:
+    name: Christmas doorbell tune
+    icon: mdi:music
+    options:
+      - christmas_05
+      - bell_02
+      - amzn_sfx_church_bell_1x_02
+
+input_text:
+  xmas_greeting:
+    name: Christmas greeting
+    icon: mdi:pine-tree
+
+supernotify:
+  scenarios:
+    xmas:
+      alias: Christmas season
+      conditions:
+        - >-
+          {% set today = now().date() %}
+          {% set this_xmas = today.replace(month=12, day=25) %}
+          {% set last_xmas = this_xmas.replace(year=today.year - 1) %}
+          {% set before = states('input_number.xmas_days_before') | int(0) %}
+          {% set after = states('input_number.xmas_days_after') | int(0) %}
+          {{ -before <= (today - this_xmas).days <= after or (today - last_xmas).days <= after }}
+      delivery:
+        doorbell_rang: # change this to the name of your own chime delivery
+          enabled:
+          data:
+            chime_tune: "{{ states('input_select.xmas_tune') }}"
+        .*: # every other delivery
+          enabled:
+          data:
+            message_template: >-
+              {{ notification_message }}
+              {%- if has_value('input_text.xmas_greeting') and notification_priority not in ('critical', 'high') %}
+              {{ states('input_text.xmas_greeting') }}
+              {%- endif %}
+```
+
+Changes to the helpers apply from the next notification. To switch Christmas off early, turn off the `xmas` scenario's `switch`.
+
+The tunes are the ones that Home Assistant's *Alexa Devices* integration has for Christmas and for bells. Add others to the `options` list, such as your own chime aliases or tunes for other kinds of device, then use **Developer tools → YAML → Input selects** to reload it.
+
+The scenario only changes deliveries that are already selected, so it never causes a notification to be sent anywhere new.
+
 # Recipe - Simple Mobile Push Notifications
 
 Source: https://supernotify.rhizomatics.org.uk/latest/recipes/simple_mobile_push/
@@ -8792,30 +9176,30 @@ See the [Options Reference](https://supernotify.rhizomatics.org.uk/latest/refere
 
 ## Default Inclusion
 
-| Transport                                                                                                  | Rank  | Target Required | Inclusion | Features                                                       |
-| ---------------------------------------------------------------------------------------------------------- | ----- | --------------- | --------- | -------------------------------------------------------------- |
-| [alexa_devices](https://supernotify.rhizomatics.org.uk/latest/transports/alexa_devices/index.md)           | FIRST | always          | default   | MESSAGE, TITLE, SPOKEN                                         |
-| [alexa_media_player](https://supernotify.rhizomatics.org.uk/latest/transports/alexa_media_player/index.md) | ANY   | always          | explicit  | MESSAGE, SPOKEN                                                |
-| [chime](https://supernotify.rhizomatics.org.uk/latest/transports/chime/index.md)                           | ANY   | optional        | explicit  | SOUND                                                          |
-| [discord](https://supernotify.rhizomatics.org.uk/latest/transports/discord/index.md)                       | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, SNAPSHOT_IMAGE                         |
-| [email](https://supernotify.rhizomatics.org.uk/latest/transports/email/index.md)                           | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, ACTIONS, TEMPLATE_FILE, SNAPSHOT_IMAGE |
-| [generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md)                       | ANY   | optional        | explicit  | MESSAGE, TITLE                                                 |
-| [gotify](https://supernotify.rhizomatics.org.uk/latest/transports/gotify/index.md)                         | ANY   | never           | explicit  | MESSAGE, TITLE, IMAGES, SNAPSHOT_IMAGE                         |
-| [html5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md)                           | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, ACTIONS, SNAPSHOT_IMAGE                |
-| [kodi](https://supernotify.rhizomatics.org.uk/latest/transports/kodi/index.md)                             | ANY   | always          | explicit  | MESSAGE, TITLE, IMAGES, SNAPSHOT_IMAGE                         |
-| [lametric](https://supernotify.rhizomatics.org.uk/latest/transports/lametric/index.md)                     | FIRST | optional        | default   | MESSAGE                                                        |
-| [matrix](https://supernotify.rhizomatics.org.uk/latest/transports/matrix/index.md)                         | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, SNAPSHOT_IMAGE                         |
-| [media](https://supernotify.rhizomatics.org.uk/latest/transports/media/index.md)                           | ANY   | always          | explicit  | IMAGES, VIDEO, SNAPSHOT_IMAGE, SOUND                           |
-| [mobile_push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md)               | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, VIDEO, ACTIONS, SNAPSHOT_IMAGE         |
-| [mqtt](https://supernotify.rhizomatics.org.uk/latest/transports/mqtt/index.md)                             | FIRST | optional        | default   | MESSAGE                                                        |
-| [notify_entity](https://supernotify.rhizomatics.org.uk/latest/transports/notify_entity/index.md)           | LAST  | always          | default   | MESSAGE, TITLE                                                 |
-| [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md)                             | FIRST | optional        | default   | MESSAGE, TITLE, IMAGES, ACTIONS, SNAPSHOT_IMAGE                |
-| [persistent](https://supernotify.rhizomatics.org.uk/latest/transports/persistent/index.md)                 | ANY   | never           | explicit  | MESSAGE, TITLE                                                 |
-| [pushover](https://supernotify.rhizomatics.org.uk/latest/transports/pushover/index.md)                     | ANY   | never           | explicit  | MESSAGE, TITLE, IMAGES, SNAPSHOT_IMAGE                         |
-| [sms](https://supernotify.rhizomatics.org.uk/latest/transports/sms/index.md)                               | FIRST | always          | default   | MESSAGE                                                        |
-| [telegram](https://supernotify.rhizomatics.org.uk/latest/transports/telegram/index.md)                     | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, ACTIONS, SNAPSHOT_IMAGE                |
-| [tts](https://supernotify.rhizomatics.org.uk/latest/transports/tts/index.md)                               | ANY   | always          | explicit  | MESSAGE, SPOKEN                                                |
-| [webostv](https://supernotify.rhizomatics.org.uk/latest/transports/webostv/index.md)                       | FIRST | always          | default   | MESSAGE                                                        |
+| Transport                                                                                                  | Rank  | Target Required | Inclusion | Features                                                                     |
+| ---------------------------------------------------------------------------------------------------------- | ----- | --------------- | --------- | ---------------------------------------------------------------------------- |
+| [alexa_devices](https://supernotify.rhizomatics.org.uk/latest/transports/alexa_devices/index.md)           | FIRST | always          | default   | MESSAGE, TITLE, SPOKEN                                                       |
+| [alexa_media_player](https://supernotify.rhizomatics.org.uk/latest/transports/alexa_media_player/index.md) | ANY   | always          | explicit  | MESSAGE, SPOKEN                                                              |
+| [chime](https://supernotify.rhizomatics.org.uk/latest/transports/chime/index.md)                           | ANY   | optional        | explicit  | SOUND                                                                        |
+| [discord](https://supernotify.rhizomatics.org.uk/latest/transports/discord/index.md)                       | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, SNAPSHOT_IMAGE                                       |
+| [email](https://supernotify.rhizomatics.org.uk/latest/transports/email/index.md)                           | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, ACTIONS, TEMPLATE_FILE, SNAPSHOT_IMAGE, EXTRA_IMAGES |
+| [generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md)                       | ANY   | optional        | explicit  | MESSAGE, TITLE                                                               |
+| [gotify](https://supernotify.rhizomatics.org.uk/latest/transports/gotify/index.md)                         | ANY   | never           | explicit  | MESSAGE, TITLE, IMAGES, SNAPSHOT_IMAGE                                       |
+| [html5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md)                           | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, ACTIONS, SNAPSHOT_IMAGE                              |
+| [kodi](https://supernotify.rhizomatics.org.uk/latest/transports/kodi/index.md)                             | ANY   | always          | explicit  | MESSAGE, TITLE, IMAGES, SNAPSHOT_IMAGE                                       |
+| [lametric](https://supernotify.rhizomatics.org.uk/latest/transports/lametric/index.md)                     | FIRST | optional        | default   | MESSAGE                                                                      |
+| [matrix](https://supernotify.rhizomatics.org.uk/latest/transports/matrix/index.md)                         | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, SNAPSHOT_IMAGE                                       |
+| [media](https://supernotify.rhizomatics.org.uk/latest/transports/media/index.md)                           | ANY   | always          | explicit  | IMAGES, VIDEO, SNAPSHOT_IMAGE, SOUND                                         |
+| [mobile_push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md)               | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, VIDEO, ACTIONS, SNAPSHOT_IMAGE                       |
+| [mqtt](https://supernotify.rhizomatics.org.uk/latest/transports/mqtt/index.md)                             | FIRST | optional        | default   | MESSAGE                                                                      |
+| [notify_entity](https://supernotify.rhizomatics.org.uk/latest/transports/notify_entity/index.md)           | LAST  | always          | default   | MESSAGE, TITLE                                                               |
+| [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md)                             | FIRST | optional        | default   | MESSAGE, TITLE, IMAGES, ACTIONS, SNAPSHOT_IMAGE                              |
+| [persistent](https://supernotify.rhizomatics.org.uk/latest/transports/persistent/index.md)                 | ANY   | never           | explicit  | MESSAGE, TITLE                                                               |
+| [pushover](https://supernotify.rhizomatics.org.uk/latest/transports/pushover/index.md)                     | ANY   | never           | explicit  | MESSAGE, TITLE, IMAGES, SNAPSHOT_IMAGE                                       |
+| [sms](https://supernotify.rhizomatics.org.uk/latest/transports/sms/index.md)                               | FIRST | always          | default   | MESSAGE                                                                      |
+| [telegram](https://supernotify.rhizomatics.org.uk/latest/transports/telegram/index.md)                     | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, ACTIONS, SNAPSHOT_IMAGE                              |
+| [tts](https://supernotify.rhizomatics.org.uk/latest/transports/tts/index.md)                               | ANY   | always          | explicit  | MESSAGE, SPOKEN                                                              |
+| [webostv](https://supernotify.rhizomatics.org.uk/latest/transports/webostv/index.md)                       | FIRST | always          | default   | MESSAGE                                                                      |
 
 ## Target Categories
 
