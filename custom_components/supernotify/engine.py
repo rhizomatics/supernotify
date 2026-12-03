@@ -266,14 +266,17 @@ class SupernotifyEngine:
                 if notification.delivered == 0:
                     codes: list[SuppressionReason] = notification._skip_reasons
                     reason: str = ",".join(str(code) for code in codes)
-                    problem: bool = codes != [SuppressionReason.DUPE]
+                    if notification.no_delivery_reason:
+                        reason = f"{reason} ({notification.no_delivery_reason})"
+                    # a dupe, or what the configuration says should happen, isn't a problem
+                    problem: bool = not codes or not all(code == SuppressionReason.DUPE or code.is_rule for code in codes)
                 else:
                     problem = True
                     reason = "No delivery envelopes generated"
                 if problem:
                     _LOGGER.warning("SUPERNOTIFY No deliveries made for %s: %s", notification.id, reason)
                 else:
-                    _LOGGER.debug("SUPERNOTIFY Deliveries suppressed for %s: %s", notification.id, reason)
+                    _LOGGER.info("SUPERNOTIFY Deliveries suppressed for %s: %s", notification.id, reason)
 
         except Exception as err:
             # fault barrier of last resort, integration failures should be caught within envelope delivery

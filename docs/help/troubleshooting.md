@@ -14,7 +14,9 @@ description: Tips, tricks and tools for debugging issues
 ### A notification doesn't arrive
 
 **Symptom**: the notification is sent, without an error, but nothing arrives, or it doesn't arrive by every delivery
-expected. The log has a warning like `SUPERNOTIFY No deliveries made for ...`, followed by the reasons.
+expected. When nothing at all was sent, the log has `SUPERNOTIFY Deliveries suppressed for ...` at `INFO` level,
+followed by the reasons. A warning, `SUPERNOTIFY No deliveries made for ...`, means something other than these
+rules stopped it, such as `NO_TARGET` or an error.
 
 **Cause**: a rule left it out, as configured. The reasons are:
 
@@ -27,6 +29,7 @@ expected. The log has a warning like `SUPERNOTIFY No deliveries made for ...`, f
 | `NO_SCENARIO`        | The delivery is only for a scenario that doesn't apply                             | Check with `supernotify.enquire_active_scenarios`, see [Scenarios](../configuration/scenarios.md) |
 | `TRANSPORT_DISABLED` | The transport is switched off                                                      | Switch it on, or press *Reset overrides*, see [Entities](../usage/entities.md) |
 | `NO_TARGET`          | The delivery has no one to send to                                                 | Give the recipients the addresses or devices it needs, see [People](../configuration/people.md) |
+| `NO_DELIVERY_SELECTED` | Nothing chose a delivery: none is selected by default, the call named none, and no active scenario switched one on. The log and archive say which | Name a delivery in the call, switch one on from a scenario, or give a delivery `inclusion: fallback` so it's used when nothing else is, see [Deliveries](../configuration/deliveries.md) |
 
 `supernotify.enquire_last_notification` shows what happened to the last notification, and the
 [Archive](../configuration/archiving.md) to every one.

@@ -294,6 +294,111 @@ async def test_delivery_skipped_without_envelope_gives_its_reason() -> None:
     assert SuppressionReason.NO_TARGET in uut._skip_reasons
 
 
+NOTHING_SELECTED_DELIVERIES = """
+chat:
+    transport: generic
+    action: notify.chat
+    target_required: never
+    inclusion: [scenario]
+"""
+NOTHING_SELECTED_SCENARIOS = """
+xmas:
+    conditions: "{{ true }}"
+    delivery:
+        chat:
+            enabled:
+            data:
+                tune: jingle
+"""
+
+
+async def test_nothing_selected_gives_its_reason() -> None:
+    """Every delivery only selected by a scenario or by name, and the one active scenario only
+    changes a delivery, so nothing is selected - the reason is given, rather than left blank"""
+    ctx = TestingContext(
+        deliveries=NOTHING_SELECTED_DELIVERIES,
+        scenarios=NOTHING_SELECTED_SCENARIOS,
+        transport_types=[GenericTransport],
+        services={"notify": ["chat"]},
+    )
+    await ctx.test_initialize()
+
+    uut = Notification(ctx, "Alarm now Disarmed", action_data={ATTR_SCENARIOS_APPLY: ["autoarm-disarmed"]})
+    await uut.initialize()
+    await uut.deliver()
+
+    assert uut.delivered == 0
+    assert uut.outcome() == DeliveryOutcome.NO_DELIVERY
+    assert uut._skip_reasons == [SuppressionReason.NO_DELIVERY_SELECTED]
+    expected = "no delivery is selected by default; the call named none; active scenarios (xmas) switched none on"
+    assert uut.no_delivery_reason == expected
+    assert uut.contents()["no_delivery_reason"] == expected
+
+
+async def test_nothing_selected_still_falls_back() -> None:
+    ctx = TestingContext(
+        deliveries=NOTHING_SELECTED_DELIVERIES
+        + """
+backup:
+    transport: generic
+    action: notify.backup
+    target_required: never
+    inclusion: [fallback]
+""",
+        scenarios=NOTHING_SELECTED_SCENARIOS,
+        transport_types=[GenericTransport],
+        services={"notify": ["chat", "backup"]},
+    )
+    await ctx.test_initialize()
+
+    uut = Notification(ctx, "Alarm now Disarmed")
+    await uut.initialize()
+    await uut.deliver()
+
+    assert uut.fallback == 1
+    assert list(uut.deliveries) == ["backup"]
+
+
+async def test_reason_when_selected_deliveries_all_switched_off() -> None:
+    ctx = TestingContext(
+        deliveries=NOTHING_SELECTED_DELIVERIES,
+        transport_types=[GenericTransport],
+        services={"notify": ["chat"]},
+    )
+    await ctx.test_initialize()
+
+    uut = Notification(ctx, "testing", action_data={CONF_DELIVERY: {"chat": {CONF_ENABLED: False}}})
+    await uut.initialize()
+
+    assert (
+        uut.no_delivery_reason == "no delivery is selected by default; the call named none it could use; no scenario was active"
+    )
+
+    ctx.delivery_registry.deliveries["chat"].transport.enabled = False
+    uut = Notification(ctx, "testing", action_data={CONF_DELIVERY: "chat"})
+    await uut.initialize()
+
+    assert uut.no_delivery_reason is not None
+    assert uut.no_delivery_reason.startswith("every delivery switched on was switched off")
+
+
+async def test_no_reason_when_a_delivery_is_selected() -> None:
+    ctx = TestingContext(
+        deliveries=NOTHING_SELECTED_DELIVERIES,
+        transport_types=[GenericTransport],
+        services={"notify": ["chat"]},
+    )
+    await ctx.test_initialize()
+
+    uut = Notification(ctx, "testing", action_data={CONF_DELIVERY: "chat"})
+    await uut.initialize()
+
+    assert list(uut.selected_deliveries) == ["chat"]
+    assert uut.no_delivery_reason is None
+    assert SuppressionReason.NO_DELIVERY_SELECTED not in uut._skip_reasons
+    assert "no_delivery_reason" not in uut.contents()
+
+
 async def test_call_transport_records_delivery_exception() -> None:
     ctx = TestingContext(deliveries=DELIVERIES, transports=TRANSPORTS, transport_types=ALL_TRANSPORT_TYPES)
     await ctx.test_initialize()
