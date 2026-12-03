@@ -23,4 +23,4 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: rhizomatics/hq/.github/workflows/reusable-zizmor.yml@0b71f7ee4e19ea72a529b96395fa81eeb641a590 # v1.0.1
+    uses: rhizomatics/hq/.github/workflows/reusable-zizmor.yml@b3355b3b8b225e34a0be25789f1e431002c7e646 # v1.1.0
