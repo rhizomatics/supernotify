@@ -8,7 +8,11 @@
 
 > Supernotify is now self-assessed as meeting the **Platinum** level of the [Home Assistant Quality Scale](https://www.home-assistant.io/docs/quality_scale/). This is backed by detailed evidence of each requirement from the latest version of the scale.
 
->Tested with Home Assistant 2026.12
+
+## 🚨 Breaking changes
+- Home Assistant *2026.12* now automatically tested for every release.
+- Automated testing for *2026.5* now dropped, in accord with the 6-month supported window
+  - It will likely continue to work fine on older Home Assistants but recommended to be on a recent release
 
 ## ✨ Enhancements
 ### Media

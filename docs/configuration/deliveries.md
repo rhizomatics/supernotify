@@ -354,9 +354,10 @@ delivery:
             target_categories:
               - entity_id
             # narrow down the entity ids selected
-            target_include_re:
-              - media_player\.chime_[A-Za-z0-9_]+
-              - mqtt\.siren_[A-Za-z0-9_]+
+            target_select:
+              include:
+                - media_player\.chime_[A-Za-z0-9_]+
+                - mqtt\.siren_[A-Za-z0-9_]+
             # don't deliver to a target already notified in this action
             unique_targets: true
         # bunch of data that only makes sense to the transport
