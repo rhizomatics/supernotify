@@ -48,12 +48,19 @@
   - Automations using them no longer fails to validate while it starts, or if it failed to start.
   - Until it has loaded, they report an error.
   - Home Assistant's [action-setup](https://contributors.home-assistant.io/core/quality-scale/action-setup/) rule, needed for its Bronze quality level
+- *Delivery selection*: a notification that no delivery was selected for, with none selected by default, none named in the call, and no active scenario switching one on, now says so, rather than being archived as `no_delivery` with no reason
+  - The new reason is `NO_DELIVERY_SELECTED`, and the log and the archive's `no_delivery_reason` say what left it with nothing, for example `no delivery is selected by default; the call named none; active scenarios (xmas) switched none on`
+  - Deliveries with `inclusion: fallback` are still used, so give one that to make sure a notification always goes somewhere, see [Troubleshooting](https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/#a-notification-doesnt-arrive)
+- *Logging*: when nothing is sent for an expected reason, a duplicate or a configured rule such as a snooze, occupancy, priority or conditions, it's logged at `INFO` rather than as a warning, so a log-based health check doesn't flag what was meant to happen. Anything else is still a warning ([#370](https://github.com/rhizomatics/supernotify/issues/370))
 
 ## 📝 Other changes
+- *Scenarios*: at startup, the deliveries each scenario switches on are logged at `INFO`. A scenario delivery with `enabled: true`, or no `enabled` at all, adds that delivery to every notification while the scenario applies, which is easily mistaken for only changing it, as an empty `enabled:` does ([#357](https://github.com/rhizomatics/supernotify/issues/357))
 - *Quality*: Supernotify now meets every rule of Home Assistant's [Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/) up to Platinum, self-assessed, see [quality_scale.yaml](https://github.com/rhizomatics/supernotify/blob/main/custom_components/supernotify/quality_scale.yaml). The last were the actions being there from startup, the entities and troubleshooting documentation, and strict type checking with Home Assistant's own settings
 ## 📚 Documentation
 - The [Seasonal Greetings](https://supernotify.rhizomatics.org.uk/latest/recipes/seasonal_greetings/#christmas-package) recipe has a Christmas package, a single file to copy, with the days, doorbell tune and greeting then set from the Home Assistant UI
 - A page on [Supernotify's entities](https://supernotify.rhizomatics.org.uk/latest/usage/entities/), what each does and when it updates, and [common problems](https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/#common-problems) on the Troubleshooting page, each with its cause and fix
+- A [Scenarios FAQ](https://supernotify.rhizomatics.org.uk/latest/help/faqs/#scenarios) on why a scenario that changes a delivery, such as a Christmas chime tune, can end up sending through it for every notification
+- New design principle, [Changing a delivery never selects it](https://supernotify.rhizomatics.org.uk/latest/developer/design/design_principles/), followed by the Rules and Presets proposals, which keep choosing deliveries apart from changing them
 - Proposals published for the next steps of moving away from relying on YAML
   - [RFC0013 - Rules](https://github.com/rhizomatics/supernotify/discussions/354)
   - [RFC0014 - Presets](https://github.com/rhizomatics/supernotify/discussions/355)
@@ -61,6 +68,8 @@
   - [RFC0012 - Prompted Notifications](https://supernotify.rhizomatics.org.uk/dev/developer/design/rfcs/0012-prompted_notifications/)
 - Previous proposal for 'quick selectors' not revised extensively to better fit the new Rules and Presets proposals
   - [RFC0007 - Selectors](https://github.com/rhizomatics/supernotify/discussions/267)
+- New diagnostic facility
+  - [RFC0015 - Doctor](https://supernotify.rhizomatics.org.uk/dev/developer/design/rfcs/0015-doctor/)
 
 
 # v2.19.1
