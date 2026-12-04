@@ -10,10 +10,16 @@ These may have a subset of the full power available to the YAML based concepts w
 
 They will also be selectable on `supernotify.notify` calls, so a user can select a single preset, a collection of presets, or one or more presets plus the regular fields (the latter taking precedence).
 
-
 ## Precedence
 
 Presets have no rank other than the order of application, so a list of presets in an action call is has meaningful order. For rules, the rank is applied to the rule not the preset - for each rule, the presets are applied in the order provided inside the rule, with later presets overriding earlier ones.
+
+## Implicit Deliveries
+
+The implicit deliveries (as a base, ignoring all scenarios that might be layered on top ) is now itself an auto generated preset, and can be edited like any other.
+
+If no value is given for `preset:` in a notification call, the implicit delivery preset is the default. If `preset` is declared then this default is not applied, unless explicitly added to the list.
+
 
 ## Use Cases
 
@@ -64,7 +70,9 @@ Presets have no rank other than the order of application, so a list of presets i
             quality: 50
 ```
 
-## Selecting versus Changing Deliveries
+## Concerns
+
+### Selecting versus Changing Deliveries
 
 A scenario uses one entry per delivery for two different jobs, choosing deliveries and changing them. The job is decided by `enabled`: `true` or no key switches the delivery on, and a key with no value only changes it when something else has already selected it. Leaving the key out and leaving its value empty look almost the same in YAML, but do opposite things. In [#357](https://github.com/rhizomatics/supernotify/issues/357) this meant a Christmas chime tune was meant to change `chime_person`, but switched it on, so it chimed on every notification, including Home Assistant restarts.
 
@@ -79,6 +87,16 @@ Cases:
 - A preset that has a list of email addresses, but only used if email selected
 
 The ideal option would be ability to add a block to an action that has multiple fields in the way that the automation editor allows this (or as the Camera AutoNotify config entry allows plates to be added), so adding a delivery contains all the usual fields plus an extra box for force on/only if already on/disable. Failing that, delivery will need three boxes - one each for add and change that allows detailed config, and a simpler one for prevent which is a list of deliveries.
+
+## Design Impact
+
+In [RFC0002](0002-deliveries_and_transports.md):
+
+- Principle 1 is now "Every Transport is also a Preset"
+- Principle 8 does not apply - Presets are not entities, they are just globs of config, transports can already be switched off
+  - Entities would still be required for the default generated presets for existing installs, and reuse the Deprecated Entities cleanup button to remove them
+- Principle 9 will continue to handle `DEFAULT_xxxx` for backward compatibility but only in the handling of `delivery:` key not for `preset:`
+
 
 ## Phasing
 
