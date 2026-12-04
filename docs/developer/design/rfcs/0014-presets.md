@@ -14,12 +14,40 @@ They will also be selectable on `supernotify.notify` calls, so a user can select
 
 Presets have no rank other than the order of application, so a list of presets in an action call is has meaningful order. For rules, the rank is applied to the rule not the preset - for each rule, the presets are applied in the order provided inside the rule, with later presets overriding earlier ones.
 
+One variation from the UI as presented by `supernotify.notify` is that it is explicit if a preset adds a transport, modifies one or suppresses it.
+
 ## Implicit Deliveries
 
 The implicit deliveries (as a base, ignoring all scenarios that might be layered on top ) is now itself an auto generated preset, and can be edited like any other.
 
 If no value is given for `preset:` in a notification call, the implicit delivery preset is the default. If `preset` is declared then this default is not applied, unless explicitly added to the list.
 
+## What Will Not Do that Deliveries Do
+
+- `action`
+  - Where transports support or need a configurable action, this will be passed as an `option` instead
+- `conditions`
+  - Rules will be required for these, presets are passive config gobs
+- `occupancy`
+  - As per `conditions`
+- `alias`
+  - Only the usual HA ability to rename config entries
+- `target_required`
+  - Configurable only at transport level
+  - Delivery in YAML if really needed
+- `target_usage`
+  - As per `target_required`
+- `inclusion`
+  - Only the default generated presets eligible for implicit inclusion
+- `priority`
+  - Presets can *set* and override priority but can't use it as a selection condition since they are passive gobs of config
+  - Rule (or Delivery in YAML) needed
+  - Delivery in YAML if really needed
+- `rank`
+  - Presets applied by order users add them
+  - Rules will have rank
+
+Deliveries continue as they are in YAML, with switch entities to control them.
 
 ## Use Cases
 
@@ -72,6 +100,34 @@ If no value is given for `preset:` in a notification call, the implicit delivery
 
 ## Concerns
 
+### Relationship to Transport
+
+Several angles to this
+
+#### Ambiguity of Multiple Presets
+
+4 different presets could mean layer 4 different configs on top of each other, or 4 different envelopes generated or some combination.
+
+#### Presets on Presets
+
+Transport could be a less confusing "base layer" for presets, rather than presets always being built on top of other presets.
+
+#### Multiple Transport Calls for 1 Notification
+
+Personal example - HTML Email trials while maintaining plain email for some targets.
+
+If a preset can only configure a transport, then this is lost.
+
+If a preset configures a default generated preset then the latter is really still a 'delivery' object, in the original style of 'instance of transport'.
+
+### Extra Data Merging
+
+This might have to remain a YAML delivery thing, combined with whittling away at all cases where its needed with higher level dedicated fields.
+
+### Templates
+
+#166 previously found issues with defining templates in ConfigFlow entries.
+
 ### Selecting versus Changing Deliveries
 
 A scenario uses one entry per delivery for two different jobs, choosing deliveries and changing them. The job is decided by `enabled`: `true` or no key switches the delivery on, and a key with no value only changes it when something else has already selected it. Leaving the key out and leaving its value empty look almost the same in YAML, but do opposite things. In [#357](https://github.com/rhizomatics/supernotify/issues/357) this meant a Christmas chime tune was meant to change `chime_person`, but switched it on, so it chimed on every notification, including Home Assistant restarts.
@@ -88,11 +144,13 @@ Cases:
 
 The ideal option would be ability to add a block to an action that has multiple fields in the way that the automation editor allows this (or as the Camera AutoNotify config entry allows plates to be added), so adding a delivery contains all the usual fields plus an extra box for force on/only if already on/disable. Failing that, delivery will need three boxes - one each for add and change that allows detailed config, and a simpler one for prevent which is a list of deliveries.
 
+This could vary by field, e.g. one preset says priority is `critical` and another `low`.
+
 ## Design Impact
 
 In [RFC0002](0002-deliveries_and_transports.md):
 
-- Principle 1 is now "Every Transport is also a Preset"
+- Principle 1 said "Every Transport is also a Delivery", this now means that every transport has an auto generated default preset named after the transport
 - Principle 8 does not apply - Presets are not entities, they are just globs of config, transports can already be switched off
   - Entities would still be required for the default generated presets for existing installs, and reuse the Deprecated Entities cleanup button to remove them
 - Principle 9 will continue to handle `DEFAULT_xxxx` for backward compatibility but only in the handling of `delivery:` key not for `preset:`
@@ -105,7 +163,6 @@ In [RFC0002](0002-deliveries_and_transports.md):
 Implement `preset` as top level action keyword, taking a single value or list (no mapping supported).
 Convert default auto-generated deliveries to presets, with backward compatibility when called from `delivery:` in `data:`
 Add UI to edit Presets as config entries, including the default ones.
-Move the [Alexa Whispering](../../../recipes/alexa_whisper.md) and [Email CC](../../../recipes/email_cc.md) recipes to the preset model
 
 #### Concerns
 
@@ -114,6 +171,8 @@ It may be necessary to confine the scope of the full `supernotify.notify` schema
 ### Phase 2 - Rules
 
 Presets will first be made available as part of [RFC0013 - Rules](./0013-rules.md) as the way to define what a rule does, for those rules that don't delegate this to a script or AI Task.
+
+Move the [Alexa Whispering](../../../recipes/alexa_whisper.md) and [Email CC](../../../recipes/email_cc.md) recipes to the preset model
 
 ### Direction
 
