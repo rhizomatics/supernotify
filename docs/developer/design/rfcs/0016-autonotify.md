@@ -1,4 +1,4 @@
-# 0016 - AutoNotify
+# RFC 0016 - AutoNotify
 
 ## Motivation
 
@@ -29,6 +29,7 @@ The key features are:
 - Maintains compatibility so that Supernotify Cards can easily adapt
 - Co-exists with Supernotify
   - Archives to its own directory, however if user changes this to same directory as Supernotify everything works fine
+- Slimmed down `notify` action
 
 What it doesn't do that still needs Supernotify:
 
@@ -38,13 +39,23 @@ What it doesn't do that still needs Supernotify:
 - All of the currently non-migrated YAML including Scenarios, Deliveries, Camera
 - Drops, or at least doesn't expose, everything currently deprecated in Supernotify
 
+## Phasing
+
+### 1 - Implicit Only
+
+Early version that offers only the existing Supernotify configflow enabled features, once the Presets work has been done, so that the Delivery concept isn't taken into the new offering only to be later deprecated.
+
+### 2 - Rules and Groups
+
+Extend with Rules. Treat auto notify as primary vehicle for these, also available in Supernotify due to sharing.
+
 ## Alternatives
 
 ### Flip the Dependency
 
 AutoNotify is the core without scenario, delivery, YAML and produces a library imported by Supernotify.
 
-Higher startup cost, potentially simpler long term
+Higher startup cost, potentially simpler long term. Delivery class is going to be almost impossible to remove from a common core.
 
 ### One Product, Simple and Advanced Mode
 

@@ -1,4 +1,4 @@
-# RFC0014 - Presets
+# RFC 0014 - Presets
 
 >[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/355)
 
@@ -16,11 +16,6 @@ Presets have no rank other than the order of application, so a list of presets i
 
 One variation from the UI as presented by `supernotify.notify` is that it is explicit if a preset adds a transport, modifies one or suppresses it.
 
-## Implicit Deliveries
-
-The implicit deliveries (as a base, ignoring all scenarios that might be layered on top ) is now itself an auto generated preset, and can be edited like any other.
-
-If no value is given for `preset:` in a notification call, the implicit delivery preset is the default. If `preset` is declared then this default is not applied, unless explicitly added to the list.
 
 ## What Will Not Do that Deliveries Do
 
@@ -102,15 +97,19 @@ Deliveries continue as they are in YAML, with switch entities to control them.
 
 ### Relationship to Transport
 
-Several angles to this
+Several angles to this:
 
 #### Ambiguity of Multiple Presets
 
 4 different presets could mean layer 4 different configs on top of each other, or 4 different envelopes generated or some combination.
 
+RESOLVED: no nested presets, no fine grained merges
+
 #### Presets on Presets
 
 Transport could be a less confusing "base layer" for presets, rather than presets always being built on top of other presets.
+
+RESOLVED: no default delivery presets, transports are selected directly inside notify calls and preset definitions
 
 #### Multiple Transport Calls for 1 Notification
 
@@ -120,15 +119,28 @@ If a preset can only configure a transport, then this is lost.
 
 If a preset configures a default generated preset then the latter is really still a 'delivery' object, in the original style of 'instance of transport'.
 
+RESOLVED: preset can add a transport more than one time, with different parameters, in exactly same way that a notify action definition could. No default generated presets to replace existing auto deliveries (latter replaced by direct refernence to transport or by target groups, e.g. the alexa_devices_blah_all types)
+
 ### Auto Targets
 
 Presently its not just deliveries that are implicitly selected if not explicitly defined - this also applies to targets, using recipients as the source of targets. Is this also an auto generated preset?
+
+RESOLVED: target groups are auto generated in this case not presets
 
 ### GenAI
 
 The proposed GenAI rules might really be GenAI presets. This is implied by being able to use any regular `supernotify.notify` fields if [RFC0012](./0012-prompted_notifications.md) implemented.
 
 Similarly for scripts.
+
+RESOLVED: the functionality belongs lower than presets or rules, in the handling of the proposed new fields that could be called in an action. Might however be cases for 'special' presets for some of the other AI cases.
+
+### Granularity of Merging
+
+If two presets collide, do individual entries like transport merge, or one complete thing win.
+
+RESOLVED: Presume on simplicity, no fine grained merging (targets can merge, let's call that coarse grained).
+
 
 ### Extra Data Merging
 
@@ -166,11 +178,9 @@ This could vary by field, e.g. one preset says priority is `critical` and anothe
 
 In [RFC0002](0002-deliveries_and_transports.md):
 
-- Principle 1 said "Every Transport is also a Delivery", this now means that every transport has an auto generated default preset named after the transport
+- Principle 1 said "Every Transport is also a Delivery", this is replaced by transports being directly configurable without delivery as an intermediate, which remains an advanced/legacy feature
 - Principle 8 does not apply - Presets are not entities, they are just globs of config, transports can already be switched off
-  - Entities would still be required for the default generated presets for existing installs, and reuse the Deprecated Entities cleanup button to remove them
-- Principle 9 will continue to handle `DEFAULT_xxxx` for backward compatibility but only in the handling of `delivery:` key not for `preset:`
-
+- Principle 9 will continue to handle  by transports
 
 ## Phasing
 
@@ -228,6 +238,11 @@ They may prove able to do a sufficiently large amount of what the YAML `delivery
 - Users may need multiple presets in one call, or forced to use rules where no real rule
 - Biggest problem will be with default presets, since this leaves only bare transport calls which aren't supported at present
 
+### Implicit Deliveries
+
+The implicit deliveries (as a base, ignoring all scenarios that might be layered on top ) is now itself an auto generated preset, and can be edited like any other.
+
+If no value is given for `preset:` in a notification call, the implicit delivery preset is the default. If `preset` is declared then this default is not applied, unless explicitly added to the list.
 
 ### Typed Presets
 

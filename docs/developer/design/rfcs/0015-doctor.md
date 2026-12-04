@@ -1,4 +1,4 @@
-# RFC0015 - Config Doctor
+# RFC 0015 - Config Doctor
 
 Add a button, assist sentences and action for a quick way to diagnose config issues or suggest improvements.
 

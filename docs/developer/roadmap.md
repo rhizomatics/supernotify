@@ -57,6 +57,16 @@ Test only with Home Assistant's own `pytest-home-assistant` package, which repla
 Minimize need of scenarios and conditional logic.
 [RFC0007](design/rfcs/0007-selectors.md)
 
+### Presets, Rules and Groups
+
+UI-only alternatives to scenarios and deliveries, for people who never write YAML, worked through in [discussion #355](https://github.com/rhizomatics/supernotify/discussions/355). They're designed together, in this order: [RFC0013 - Rules](design/rfcs/0013-rules.md) first, since it fixes the shape that presets, rules, scripts and AI Tasks all give back, then [RFC0017 - Archive as Transport](design/rfcs/0017-archive-as-transport.md), [RFC0008 - Target Groups](design/rfcs/0008-target_groups.md) and [RFC0014 - Presets](design/rfcs/0014-presets.md). [RFC0016 - AutoNotify](design/rfcs/0016-autonotify.md) is then mostly packaging.
+
+- **Groups**: a named list of mixed targets, set up in the UI and exposed as a notify entity, expanded early in the pipeline. A group is only a list. Fixed targets, ranks and merging belong to whatever applies the group. A generated group holds the implicitly added recipients, used only when nothing in the call, its presets or its rules gives a target.
+- **Presets**: canned parts of a `supernotify.notify` call, named in a `preset` field where `apply_scenarios` is used today, such as a `technical_info` preset for restart notices. One level, with no nesting, and several allowed in one call. Transports are the base, with their *Delivery Defaults*. Each transport added to a preset is its own entry, set to force on, force off, or change only if something else selected it ([Principle 14](design/design_principles.md)).
+    - There are no generated per-transport presets. The generated `alexa_devices_announce_all`, `alexa_devices_speak_all` and `chime_siren_all` deliveries stay as they are, and so do implicit deliveries.
+- **Rules**: conditions that apply presets, or hand the outcome to a script or AI Task. Rules are matched against the call as made, in one pass, before any of their outputs are applied, so a preset that changes priority can't change which rules match.
+- **Combining them**: whole entries, never merged inside them ([Principle 15](design/design_principles.md)). Anything finer stays with Scenarios and Deliveries in YAML.
+
 ### Live Notifications
 
 Supernotify owns the start, update, end and close of a Live Activity, Live Update or persistent notification, from one `live:` mapping on the notify action and a `mobile_live` transport.
@@ -83,6 +93,8 @@ The plan is to make this a documented, supported setting, and decide which of th
 Randomization for greetings and sounds. Sleigh bells are nice on first notification, annoying after that if every announcement has same one.
 
 ### LLM Scenarios
+
+Now proposed as an AI Task rule in [RFC0013](design/rfcs/0013-rules.md), giving back the same shape as a preset.
 
 A scenario whose delivery and target configuration is generated for each notification by Home Assistant's own LLM integration, rather than written in YAML. It's selected the same as any other scenario - by its conditions, always on, or named in `apply_scenarios` - and then, given the notification's message, title, priority and data, and what's available to it (the deliveries and their transports, the recipients and their occupancy, the targets), asks the model what deliveries to use, enable or disable, and with what targets and data, in place of the scenario's fixed `delivery:` block.
 
@@ -136,7 +148,7 @@ The images of a `media` list after the first ([#348](https://github.com/rhizomat
 
 - Chime Aliases should be targets in their own right, so a target list could call chime:doorbells.
   - Partly there: an alias entry with a `target` always chimes it, and an `alexa_devices` entry without one falls back to the delivery's discovered devices when the notification has none. Still to do is naming an alias as a target, e.g. `chime:doorbells`, and domain-only entries for entity domains (`switch`, `media_player`) still only tune targets already on the notification, since all entities of the domain would be far too broad.
-  - Possibly chime aliases should be able to have labels, areas etc and probably they are really Notify Entities and wouldn't suffer from the paucity of functionality offered by those
+  - Chime aliases are to become Supernotify notify entities, so they can have labels and areas like any entity, and be a target wherever a notify entity can. A `send_message` to one reaches Supernotify, which runs the chime and drops the message. This is also how AutoNotify ([RFC0016](design/rfcs/0016-autonotify.md)) offers chimes, without the Chime transport
 
 ### Email
 
@@ -216,6 +228,10 @@ Storage model for deliveries, scenarios and transports, settled in [#166](https:
 Recipients moved off YAML entirely in v2.18.0, as config subentries, one per person or user (`RecipientSubentryFlow`, `config_flow.py`) - few per house and with no templates, none of #166's reasons against subentries apply. Each subentry's data is in `RECIPIENT_SCHEMA` shape, re-validated at load. YAML recipients are imported into subentries at every setup when missing, with a `yaml_recipients_imported` repair; one deleted in the UI while still in YAML comes back, accepted rather than tracking what was imported. The form deliberately has no free-form mobile device entry, since every device has to be set up in Home Assistant already.
 
 Transports followed in v2.18.0, as config subentries too, one per transport (`TransportSubentryFlow`), keyed by transport name, as RFC 0001 already expected with at most one per transport class. Every transport in use gets a subentry at setup, as discovered recipients do, and **Add transport** offers those not in use whose integration is present. Unlike recipients, a transport's `delivery_defaults` can hold templates and time conditions, which validate to objects that can't be stored. Subentries hold the configuration as written instead, re-validated at load: the legacy repair stores the legacy YAML as it was, and the top-level YAML import, which only has the validated config, turns it back with `as_raw_config` (`schema.py`). The form types the common delivery defaults and leaves the rest, such as `conditions`, as YAML, all in a *Delivery Defaults* section, with a *Connection* section only for a transport with `uses_connection` - the same split the Delivery round-trip editor below is expected to use.
+
+Presets, rules and groups follow recipients and transports: UI only, stored the same way, with no YAML form, so the round-trip concerns of #166 don't arise for them. Scenarios and deliveries stay in YAML, as the full-power option and the escape hatch for anything that needs real merging or conditions. Some duplication between presets is accepted, rather than bringing YAML's power into the forms. They add to the list in [Managing Many Subentries](#managing-many-subentries).
+
+Generic and Chime set-ups are to be shown to users as transports in their own right, perhaps called "channels" in AutoNotify, with their own subentry and switch each, while built from one transport class. That ends the one-subentry-per-transport-class assumption from RFC 0001.
 
 Also raised there and still open, and more pressing once deliveries are edited in a form:
 
@@ -333,6 +349,8 @@ The SMTP password of a transport's `connection` is kept as Home Assistant keeps 
 
 Companion HACS components, with working term [Auto Notifier](./design/rfcs/0003-auto_notifier.md), starting with an [MVP](./design/rfcs/0003-auto_notifier.md#mvp) and sometime later a [Frigate Auto Notifier](./design/rfcs/0006-frigate_auto_notifier.md).
 The Supernotify changes needed first are in [Auto Notifier Support](./design/rfcs/appendices/0003a-auto_notifier_support.md) though expected to be refined after the MVP.
+
+[RFC0016 - AutoNotify](./design/rfcs/0016-autonotify.md) is a separate Marketplace integration built on the Supernotify library, with no YAML, deliveries or scenarios, where presets, rules and groups are aimed first. A separate brand is preferred over a simple/advanced toggle in one integration: it's easier to find, shares the AutoNotify idea that nothing needs configuring, and doesn't carry Supernotify's reputation for complexity.
 
 ### UI
 
