@@ -10,19 +10,6 @@ These may have a subset of the full power available to the YAML based concepts w
 
 They will also be selectable on `supernotify.notify` calls, so a user can select a single preset, a collection of presets, or one or more presets plus the regular fields (the latter taking precedence).
 
-## Selecting versus Changing Deliveries
-
-A scenario uses one entry per delivery for two different jobs, choosing deliveries and changing them. The job is decided by `enabled`: `true` or no key switches the delivery on, and a key with no value only changes it when something else has already selected it. Leaving the key out and leaving its value empty look almost the same in YAML, but do opposite things. In [#357](https://github.com/rhizomatics/supernotify/issues/357) this meant a Christmas chime tune was meant to change `chime_person`, but switched it on, so it chimed on every notification, including Home Assistant restarts.
-
-Presets don't carry this over. Choosing a delivery and changing one are separate fields:
-
-- **Add deliveries** - deliveries to send through as well, whatever else selected them
-- **Remove deliveries** - deliveries not to send through, even if something else selected them
-- **Delivery changes** - data, targets and so on for named deliveries (or patterns), applied only when that delivery is selected by something else. A change never selects a delivery.
-
-A preset that both adds a delivery and changes it, like a red alert siren with its own tune, lists it in both places. Nothing is implied by leaving something out, so there's no hidden default for a UI or a script to get wrong. In the ConfigFlow UI these are two delivery multi-selects and a list of changes, so the screen shows what the preset does.
-
-Where a scenario is shown as, or converted to, a preset, `enabled: true` or no `enabled` key becomes **Add** plus **Delivery changes**, `enabled: false` becomes **Remove**, and an empty `enabled:` becomes **Delivery changes** only. The behaviour stays the same, and now shows on the screen.
 
 ## Precedence
 
@@ -77,8 +64,23 @@ Presets have no rank other than the order of application, so a list of presets i
             quality: 50
 ```
 
-## Phasing
+## Selecting versus Changing Deliveries
 
+A scenario uses one entry per delivery for two different jobs, choosing deliveries and changing them. The job is decided by `enabled`: `true` or no key switches the delivery on, and a key with no value only changes it when something else has already selected it. Leaving the key out and leaving its value empty look almost the same in YAML, but do opposite things. In [#357](https://github.com/rhizomatics/supernotify/issues/357) this meant a Christmas chime tune was meant to change `chime_person`, but switched it on, so it chimed on every notification, including Home Assistant restarts.
+
+Presets don't carry this over, and need a means to have similar choice but within the limitations of ConfigFlow and non-YAMLers.
+
+Cases:
+
+- A preset that configures each transport for emergency notifications, but doesn't itself select them
+- A Xmas preset that overrides some deliveries with sleigh bells and Ho! Ho! Ho! but only if they are already selected in the notification
+- A preset that adds an archive to email for every notification, even if there was no email on notification (and notifications with email already get an extra one)
+- A preset that suppresses all notifications except critical
+- A preset that has a list of email addresses, but only used if email selected
+
+The ideal option would be ability to add a block to an action that has multiple fields in the way that the automation editor allows this (or as the Camera AutoNotify config entry allows plates to be added), so adding a delivery contains all the usual fields plus an extra box for force on/only if already on/disable. Failing that, delivery will need three boxes - one each for add and change that allows detailed config, and a simpler one for prevent which is a list of deliveries.
+
+## Phasing
 
 ### Phase 1 - Actions
 
@@ -126,7 +128,7 @@ They may prove able to do a sufficiently large amount of what the YAML `delivery
 - Presets are layered over each other in same way that multiple scenarios are now, with the difference that there's a defined nesting structure for the multiple levels
   - Multiple separate presets in a notification combine like multiple scenarios
 
-## Rejected Alternatives and Variations
+## Considered Alternatives and Variations
 
 ### Single Level Presets
 
@@ -141,6 +143,19 @@ Have *Target Presets*, *Transport Presets*, *Media Presets*, *Action Presets*
 - Might make it easier to apply more narrow multi-level use
 - On other hand, a single requirement might take 4 presets, then every notification have to list the same 4
 - Having the types of data included in the preset is still a useful UI hint
+
+### Add/Change/Remove Delivery
+
+ Choosing a delivery and changing one are separate fields:
+
+- **Add deliveries** - deliveries to send through as well, whatever else selected them
+- **Remove deliveries** - deliveries not to send through, even if something else selected them
+- **Delivery changes** - data, targets and so on for named deliveries (or patterns), applied only when that delivery is selected by something else. A change never selects a delivery.
+
+A preset that both adds a delivery and changes it, like a red alert siren with its own tune, lists it in both places. Nothing is implied by leaving something out, so there's no hidden default for a UI or a script to get wrong. In the ConfigFlow UI these are two delivery multi-selects and a list of changes, so the screen shows what the preset does.
+
+Where a scenario is shown as, or converted to, a preset, `enabled: true` or no `enabled` key becomes **Add** plus **Delivery changes**, `enabled: false` becomes **Remove**, and an empty `enabled:` becomes **Delivery changes** only. The behaviour stays the same, and now shows on the screen.
+
 
 ## Possible Enhancements
 
