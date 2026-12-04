@@ -17,6 +17,7 @@ Two types
 - advanced ones with free text YAML for delivery and media, and selectors for action groups
   - Consider supporting only presets (see [RFC0014 - Presets](./0014-presets.md)) although with a UX penalty that two steps are required for a rule (and possibly more presets created than necessary, for one off rules), but with benefit of simpler form. This may be solved within ConfigFlow by allowing a new preset to be created inside the rule.
 - simpler ones that have some pre-canned action-like outcomes, such as override priority and delivery selection, suppressing the notification altogether, overriding message/spoken_message/title/targets. These should use the same UI elements as the `supernotify.notify` call.
+  - These 'pre-canned' outcomes also seem like Presets
 
 ## Delegation
 
@@ -78,6 +79,10 @@ This will require a change to [When Scenarios Disagree](../../../usage/notifying
   - Timeout to cut off how long a task can take
   - Enhancements
     - Timeouts set by priority or time sensitivity
+
+## Concerns
+
+The GenAI functionality described here is arguably a Preset selected by a Rule and not itself a Rule, and overlaps with the action model in [RFC0012](./0012-prompted_notifications.md)
 
 ## Phasing
 

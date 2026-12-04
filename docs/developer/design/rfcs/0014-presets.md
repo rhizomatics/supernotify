@@ -120,6 +120,16 @@ If a preset can only configure a transport, then this is lost.
 
 If a preset configures a default generated preset then the latter is really still a 'delivery' object, in the original style of 'instance of transport'.
 
+### Auto Targets
+
+Presently its not just deliveries that are implicitly selected if not explicitly defined - this also applies to targets, using recipients as the source of targets. Is this also an auto generated preset?
+
+### GenAI
+
+The proposed GenAI rules might really be GenAI presets. This is implied by being able to use any regular `supernotify.notify` fields if [RFC0012](./0012-prompted_notifications.md) implemented.
+
+Similarly for scripts.
+
 ### Extra Data Merging
 
 This might have to remain a YAML delivery thing, combined with whittling away at all cases where its needed with higher level dedicated fields.
