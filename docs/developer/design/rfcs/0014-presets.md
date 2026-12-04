@@ -186,7 +186,7 @@ It may be necessary to confine the scope of the full `supernotify.notify` schema
 
 ### Phase 2 - Rules
 
-Presets will first be made available as part of [RFC0013 - Rules](./0013-rules.md) as the way to define what a rule does, for those rules that don't delegate this to a script or AI Task.
+Presets will used as part of [RFC0013 - Rules](./0013-rules.md) as the way to define what a rule does, for those rules that don't delegate this to a script or AI Task.
 
 Move the [Alexa Whispering](../../../recipes/alexa_whisper.md) and [Email CC](../../../recipes/email_cc.md) recipes to the preset model
 
@@ -236,6 +236,7 @@ Have *Target Presets*, *Transport Presets*, *Media Presets*, *Action Presets*
 - Might make it easier to apply more narrow multi-level use
 - On other hand, a single requirement might take 4 presets, then every notification have to list the same 4
 - Having the types of data included in the preset is still a useful UI hint
+- Its likely that there will be some kind of preset type, for script or AI generated config
 
 ### Add/Change/Remove Delivery
 
