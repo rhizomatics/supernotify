@@ -251,6 +251,16 @@
         <changefreq>daily</changefreq>
     </url>
     <url>
+        <loc>https://supernotify.rhizomatics.org.uk/latest/developer/design/rfcs/0016-autonotify/</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>daily</changefreq>
+    </url>
+    <url>
+        <loc>https://supernotify.rhizomatics.org.uk/latest/developer/design/rfcs/0017-archive-as-transport/</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>daily</changefreq>
+    </url>
+    <url>
         <loc>https://supernotify.rhizomatics.org.uk/latest/developer/design/rfcs/appendices/0003a-auto_notifier_support/</loc>
         <lastmod>2026-12-04</lastmod>
         <changefreq>daily</changefreq>
