@@ -124,6 +124,12 @@ If a preset configures a default generated preset then the latter is really stil
 
 This might have to remain a YAML delivery thing, combined with whittling away at all cases where its needed with higher level dedicated fields.
 
+### Lost Switches for Multiple Deliveries
+
+Alexa and Chime have convenience auto generated deliveries, and these get switches, so possible to switch off `alexa_announce_all` or `alexa_speak_all` from anywhere in HA.
+
+Existing installs wouldn't be affected, since entities remain for these presets for a time, however new users (and people who clean up deprecated entities) lost that function. They can however add Deliveries back in via YAML (or via the Supernotify Cards helpers)
+
 ### Templates
 
 #166 previously found issues with defining templates in ConfigFlow entries.
