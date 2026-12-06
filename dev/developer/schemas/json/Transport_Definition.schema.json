@@ -219,12 +219,7 @@
             "none"
           ]
         },
-        "conditions": {
-          "type": "array",
-          "items": {
-            "nullable": true
-          }
-        }
+        "conditions": {}
       },
       "additionalProperties": false
     },

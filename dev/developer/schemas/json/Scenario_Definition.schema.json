@@ -13,12 +13,7 @@
       "default": true
     },
     "notify_entity": {},
-    "conditions": {
-      "type": "array",
-      "items": {
-        "nullable": true
-      }
-    },
+    "conditions": {},
     "media": {
       "anyOf": [
         {

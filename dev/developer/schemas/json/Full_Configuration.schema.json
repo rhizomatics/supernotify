@@ -210,12 +210,7 @@
               "none"
             ]
           },
-          "conditions": {
-            "type": "array",
-            "items": {
-              "nullable": true
-            }
-          },
+          "conditions": {},
           "transport": {
             "type": "string",
             "enum": [
@@ -643,12 +638,7 @@
             "default": true
           },
           "notify_entity": {},
-          "conditions": {
-            "type": "array",
-            "items": {
-              "nullable": true
-            }
-          },
+          "conditions": {},
           "media": {
             "anyOf": [
               {
@@ -1206,12 +1196,7 @@
                   "none"
                 ]
               },
-              "conditions": {
-                "type": "array",
-                "items": {
-                  "nullable": true
-                }
-              }
+              "conditions": {}
             },
             "additionalProperties": false
           },
