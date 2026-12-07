@@ -79,7 +79,7 @@ jobs:
         MISE_LOCKED: 1
     - name: Install dependencies
       run: |
-        sudo apt-get install -y pngquant libturbojpeg0
+        sudo apt-get install -y libturbojpeg0
         uv sync
     - name: Ruff
       if: github.event_name != 'pull_request'
@@ -132,7 +132,7 @@ jobs:
         MISE_LOCKED: 1
     - name: Install dependencies
       run: |
-        sudo apt-get install -y pngquant libturbojpeg0
+        sudo apt-get install -y libturbojpeg0
         uv sync --group docs
     - name: Download pytest test results
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

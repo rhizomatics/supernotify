@@ -132,7 +132,6 @@ plugins:
         developer/principles.md: developer/design/design_principles.md
         developer/design_principles.md: developer/design/design_principles.md
   - pagetree
-  - optimize
   - tags:
       shadow_tags:
         - Draft
