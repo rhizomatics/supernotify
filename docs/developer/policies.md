@@ -1,7 +1,9 @@
 ---
 title: Policies and Standards
 icon: material/scale-balance
-description: The Rhizomatics HQ policies this product is built to, its product line's first
+description: >-
+  The policies and standards this product is built to, consistent with the product line and
+  Rhizomatics, administered by HQ.
 ---
 
 <!-- Generated in rhizomatics/hq from its policies (lines/homeassistant/policies.md)
@@ -25,17 +27,17 @@ These are the ones that apply to Home Assistant products.
   scanning.
 - [Dependabot merges][4]: Which Dependabot PRs an agent merges or closes without review, and which wait for the
   maintainer.
-- [Design][5]: RFCs and design principles under each product repo's docs/developer/, and its roadmap at
-  docs/help/roadmap.md.
+- [Design][5]: RFCs and design principles under each product repo's `docs/developer/`, and its roadmap at
+  `docs/help/roadmap.md`.
 - [Documentation][6]: Documentation standards and conventions
-- [Documentation Toolchain][7]: properdocs with the materialx theme for Python projects; Astro Starlight for the rest.
-- [Products][8]: What every product gets: a products.toml entry, GitHub features enabled, Apache-2.0 licence, the HQ
+- [Documentation Toolchain][7]: properdocs with the `materialx` theme for Python projects; Astro Starlight for the rest.
+- [Products][8]: What every product gets: a products.toml entry, GitHub features enabled, `Apache-2.0` licence, the HQ
   badge.
 - [Project Standards][9]: The baseline every repo should meet: tooling, cooldowns, shared admin workflows, Dependabot
   shape.
 - [Release][10]: Immutable, semantically versioned releases with notes in a standard format.
 - [Release workflows][11]: Workflow patterns shared by every immutable release: tag-driven, hash-pinned, least
-  privilege, zizmor-clean.
+  privilege, scanned-clean.
 - [Secrets][12]: No plaintext secrets; agents reach production only through a short lease a human opens.
 - [Security escalation][13]: Which security alerts reach the maintainer, and which are the platform's to fix.
 
