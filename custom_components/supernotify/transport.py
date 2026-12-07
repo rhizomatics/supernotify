@@ -65,7 +65,9 @@ def default_selection_rank(
     return SelectionRank.ANY
 
 
-def default_inclusion(unique: list[str | TargetEntityCategory], fallback: list[str | TargetEntityCategory]) -> list[str]:
+def default_inclusion(
+    unique: list[str | TargetEntityCategory], fallback: list[str | TargetEntityCategory]
+) -> list[str]:
     """A transport that can never definitively claim anything (no unique/fallback category)
     has no way to prove a given notification is relevant to it, so it requires explicit
     enablement by config / scenario / action to be considered for delivery"""
@@ -227,7 +229,9 @@ class Transport:
         config.delivery_defaults.selection_rank = default_selection_rank(
             self.unique_target_categories, self.fallback_target_categories
         )
-        config.delivery_defaults.inclusion = default_inclusion(self.unique_target_categories, self.fallback_target_categories)
+        config.delivery_defaults.inclusion = default_inclusion(
+            self.unique_target_categories, self.fallback_target_categories
+        )
         return config
 
     def is_viable(self, hass_api: HomeAssistantAPI) -> bool:
@@ -467,7 +471,12 @@ class Transport:
                 return False
             self.record_error(str(e), method="call_action")
             self.log_delivery_failure(
-                e, "SUPERNOTIFY Failed to notify %s via %s.%s, id: %s", self.name, domain, service, envelope.notification_id
+                e,
+                "SUPERNOTIFY Failed to notify %s via %s.%s, id: %s",
+                self.name,
+                domain,
+                service,
+                envelope.notification_id,
             )
             envelope.error_count += 1
             # a missing action explains itself, only an unexpected error needs its stack trace
@@ -544,7 +553,9 @@ class Transport:
             text = cls._strip_urls(text)
         text = unicodedata.normalize("NFC", text)
         text = text.translate(str.maketrans("_", " ", "()£$<>"))
-        return "".join(c for c in text if c in SIGN_CHARS or unicodedata.category(c) not in ("So", "Sk", "Sm", "Mn", "Sc"))
+        return "".join(
+            c for c in text if c in SIGN_CHARS or unicodedata.category(c) not in ("So", "Sk", "Sm", "Mn", "Sc")
+        )
 
     @classmethod
     def _simplify_around_markup(cls, fragment: str, strip_urls: bool) -> str:

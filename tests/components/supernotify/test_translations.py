@@ -109,7 +109,10 @@ EXPECTED_IDENTICAL_TO_ENGLISH = {
     ("fr", "config_subentries.transport.step.user.data.transport"),  # "Transport" is the word in these languages too
     ("it", "config_subentries.transport.entry_type"),  # "transport" stays English in Italian, see CLAUDE.md
     ("it", "config_subentries.transport.step.user.title"),  # "transport" stays English in Italian, see CLAUDE.md
-    ("it", "config_subentries.transport.step.user.data.transport"),  # "transport" stays English in Italian, see CLAUDE.md
+    (
+        "it",
+        "config_subentries.transport.step.user.data.transport",
+    ),  # "transport" stays English in Italian, see CLAUDE.md
     ("nl", "config_subentries.transport.entry_type"),  # "Transport" is the word in these languages too
     ("nl", "config_subentries.transport.step.user.title"),  # "Transport" is the word in these languages too
     ("nl", "config_subentries.transport.step.user.data.transport"),  # "Transport" is the word in these languages too
@@ -197,7 +200,9 @@ def test_all_translations_match_english():
         actual_keys = _leaf_keys(translation)
         if path.stem not in SENTENCES:
             expected_keys_here = {k for k in expected_keys if not k.startswith(VOICE_PREFIX)}
-            assert not {k for k in actual_keys if k.startswith(VOICE_PREFIX)}, f"{path.name} has responses but no sentences"
+            assert not {k for k in actual_keys if k.startswith(VOICE_PREFIX)}, (
+                f"{path.name} has responses but no sentences"
+            )
         else:
             expected_keys_here = expected_keys
         missing = expected_keys_here - actual_keys

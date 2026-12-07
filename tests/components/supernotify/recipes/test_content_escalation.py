@@ -54,7 +54,10 @@ async def test_content_escalation_by_delivery_selection(hass: HomeAssistant):
             data:
               priority: critical
 """,
-        services={"notify": ["send_message", "smtp", "4g_modem", "mobile_app_iphone"], "persistent_notification": ["create"]},
+        services={
+            "notify": ["send_message", "smtp", "4g_modem", "mobile_app_iphone"],
+            "persistent_notification": ["create"],
+        },
     )
     await ctx.test_initialize()
     hass.states.async_set("alarm_control_panel.home_alarm_control", "armed_away")

@@ -4,7 +4,13 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 
-from custom_components.supernotify.const import CONF_DATA, CONF_INCLUSION, CONF_TRANSPORT, INCLUSION_DEFAULT, TRANSPORT_MQTT
+from custom_components.supernotify.const import (
+    CONF_DATA,
+    CONF_INCLUSION,
+    CONF_TRANSPORT,
+    INCLUSION_DEFAULT,
+    TRANSPORT_MQTT,
+)
 from custom_components.supernotify.delivery import Delivery
 from custom_components.supernotify.envelope import Envelope
 from custom_components.supernotify.model import SuppressionReason, Target
@@ -22,7 +28,13 @@ async def test_deliver(mock_hass, mock_scenario_registry, uninitialized_unmocked
             CONF_DATA: {
                 "topic": "zigbee2mqtt/Downstairs Siren/set",
                 "payload": {
-                    "warning": {"duration": 30, "mode": "emergency", "level": "low", "strobe": "true", "strobe_duty_cycle": 10}
+                    "warning": {
+                        "duration": 30,
+                        "mode": "emergency",
+                        "level": "low",
+                        "strobe": "true",
+                        "strobe_duty_cycle": 10,
+                    }
                 },
             },
             CONF_INCLUSION: [INCLUSION_DEFAULT],

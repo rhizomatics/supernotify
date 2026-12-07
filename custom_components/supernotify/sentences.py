@@ -130,7 +130,9 @@ SENTENCES: dict[str, dict[str, list[str]]] = {
                 "(di|del|della|dello|dei|delle) {tag} per (un'ora|un ora|una ora)"
             ),
         ],
-        "silence": ["(silenzia|zittisci|disattiva) [tutte] [le] [mie] notifiche [finché non lo dico|fino a nuovo ordine]"],
+        "silence": [
+            "(silenzia|zittisci|disattiva) [tutte] [le] [mie] notifiche [finché non lo dico|fino a nuovo ordine]"
+        ],
         "silence_everything": [
             "(silenzia|zittisci|disattiva) [tutte] [le] [mie] notifiche (anche|comprese) [quelle] critiche",
         ],
@@ -362,7 +364,13 @@ def _snooze(
     else:
         target_type = GlobalTargetType.EVERYTHING if everything else GlobalTargetType.NONCRITICAL
     engine.context.snoozer.register_snooze(
-        cmd, target_type, subject.target if subject else None, recipient_type, person_id, snooze_for, reason="Voice command"
+        cmd,
+        target_type,
+        subject.target if subject else None,
+        recipient_type,
+        person_id,
+        snooze_for,
+        reason="Voice command",
     )
     if cmd == CommandType.NORMAL and not subject:
         engine.context.snoozer.register_snooze(cmd, GlobalTargetType.EVERYTHING, None, recipient_type, person_id, None)
@@ -370,7 +378,9 @@ def _snooze(
     about: str = ""
     if subject:
         matches: list[str] = (
-            [subject.target] if subject.target_type == QualifiedTargetType.CAMERA else engine.tag_matches(subject.target)
+            [subject.target]
+            if subject.target_type == QualifiedTargetType.CAMERA
+            else engine.tag_matches(subject.target)
         )
         about = " " + voice.say("about", tag=subject.spoken) + (f" ({', '.join(matches)})" if matches else "")
     if cmd == CommandType.NORMAL:

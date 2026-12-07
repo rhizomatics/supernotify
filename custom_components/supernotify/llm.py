@@ -181,18 +181,18 @@ def _notification_fields(engine: SupernotifyEngine, message_required: bool) -> d
     fields: dict[vol.Marker, Any] = {
         (vol.Required if message_required else vol.Optional)("message", description="The notification text"): str,
         vol.Optional("title", description="A short title, used by deliveries that show one"): str,
-        vol.Optional("priority", description="How urgent the notification is, which decides which deliveries are used"): vol.In(
-            list(PRIORITY_VALUES)
-        ),
+        vol.Optional(
+            "priority", description="How urgent the notification is, which decides which deliveries are used"
+        ): vol.In(list(PRIORITY_VALUES)),
     }
     if recipients := _recipient_names(engine):
         fields[vol.Optional("recipients", description="Who to notify. Leave out to use the usual recipients")] = [
             vol.In(recipients)
         ]
     if deliveries := list(context.delivery_registry.choosable_deliveries):
-        fields[vol.Optional("deliveries", description="Use only these deliveries. Leave out to choose automatically")] = [
-            vol.In(deliveries)
-        ]
+        fields[
+            vol.Optional("deliveries", description="Use only these deliveries. Leave out to choose automatically")
+        ] = [vol.In(deliveries)]
     if scenarios := list(context.scenario_registry.scenarios):
         fields[vol.Optional("scenarios", description="Scenarios to apply, as if their conditions were met")] = [
             vol.In(scenarios)
@@ -200,7 +200,9 @@ def _notification_fields(engine: SupernotifyEngine, message_required: bool) -> d
     return fields
 
 
-def _notification_call(engine: SupernotifyEngine, args: dict[str, Any]) -> tuple[list[str] | None, dict[str, Any], list[str]]:
+def _notification_call(
+    engine: SupernotifyEngine, args: dict[str, Any]
+) -> tuple[list[str] | None, dict[str, Any], list[str]]:
     """Turn tool arguments into a target list and action data, plus any recipient names not known"""
     person_ids: list[str] = []
     unknown: list[str] = []
@@ -351,7 +353,9 @@ class RecentNotificationsTool(SupernotifyTool):
             ),
         }
         if recipients := _recipient_names(engine):
-            fields[vol.Optional("recipient", description="Only notifications that reached this person")] = vol.In(recipients)
+            fields[vol.Optional("recipient", description="Only notifications that reached this person")] = vol.In(
+                recipients
+            )
         self.parameters = vol.Schema(fields)
 
     @override
@@ -371,7 +375,9 @@ class RecentNotificationsTool(SupernotifyTool):
             )
         summaries = [summarize_notification(self.engine, contents) for contents in archived]
         if recipient := args.get("recipient"):
-            summaries = [s for s in summaries if any(recipient in d.get("recipients", []) for d in s["deliveries"].values())]
+            summaries = [
+                s for s in summaries if any(recipient in d.get("recipients", []) for d in s["deliveries"].values())
+            ]
         result["notifications"] = summaries[: args["limit"]]
         return {"success": True, "result": result}
 
@@ -440,7 +446,11 @@ def split_docs(text: str, index: str = "") -> list[DocsPage]:
                 pages.append(DocsPage(title, url_for(title), page_text))
 
     for i, line in enumerate(lines):
-        if line.startswith("# ") and (i == 0 or not lines[i - 1].strip()) and (i + 1 == len(lines) or not lines[i + 1].strip()):
+        if (
+            line.startswith("# ")
+            and (i == 0 or not lines[i - 1].strip())
+            and (i + 1 == len(lines) or not lines[i + 1].strip())
+        ):
             finish()
             title, body = line[2:].strip(), []
         else:

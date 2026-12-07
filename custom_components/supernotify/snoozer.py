@@ -152,7 +152,9 @@ class Snooze:
     @classmethod
     def from_storage_dict(cls, data: dict[str, Any]) -> Snooze | None:
         try:
-            target_type_cls = GlobalTargetType if data["target_type_class"] == "GlobalTargetType" else QualifiedTargetType
+            target_type_cls = (
+                GlobalTargetType if data["target_type_class"] == "GlobalTargetType" else QualifiedTargetType
+            )
             snooze = cls(
                 target_type_cls(data["target_type"]),
                 RecipientType(data["recipient_type"]),
@@ -200,7 +202,9 @@ class Snoozer:
 
     def _persist(self) -> None:
         if self.hass_api is not None:
-            self.hass_api.save_storage(STORAGE_KEY, [s.to_storage_dict() for s in self.snoozes.values()], STORAGE_VERSION)
+            self.hass_api.save_storage(
+                STORAGE_KEY, [s.to_storage_dict() for s in self.snoozes.values()], STORAGE_VERSION
+            )
 
     def handle_command_event(self, event: Event, people: list[Recipient] | None = None) -> None:
         people = people or []

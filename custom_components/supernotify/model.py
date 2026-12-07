@@ -131,7 +131,9 @@ class DeliveryCustomization:
 
         if config.get(CONF_TARGET):
             if self.data:
-                self.target = Target(config.get(CONF_TARGET), target_data=self.data, target_specific_data=target_specific)
+                self.target = Target(
+                    config.get(CONF_TARGET), target_data=self.data, target_specific_data=target_specific
+                )
             else:
                 self.target = Target(config.get(CONF_TARGET))
         else:
@@ -141,7 +143,11 @@ class DeliveryCustomization:
         return self.data.get(key) if self.data else None
 
     def as_dict(self, **_kwargs: Any) -> dict[str, Any]:
-        return {CONF_TARGET: self.target.as_dict() if self.target else None, CONF_ENABLED: self.enabled, CONF_DATA: self.data}
+        return {
+            CONF_TARGET: self.target.as_dict() if self.target else None,
+            CONF_ENABLED: self.enabled,
+            CONF_DATA: self.data,
+        }
 
 
 class SelectionRule:
@@ -295,7 +301,9 @@ class DeliveryConfig:
 
         if delivery_defaults is not None:
             # use transport defaults where no delivery level override
-            self.target: Target | None = Target(conf.get(CONF_TARGET)) if CONF_TARGET in conf else delivery_defaults.target
+            self.target: Target | None = (
+                Target(conf.get(CONF_TARGET)) if CONF_TARGET in conf else delivery_defaults.target
+            )
             self.target_required: TargetRequired = conf.get(CONF_TARGET_REQUIRED, delivery_defaults.target_required)
             self.target_usage: str = conf.get(CONF_TARGET_USAGE) or delivery_defaults.target_usage
             self.action: str | None = conf.get(CONF_ACTION) or delivery_defaults.action
@@ -316,7 +324,9 @@ class DeliveryConfig:
             self.message: str | None = conf.get(CONF_MESSAGE, delivery_defaults.message)
             self.title: str | None = conf.get(CONF_TITLE, delivery_defaults.title)
             self.occupancy: str = conf.get(CONF_OCCUPANCY, delivery_defaults.occupancy)
-            self.conditions_config: list[ConfigType] | None = conf.get(CONF_CONDITIONS, delivery_defaults.conditions_config)
+            self.conditions_config: list[ConfigType] | None = conf.get(
+                CONF_CONDITIONS, delivery_defaults.conditions_config
+            )
         else:
             # construct the transport defaults
             self.target = Target(conf.get(CONF_TARGET)) if conf.get(CONF_TARGET) else None
@@ -519,7 +529,9 @@ class CommandType(StrEnum):
 
 
 class MessageOnlyPolicy(StrEnum):
-    STANDARD = "STANDARD"  # independent title and message, title used as message if no message on a message-only transport
+    STANDARD = (
+        "STANDARD"  # independent title and message, title used as message if no message on a message-only transport
+    )
     MESSAGE_ONLY = "MESSAGE_ONLY"  # independent title and message, never falls back to title
     USE_TITLE = "USE_TITLE"  # use title in place of message, no title
     # use combined title and message as message, no title

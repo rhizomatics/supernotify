@@ -365,7 +365,9 @@ class TestPostAnnounce:
     async def test_resumes_music_after_delay(self):
         t = _make_transport()
         states = {"media_player.sala": {"volume": 0.5, "playing": True}}
-        with patch("custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock) as mock_sleep:
+        with patch(
+            "custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock
+        ) as mock_sleep:
             await t._post_announce(states, restore_volume=True, pause_music=True)
             mock_sleep.assert_awaited_once_with(_MUSIC_RESUME_DELAY)
         assert "media_play" in _service_names(t)
@@ -373,7 +375,9 @@ class TestPostAnnounce:
     async def test_no_resume_when_was_not_playing(self):
         t = _make_transport()
         states = {"media_player.ufficio": {"volume": 0.5, "playing": False}}
-        with patch("custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock) as mock_sleep:
+        with patch(
+            "custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock
+        ) as mock_sleep:
             await t._post_announce(states, restore_volume=True, pause_music=True)
             mock_sleep.assert_not_awaited()
 
@@ -447,7 +451,9 @@ class TestDeliver:
     async def test_pause_music_string_false(self):
         """pause_music: 'false' (YAML string) must be treated as False."""
         t = _make_transport({"media_player.sala": {"state": "playing", "volume_level": 0.5}})
-        envelope = _make_envelope("Test", data={"volume": 0.8, "pause_music": "false"}, entity_ids=["media_player.sala"])
+        envelope = _make_envelope(
+            "Test", data={"volume": 0.8, "pause_music": "false"}, entity_ids=["media_player.sala"]
+        )
         with patch("custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock):
             await t.deliver(envelope)
         assert "media_pause" not in _service_names(t)
@@ -490,7 +496,9 @@ class TestDeliver:
     async def test_wait_for_tts_blocks(self):
         t = _make_transport({"media_player.ufficio": {"state": "idle", "volume_level": 0.5}})
         envelope = _make_envelope("Ciao", data={"wait_for_tts": True})
-        with patch("custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock) as mock_sleep:
+        with patch(
+            "custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock
+        ) as mock_sleep:
             await t.deliver(envelope)
             mock_sleep.assert_awaited_once()
             assert mock_sleep.call_args.args[0] >= _BASE_DURATION
@@ -498,7 +506,9 @@ class TestDeliver:
     async def test_wait_for_tts_false_no_sleep_without_volume(self):
         t = _make_transport({"media_player.ufficio": {"state": "idle"}})
         envelope = _make_envelope("Ciao", data={"pause_music": False})
-        with patch("custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock) as mock_sleep:
+        with patch(
+            "custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock
+        ) as mock_sleep:
             await t.deliver(envelope)
             mock_sleep.assert_not_awaited()
 
@@ -506,7 +516,9 @@ class TestDeliver:
         """pause_music is on by default, but with nothing playing there's nothing to resume"""
         t = _make_transport({"media_player.ufficio": {"state": "idle", "volume_level": 0.5}})
         envelope = _make_envelope("Ciao", data={})
-        with patch("custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock) as mock_sleep:
+        with patch(
+            "custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock
+        ) as mock_sleep:
             assert await t.deliver(envelope) is True
             mock_sleep.assert_not_awaited()
         assert t.hass_api.call_service.call_count == 0
@@ -514,7 +526,9 @@ class TestDeliver:
     async def test_no_wait_when_volume_not_restored(self):
         t = _make_transport({"media_player.ufficio": {"state": "idle", "volume_level": 0.5}})
         envelope = _make_envelope("Ciao", data={"volume": 0.8, "restore_volume": False})
-        with patch("custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock) as mock_sleep:
+        with patch(
+            "custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock
+        ) as mock_sleep:
             await t.deliver(envelope)
             mock_sleep.assert_not_awaited()
 
@@ -522,7 +536,9 @@ class TestDeliver:
         t = _make_transport({"media_player.ufficio": {"state": "playing", "volume_level": 0.5}})
         t.call_action = AsyncMock(return_value=False)
         envelope = _make_envelope("Ciao", data={"volume": 0.8})
-        with patch("custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock) as mock_sleep:
+        with patch(
+            "custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock
+        ) as mock_sleep:
             assert await t.deliver(envelope) is False
             # only the music resume delay, no wait for TTS that never happened
             assert [c.args[0] for c in mock_sleep.await_args_list] == [_MUSIC_RESUME_DELAY]
@@ -541,7 +557,9 @@ class TestDeliver:
         msg = "abc"
         fast_speed = 0.001
         envelope = _make_envelope(msg, data={"wait_for_tts": True, "tts_char_speed": fast_speed})
-        with patch("custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock) as mock_sleep:
+        with patch(
+            "custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock
+        ) as mock_sleep:
             await t.deliver(envelope)
             duration = mock_sleep.call_args.args[0]
         expected = _BASE_DURATION + 3 * fast_speed
@@ -584,7 +602,9 @@ class TestDeliver:
             entity_ids=["media_player.sala"],
             delivery_options={"media_auto_pause": False},
         )
-        with patch("custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock) as mock_sleep:
+        with patch(
+            "custom_components.supernotify.transports.alexa_media_player.sleep", new_callable=AsyncMock
+        ) as mock_sleep:
             await t.deliver(envelope)
             mock_sleep.assert_awaited_once()
             assert mock_sleep.call_args.args[0] >= _BASE_DURATION
@@ -722,7 +742,9 @@ class TestAudioUrl:
         with patch(self.SLEEP, new_callable=AsyncMock):
             await t.deliver(envelope)
         assert "not https" in caplog.text
-        assert 'src="http://192.168.0.10:8123/local/bell.mp3"' in t.call_action.call_args.kwargs["action_data"]["message"]
+        assert (
+            'src="http://192.168.0.10:8123/local/bell.mp3"' in t.call_action.call_args.kwargs["action_data"]["message"]
+        )
 
 
 @sizes
@@ -732,7 +754,12 @@ async def test_schema_usage(hass: HomeAssistant, maximal: bool) -> None:
         ["media_player.kitchen_echo"],
         {"notify.alexa_media"},
         delivery={"action": "notify.alexa_media"},
-        maximal_data={"type": "tts", "volume": 0.6, "pause_music": False, "audio_url": "https://my.home/sounds/bell.mp3"},
+        maximal_data={
+            "type": "tts",
+            "volume": 0.6,
+            "pause_music": False,
+            "audio_url": "https://my.home/sounds/bell.mp3",
+        },
         context={"entity_platforms": {"media_player.kitchen_echo": "alexa_media"}},
     )
     await assert_schema_usage(hass, case, maximal)

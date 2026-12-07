@@ -279,7 +279,9 @@ class MobilePushTransport(Transport):
         # a call without high priority can wait until the phone is unlocked - a critical's TTS would then be
         # spoken late, maybe twice - so for critical these go as fast as the notification itself
         urgent: dict[str, Any] = (
-            {"ttl": ANDROID_CRITICAL_TTL, "priority": ANDROID_CRITICAL_PRIORITY} if priority == const.PRIORITY_CRITICAL else {}
+            {"ttl": ANDROID_CRITICAL_TTL, "priority": ANDROID_CRITICAL_PRIORITY}
+            if priority == const.PRIORITY_CRITICAL
+            else {}
         )
         before: list[dict[str, Any]] = []
         for key in ("command_dnd", "command_ringer_mode", "command_screen_on"):
@@ -329,7 +331,10 @@ class MobilePushTransport(Transport):
         # selection only lets through `notify.mobile_app_<x>` entity_ids, so as bare ids they
         # dedupe against the same device reached by mobile_app_id, e.g. from a recipient
         mobile_targets: list[str] = list(
-            dict.fromkeys([*envelope.target.mobile_app_ids, *(e.removeprefix("notify.") for e in envelope.target.entity_ids)])
+            dict.fromkeys([
+                *envelope.target.mobile_app_ids,
+                *(e.removeprefix("notify.") for e in envelope.target.entity_ids),
+            ])
         )
         if not mobile_targets:
             _LOGGER.warning("SUPERNOTIFY No targets provided for mobile_push")
@@ -416,7 +421,9 @@ class MobilePushTransport(Transport):
                 if available_camera_entity_id:
                     data["entity_id"] = available_camera_entity_id
                 else:
-                    _LOGGER.info("SUPERNOTIFY mobile_push: no available camera for %s, sending without image", camera_entity_id)
+                    _LOGGER.info(
+                        "SUPERNOTIFY mobile_push: no available camera for %s, sending without image", camera_entity_id
+                    )
         if clip_url:
             data[ATTR_VIDEO] = clip_url
 
@@ -462,7 +469,9 @@ class MobilePushTransport(Transport):
         for group, actions in self.context.mobile_actions.items():
             if action_groups is None or group in action_groups:
                 data["actions"].extend(
-                    envelope.render_action(action) for action in actions if action.get(CONF_LEVEL) != ACTION_LEVEL_NOTIFICATION
+                    envelope.render_action(action)
+                    for action in actions
+                    if action.get(CONF_LEVEL) != ACTION_LEVEL_NOTIFICATION
                 )
         if not data["actions"]:
             del data["actions"]
@@ -486,7 +495,9 @@ class MobilePushTransport(Transport):
             full_target = mobile_target if Target.is_notify_entity(mobile_target) else f"notify.{mobile_target}"
             mobile_info: TrackedDeviceDetails | None = self.context.hass_api.mobile_app_by_id(mobile_target)
             if mobile_info is not None and not model_filter.match(mobile_info.model):
-                _LOGGER.debug("SUPERNOTIFY Skipping %s, model %s excluded by delivery filter", mobile_target, mobile_info.model)
+                _LOGGER.debug(
+                    "SUPERNOTIFY Skipping %s, model %s excluded by delivery filter", mobile_target, mobile_info.model
+                )
                 continue
 
             # fresh copy per target - customize_data below may prune `data` down to nothing
@@ -517,7 +528,11 @@ class MobilePushTransport(Transport):
             if is_android:
                 for extra in android_before:
                     await self.call_action(
-                        envelope, qualified_action=full_target, action_data=dict(extra), implied_target=True, single_target=True
+                        envelope,
+                        qualified_action=full_target,
+                        action_data=dict(extra),
+                        implied_target=True,
+                        single_target=True,
                     )
 
             action_data = envelope.core_action_data()
@@ -527,7 +542,11 @@ class MobilePushTransport(Transport):
             if confirm_receipt and receipt_device and sent_data.get("confirmation") is True and sent_data.get("tag"):
                 # before sending, as the receipt can come back before the call returns
                 self.context.receipts.expect(
-                    str(envelope.notification_id), envelope.delivery.name, confirm_receipt, sent_data["tag"], *receipt_device
+                    str(envelope.notification_id),
+                    envelope.delivery.name,
+                    confirm_receipt,
+                    sent_data["tag"],
+                    *receipt_device,
                 )
             else:
                 receipt_device = None  # not asked for after all, its `data` pruned by the delivery's options
@@ -564,7 +583,9 @@ class MobilePushTransport(Transport):
                         str(envelope.notification_id), envelope.delivery.name, receipt_device[0]
                     )
                 simple_target = (
-                    mobile_target if not Target.is_notify_entity(mobile_target) else mobile_target.replace("notify.", "")
+                    mobile_target
+                    if not Target.is_notify_entity(mobile_target)
+                    else mobile_target.replace("notify.", "")
                 )
                 # a device whose notify action has gone (removed, or re-paired under another name)
                 # won't come back by waiting, so it gets a repair rather than a snooze that hides it
@@ -610,11 +631,15 @@ class MobilePushTransport(Transport):
     ) -> tuple[str, str] | None:
         """Ask an Android device to confirm the notification arrived, if `devices` matches it,
         returning its companion app device id and mobile_app_id"""
-        app_device_id: str | None = next((i[1] for i in mobile_info.identifiers or () if i[0] == MOBILE_APP_DOMAIN), None)
+        app_device_id: str | None = next(
+            (i[1] for i in mobile_info.identifiers or () if i[0] == MOBILE_APP_DOMAIN), None
+        )
         mobile_app_id: str | None = mobile_info.mobile_app_id
         if not app_device_id or not mobile_app_id:
             return None
-        inactive: bool = mobile_info.in_use_entity is not None and self.hass_api.is_state(mobile_info.in_use_entity, STATE_OFF)
+        inactive: bool = mobile_info.in_use_entity is not None and self.hass_api.is_state(
+            mobile_info.in_use_entity, STATE_OFF
+        )
         if not devices.match([mobile_app_id, *([DEVICES_INACTIVE] if inactive else [])]):
             return None
         target_data["confirmation"] = True

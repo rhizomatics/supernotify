@@ -171,9 +171,9 @@ def _for_validation(value: object) -> object:
 
 def render_delivery(name: str, config: object, indent: int) -> list[str]:
     """One delivery as YAML lines, indented to sit alongside the others"""
-    text = yaml.dump({name: config}, Dumper=_RawDumper, default_flow_style=False, allow_unicode=True, sort_keys=False).replace(
-        ": null\n", ":\n"
-    )
+    text = yaml.dump(
+        {name: config}, Dumper=_RawDumper, default_flow_style=False, allow_unicode=True, sort_keys=False
+    ).replace(": null\n", ":\n")
     pad = " " * indent
     return [_QUOTED_TAG.sub(r"\1 \2", f"{pad}{line}") if line.strip() else line for line in text.splitlines()]
 
@@ -515,7 +515,9 @@ async def async_save(hass: HomeAssistant, deliveries: dict[str, Any], revision: 
         raise DeliveryEditorError(ERR_INVALID, "at least one delivery is needed")
     errors = validate_deliveries(deliveries, loaded_transports(hass))
     if errors:
-        summary = "; ".join(f"{name}: {err['path'] or name} {err['message']}" for name, errs in errors.items() for err in errs)
+        summary = "; ".join(
+            f"{name}: {err['path'] or name} {err['message']}" for name, errs in errors.items() for err in errs
+        )
         raise DeliveryEditorError(ERR_INVALID, f"deliveries are not valid - {summary}")
 
     new_text, changed = block.rewrite(deliveries)

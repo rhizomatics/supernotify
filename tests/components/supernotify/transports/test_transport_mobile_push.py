@@ -47,7 +47,9 @@ if TYPE_CHECKING:
     from custom_components.supernotify.context import Context
 
 
-async def test_on_notify_mobile_push_with_media(uninitialized_unmocked_config: Context, mock_hass: HomeAssistant) -> None:
+async def test_on_notify_mobile_push_with_media(
+    uninitialized_unmocked_config: Context, mock_hass: HomeAssistant
+) -> None:
     """Test on_notify_mobile_push."""
     ctx = TestingContext(deliveries={"media_test": {CONF_TRANSPORT: TRANSPORT_MOBILE_PUSH}})
 
@@ -177,7 +179,9 @@ async def test_on_notify_mobile_push_with_explicit_target() -> None:
 async def test_on_notify_mobile_push_with_person_derived_targets() -> None:
     """Test on_notify_mobile_push."""
     ctx = TestingContext(
-        recipients=[{"person": "person.test_user", "mobile_devices": [{"mobile_app_id": "mobile_app_test_user_iphone"}]}]
+        recipients=[
+            {"person": "person.test_user", "mobile_devices": [{"mobile_app_id": "mobile_app_test_user_iphone"}]}
+        ]
     )
     await ctx.test_initialize()
     uut = ctx.transport(TRANSPORT_MOBILE_PUSH)
@@ -195,7 +199,9 @@ async def test_on_notify_mobile_push_with_person_derived_targets() -> None:
 async def test_on_notify_mobile_push_with_critical_priority() -> None:
     """Test on_notify_mobile_push."""
     ctx = TestingContext(
-        recipients=[{"person": "person.test_user", "mobile_devices": [{"mobile_app_id": "mobile_app_test_user_iphone"}]}],
+        recipients=[
+            {"person": "person.test_user", "mobile_devices": [{"mobile_app_id": "mobile_app_test_user_iphone"}]}
+        ],
         deliveries={"default": {CONF_TRANSPORT: TRANSPORT_MOBILE_PUSH}},
     )
     await ctx.test_initialize()
@@ -205,7 +211,9 @@ async def test_on_notify_mobile_push_with_critical_priority() -> None:
         await uut.deliver(
             Envelope(
                 Delivery("default", ctx.delivery_config("default"), uut),
-                Notification(ctx, message="hello there", title="testing", action_data={CONF_PRIORITY: PRIORITY_CRITICAL}),
+                Notification(
+                    ctx, message="hello there", title="testing", action_data={CONF_PRIORITY: PRIORITY_CRITICAL}
+                ),
                 target=Target({"mobile_app_id": ["mobile_app_test_user_iphone"]}),
             )
         )
@@ -230,7 +238,9 @@ async def test_on_notify_mobile_push_with_critical_priority() -> None:
 
 
 @pytest.mark.parametrize("priority", list(PRIORITY_VALUES.keys()))
-async def test_priority_interpretation(mock_hass: HomeAssistant, unmocked_config: Context, priority: LiteralString) -> None:
+async def test_priority_interpretation(
+    mock_hass: HomeAssistant, unmocked_config: Context, priority: LiteralString
+) -> None:
     priority_map = {
         PRIORITY_CRITICAL: "critical",
         PRIORITY_HIGH: "time-sensitive",
@@ -241,7 +251,9 @@ async def test_priority_interpretation(mock_hass: HomeAssistant, unmocked_config
     context = unmocked_config
     delivery_config = {"default": {CONF_TRANSPORT: TRANSPORT_MOBILE_PUSH}}
     uut = MobilePushTransport(context)
-    context.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails("id001", manufacturer="Apple", model="iPhone Fold 23")  # type: ignore[attr-defined]
+    context.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails(
+        "id001", manufacturer="Apple", model="iPhone Fold 23"
+    )  # type: ignore[attr-defined]
     context.configure_for_tests([uut])
     await context.initialize()
     e: Envelope = Envelope(
@@ -287,7 +299,9 @@ async def test_message_override(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     notification: dict[str, Any] = cast(
         "dict[str, Any]",
-        await hass.services.async_call("supernotify", "enquire_last_notification", None, blocking=True, return_response=True),
+        await hass.services.async_call(
+            "supernotify", "enquire_last_notification", None, blocking=True, return_response=True
+        ),
     )
     assert notification is not None
     assert EnvelopeOutcome.SUCCESS in notification["deliveries"]["push"]
@@ -313,7 +327,9 @@ async def test_top_level_data_used(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     notification: dict[str, Any] = cast(
         "dict[str, Any]",
-        await hass.services.async_call("supernotify", "enquire_last_notification", None, blocking=True, return_response=True),
+        await hass.services.async_call(
+            "supernotify", "enquire_last_notification", None, blocking=True, return_response=True
+        ),
     )
     assert notification is not None
     assert EnvelopeOutcome.SUCCESS in notification["deliveries"]["push"]
@@ -343,7 +359,10 @@ async def test_on_notify_mobile_push_with_broken_mobile_targets() -> None:
         recipients=[
             {
                 CONF_PERSON: "person.bidey_in",
-                CONF_MOBILE_DEVICES: [{CONF_MOBILE_APP_ID: "mobile_app_iphone"}, {CONF_MOBILE_APP_ID: "mobile_app_nophone"}],
+                CONF_MOBILE_DEVICES: [
+                    {CONF_MOBILE_APP_ID: "mobile_app_iphone"},
+                    {CONF_MOBILE_APP_ID: "mobile_app_nophone"},
+                ],
             },
         ]
     )
@@ -410,7 +429,12 @@ async def test_deliver_with_action_url_title() -> None:
             message="hello there",
             action_data={
                 "actions": [
-                    {"action": "URI", "title": "My Page", "action_url": "http://my.home/page", "action_url_title": "My Title"}
+                    {
+                        "action": "URI",
+                        "title": "My Page",
+                        "action_url": "http://my.home/page",
+                        "action_url_title": "My Title",
+                    }
                 ]
             },
         ),
@@ -491,14 +515,20 @@ async def test_mobile_push_discovery_applies_model_name_filter(hass: HomeAssista
     hass_api = HomeAssistantAPI(hass)
 
     # Person 1 (Alice): Pixel 7 (expected) + iPhone 15 Pro (not expected)
-    register_mobile_app(hass_api, person="person.alice", manufacturer="Google", model="Pixel 7", device_name="Alice Pixel")
+    register_mobile_app(
+        hass_api, person="person.alice", manufacturer="Google", model="Pixel 7", device_name="Alice Pixel"
+    )
     register_mobile_app(
         hass_api, person="person.alice", manufacturer="Apple", model="iPhone 15 Pro", device_name="Alice iPhone"
     )
 
     # Person 2 (Bob): Pixel 8 Pro (expected) + Galaxy S24 (not expected)
-    register_mobile_app(hass_api, person="person.bob", manufacturer="Google", model="Pixel 8 Pro", device_name="Bob Pixel")
-    register_mobile_app(hass_api, person="person.bob", manufacturer="Samsung", model="Galaxy S24", device_name="Bob Galaxy")
+    register_mobile_app(
+        hass_api, person="person.bob", manufacturer="Google", model="Pixel 8 Pro", device_name="Bob Pixel"
+    )
+    register_mobile_app(
+        hass_api, person="person.bob", manufacturer="Samsung", model="Galaxy S24", device_name="Bob Galaxy"
+    )
 
     config = {
         "delivery": {
@@ -522,7 +552,9 @@ async def test_mobile_push_discovery_applies_model_name_filter(hass: HomeAssista
 
     notification: dict[str, Any] = cast(
         "dict[str, Any]",
-        await hass.services.async_call("supernotify", "enquire_last_notification", None, blocking=True, return_response=True),
+        await hass.services.async_call(
+            "supernotify", "enquire_last_notification", None, blocking=True, return_response=True
+        ),
     )
 
     assert notification is not None
@@ -636,7 +668,9 @@ async def test_deliver_camera_image_grabbed_shares_url() -> None:
     )
     with (
         patch.object(e, "grab_image", new_callable=AsyncMock, return_value=Path("/tmp/snap.jpg")),
-        patch.object(ctx.media_storage, "share_path", new_callable=AsyncMock, return_value="http://my.home/media/snap.jpg"),
+        patch.object(
+            ctx.media_storage, "share_path", new_callable=AsyncMock, return_value="http://my.home/media/snap.jpg"
+        ),
     ):
         result = await uut.deliver(e)
 
@@ -660,7 +694,9 @@ async def _deliver_with_failed_grab(available_camera: str | None) -> dict[str, A
     )
     with (
         patch.object(e, "grab_image", new_callable=AsyncMock, return_value=None),
-        patch("custom_components.supernotify.transports.mobile_push.select_avail_camera", return_value=available_camera),
+        patch(
+            "custom_components.supernotify.transports.mobile_push.select_avail_camera", return_value=available_camera
+        ),
     ):
         assert await uut.deliver(e) is True
     assert e.calls
@@ -768,7 +804,9 @@ async def test_android_critical_sounds_through_do_not_disturb(
     priority high and the alarm_stream channel - as iOS gets interruption-level critical"""
     context = unmocked_config
     uut = MobilePushTransport(context)
-    context.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails("id001", manufacturer=manufacturer, model="Phone")  # type: ignore[attr-defined]
+    context.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails(
+        "id001", manufacturer=manufacturer, model="Phone"
+    )  # type: ignore[attr-defined]
     context.configure_for_tests([uut])
     await context.initialize()
     e = Envelope(
@@ -839,7 +877,9 @@ async def test_android_tts_is_its_own_call_after_the_notification(
     unmocked_config: Context, priority: str, data: dict[str, Any], media_stream: str | None
 ) -> None:
     with patch("custom_components.supernotify.transports.mobile_push.sleep") as sleep:
-        e = await _deliver_to(unmocked_config, "Samsung", priority, {"mobile_push_tts_text": "smoke in the kitchen", **data})
+        e = await _deliver_to(
+            unmocked_config, "Samsung", priority, {"mobile_push_tts_text": "smoke in the kitchen", **data}
+        )
     sleep.assert_awaited_once_with(5)  # so the notification's own sound is heard before the TTS
 
     assert len(e.calls) == 2
@@ -876,7 +916,9 @@ async def test_android_commands_for_critical_go_with_high_priority(unmocked_conf
 async def test_android_tts_waits_once_for_all_devices_and_can_go_straight_away(unmocked_config: Context) -> None:
     context = unmocked_config
     uut = MobilePushTransport(context)
-    context.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails("id001", manufacturer="Samsung", model="Phone")  # type: ignore[attr-defined]
+    context.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails(
+        "id001", manufacturer="Samsung", model="Phone"
+    )  # type: ignore[attr-defined]
     context.configure_for_tests([uut])
     await context.initialize()
 
@@ -908,7 +950,10 @@ async def test_missing_mobile_action_is_not_an_error(hass: HomeAssistant) -> Non
         recipients=[
             {
                 CONF_PERSON: "person.bidey_in",
-                CONF_MOBILE_DEVICES: [{CONF_MOBILE_APP_ID: "mobile_app_iphone"}, {CONF_MOBILE_APP_ID: "mobile_app_nophone"}],
+                CONF_MOBILE_DEVICES: [
+                    {CONF_MOBILE_APP_ID: "mobile_app_iphone"},
+                    {CONF_MOBILE_APP_ID: "mobile_app_nophone"},
+                ],
             },
         ],
         deliveries={"push": {CONF_TRANSPORT: TRANSPORT_MOBILE_PUSH}},
@@ -956,7 +1001,9 @@ async def test_schema_usage(hass: HomeAssistant, maximal: bool) -> None:
     await assert_schema_usage(hass, case, maximal)
 
 
-async def _delivered_data(manufacturer: str, data: dict[str, Any], media: dict[str, Any] | None = None) -> dict[str, Any]:
+async def _delivered_data(
+    manufacturer: str, data: dict[str, Any], media: dict[str, Any] | None = None
+) -> dict[str, Any]:
     ctx = TestingContext(deliveries={"media_test": {CONF_TRANSPORT: TRANSPORT_MOBILE_PUSH}})
     await ctx.test_initialize()
     uut = cast("MobilePushTransport", ctx.transport(TRANSPORT_MOBILE_PUSH))
@@ -976,7 +1023,9 @@ async def _delivered_data(manufacturer: str, data: dict[str, Any], media: dict[s
 
 async def test_given_push_keeps_its_own_sound(unmocked_config: Context) -> None:
     """Regression: the push dict given in data was replaced wholesale by the interruption-level one"""
-    e = await _deliver_to(unmocked_config, "Apple", PRIORITY_HIGH, {"push": {"sound": {"name": "chime.wav", "volume": 0.5}}})
+    e = await _deliver_to(
+        unmocked_config, "Apple", PRIORITY_HIGH, {"push": {"sound": {"name": "chime.wav", "volume": 0.5}}}
+    )
 
     assert e.calls[0].action_data["data"]["push"] == {  # type: ignore[index]
         "sound": {"name": "chime.wav", "volume": 0.5},
@@ -1009,7 +1058,9 @@ async def test_each_platform_gets_only_its_own_fields(unmocked_config: Context) 
     def envelope(uut: MobilePushTransport) -> Envelope:
         return Envelope(
             Delivery("default", {CONF_TRANSPORT: TRANSPORT_MOBILE_PUSH}, uut),
-            Notification(unmocked_config, message="smoke", action_data={ATTR_PRIORITY: PRIORITY_CRITICAL, "actions": actions}),
+            Notification(
+                unmocked_config, message="smoke", action_data={ATTR_PRIORITY: PRIORITY_CRITICAL, "actions": actions}
+            ),
             target=Target({"mobile_app_id": ["mobile_app_phone"]}),
             data=dict(data),
         )
@@ -1058,7 +1109,9 @@ async def test_deliver_snapshot_image_path_without_camera() -> None:
         Notification(ctx, message="hello there", action_data={"media": {"snapshot_image_path": "/tmp/snap.jpg"}}),
         target=Target({"mobile_app_id": ["mobile_app_test_user_iphone"]}),
     )
-    with patch.object(ctx.media_storage, "share_path", new_callable=AsyncMock, return_value="http://my.home/media/snap.jpg"):
+    with patch.object(
+        ctx.media_storage, "share_path", new_callable=AsyncMock, return_value="http://my.home/media/snap.jpg"
+    ):
         assert await uut.deliver(e) is True
 
     data = e.calls[0].action_data["data"]  # type: ignore[index]
@@ -1072,7 +1125,9 @@ async def test_all_devices_excluded_by_model_filter_is_not_a_success(unmocked_co
     unmocked_config.configure_for_tests([uut])
     await unmocked_config.initialize()
     e = Envelope(
-        Delivery("default", {CONF_TRANSPORT: TRANSPORT_MOBILE_PUSH, "options": {"device_model_select": "iPhone.*"}}, uut),
+        Delivery(
+            "default", {CONF_TRANSPORT: TRANSPORT_MOBILE_PUSH, "options": {"device_model_select": "iPhone.*"}}, uut
+        ),
         Notification(unmocked_config, message="smoke"),
         target=Target({"mobile_app_id": ["mobile_app_tablet"]}),
     )
@@ -1097,7 +1152,9 @@ async def test_camera_snooze_button_is_translated_and_names_the_camera() -> None
     with (
         patch.object(e, "grab_image", new_callable=AsyncMock, return_value=None),
         patch.object(ctx.hass_api, "translations", new_callable=AsyncMock, return_value=italian),
-        patch.object(ctx.hass_api, "get_state", return_value=State("camera.porch", "idle", {"friendly_name": "Portico"})),
+        patch.object(
+            ctx.hass_api, "get_state", return_value=State("camera.porch", "idle", {"friendly_name": "Portico"})
+        ),
     ):
         await uut.deliver(e)
 

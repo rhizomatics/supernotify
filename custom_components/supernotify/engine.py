@@ -188,7 +188,10 @@ class SupernotifyEngine:
         if housekeeping_schedule:
             _LOGGER.info("SUPERNOTIFY Setting up housekeeping schedule at: %s", housekeeping_schedule)
             self.context.hass_api.subscribe_time(
-                housekeeping_schedule.hour, housekeeping_schedule.minute, housekeeping_schedule.second, self.async_nightly_tasks
+                housekeeping_schedule.hour,
+                housekeeping_schedule.minute,
+                housekeeping_schedule.second,
+                self.async_nightly_tasks,
             )
         else:
             _LOGGER.info(
@@ -234,7 +237,9 @@ class SupernotifyEngine:
         be a delivery calling back into Supernotify, which could otherwise go round in a loop.
         """
         if via_notify and _DELIVERING.get():
-            _LOGGER.warning("SUPERNOTIFY Ignoring %s, called while delivering a notification, to avoid a loop", via_notify)
+            _LOGGER.warning(
+                "SUPERNOTIFY Ignoring %s, called while delivering a notification, to avoid a loop", via_notify
+            )
             return None
         data = kwargs.get(ATTR_DATA, {})
         notification = None
@@ -261,7 +266,9 @@ class SupernotifyEngine:
                 if notification.dry_run == DRY_RUN_LIVE:
                     self.notifications_sensor.increment()
             elif notification.failed:
-                _LOGGER.error("SUPERNOTIFY Failed to deliver %s, error count %s", notification.id, notification.error_count)
+                _LOGGER.error(
+                    "SUPERNOTIFY Failed to deliver %s, error count %s", notification.id, notification.error_count
+                )
             else:
                 if notification.delivered == 0:
                     codes: list[SuppressionReason] = notification._skip_reasons
@@ -269,7 +276,9 @@ class SupernotifyEngine:
                     if notification.no_delivery_reason:
                         reason = f"{reason} ({notification.no_delivery_reason})"
                     # a dupe, or what the configuration says should happen, isn't a problem
-                    problem: bool = not codes or not all(code == SuppressionReason.DUPE or code.is_rule for code in codes)
+                    problem: bool = not codes or not all(
+                        code == SuppressionReason.DUPE or code.is_rule for code in codes
+                    )
                 else:
                     problem = True
                     reason = "No delivery envelopes generated"
@@ -363,7 +372,9 @@ class SupernotifyEngine:
                 delivery = registry.deliveries.get(name)
                 if delivery is None or (only is not None and name not in only):
                     continue
-                delivery.record_outcome(str(outcome), at=now, sent=outcome == EnvelopeOutcome.SUCCESS, skip_reason=reason)
+                delivery.record_outcome(
+                    str(outcome), at=now, sent=outcome == EnvelopeOutcome.SUCCESS, skip_reason=reason
+                )
                 switch = self.override_switches.get(f"{OVERRIDE_KIND_DELIVERY}_{name}")
                 if switch is not None:
                     switch.async_write_ha_state()
@@ -380,7 +391,9 @@ class SupernotifyEngine:
         return overridables[kind]
 
     @callback
-    def reset_overrides(self, kinds: Iterable[str] = OVERRIDE_KINDS, context: HAContext | None = None) -> dict[str, list[str]]:
+    def reset_overrides(
+        self, kinds: Iterable[str] = OVERRIDE_KINDS, context: HAContext | None = None
+    ) -> dict[str, list[str]]:
         """Put everything switched on or off at runtime back to its configured enabled state,
         returning the names reset for each kind. The state changes are attributed to `context`,
         the action call or button press asking for the reset, if given.
@@ -461,7 +474,9 @@ class SupernotifyEngine:
         return enabled, disabled, dcvars
 
     def enquire_scenarios(self) -> dict[str, dict[str, Any]]:
-        return {s.name: s.attributes(include_condition=False) for s in self.context.scenario_registry.scenarios.values()}
+        return {
+            s.name: s.attributes(include_condition=False) for s in self.context.scenario_registry.scenarios.values()
+        }
 
     def enquire_snoozes(self) -> list[dict[str, Any]]:
         return self.context.snoozer.export()

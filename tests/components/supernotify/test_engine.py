@@ -66,7 +66,11 @@ DELIVERY: dict[str, dict] = {
         CONF_ACTION: "notify.alexa_media_player",
         CONF_INCLUSION: [INCLUSION_DEFAULT],
     },
-    "chat": {CONF_TRANSPORT: TRANSPORT_GENERIC, CONF_ACTION: "notify.my_chat_server", CONF_INCLUSION: [INCLUSION_DEFAULT]},
+    "chat": {
+        CONF_TRANSPORT: TRANSPORT_GENERIC,
+        CONF_ACTION: "notify.my_chat_server",
+        CONF_INCLUSION: [INCLUSION_DEFAULT],
+    },
     "persistent": {CONF_TRANSPORT: TRANSPORT_PERSISTENT, CONF_INCLUSION: [INCLUSION_BY_SCENARIO]},
     "dummy": {CONF_TRANSPORT: "dummy", CONF_INCLUSION: [INCLUSION_DEFAULT]},
 }
@@ -83,11 +87,17 @@ RECIPIENTS: list[dict] = [
         "mobile_devices": [{"mobile_app_id": "mobile_app_new_iphone"}],
         CONF_DELIVERY: {"dummy": {CONF_DATA: {"emoji_id": 912393}, CONF_TARGET: ["xyz123"]}},
     },
-    {"person": "person.bidey_in", CONF_PHONE_NUMBER: "+4489393013834", CONF_DELIVERY: {"dummy": {CONF_TARGET: ["abc789"]}}},
+    {
+        "person": "person.bidey_in",
+        CONF_PHONE_NUMBER: "+4489393013834",
+        CONF_DELIVERY: {"dummy": {CONF_TARGET: ["abc789"]}},
+    },
 ]
 
 TRANSPORT_DEFAULTS: dict[str, dict] = {
-    TRANSPORT_GENERIC: {"delivery_defaults": {CONF_ACTION: "notify.slackity", CONF_ENTITY_ID: ["entity.1", "entity.2"]}},
+    TRANSPORT_GENERIC: {
+        "delivery_defaults": {CONF_ACTION: "notify.slackity", CONF_ENTITY_ID: ["entity.1", "entity.2"]}
+    },
     TRANSPORT_EMAIL: {"delivery_defaults": {CONF_OPTIONS: {"jpeg_opts": {"progressive": True}}}},
     "dummy": {"delivery_defaults": {CONF_TARGET_REQUIRED: False}},
 }
@@ -404,9 +414,13 @@ async def test_default_person_ids_excludes_recipients_who_disabled_the_delivery(
 
 async def test_delivery_to_broken_service(mock_hass: HomeAssistant) -> None:
     delivery_config = {"broken": {CONF_TRANSPORT: "dummy"}}
-    uut = SupernotifyEngine(mock_hass, deliveries=delivery_config, transport_configs=TRANSPORT_DEFAULTS, recipients=RECIPIENTS)
+    uut = SupernotifyEngine(
+        mock_hass, deliveries=delivery_config, transport_configs=TRANSPORT_DEFAULTS, recipients=RECIPIENTS
+    )
     broken = DummyTransport(
-        uut.context, target_required=TargetRequired.OPTIONAL, service_exception=OSError("a self-inflicted error has occurred")
+        uut.context,
+        target_required=TargetRequired.OPTIONAL,
+        service_exception=OSError("a self-inflicted error has occurred"),
     )
     uut.context.configure_for_tests(transport_instances=[broken])
     await uut.initialize()
@@ -432,7 +446,9 @@ async def test_delivery_to_broken_service(mock_hass: HomeAssistant) -> None:
 
 async def test_delivery_to_broken_transport(mock_hass: HomeAssistant) -> None:
     delivery_config = {"broken": {CONF_TRANSPORT: "dummy"}}
-    uut = SupernotifyEngine(mock_hass, deliveries=delivery_config, transport_configs=TRANSPORT_DEFAULTS, recipients=RECIPIENTS)
+    uut = SupernotifyEngine(
+        mock_hass, deliveries=delivery_config, transport_configs=TRANSPORT_DEFAULTS, recipients=RECIPIENTS
+    )
     broken = DummyTransport(
         uut.context,
         target_required=TargetRequired.OPTIONAL,
@@ -503,8 +519,16 @@ async def test_fallback_delivery_by_default(mock_hass: HomeAssistant) -> None:
     uut = SupernotifyEngine(
         mock_hass,
         deliveries={
-            "generic": {CONF_TRANSPORT: TRANSPORT_GENERIC, CONF_INCLUSION: [INCLUSION_FALLBACK], CONF_ACTION: "notify.dummy"},
-            "failing": {CONF_TRANSPORT: TRANSPORT_GENERIC, CONF_ACTION: "notify.make_fail", CONF_PRIORITY: PRIORITY_CRITICAL},
+            "generic": {
+                CONF_TRANSPORT: TRANSPORT_GENERIC,
+                CONF_INCLUSION: [INCLUSION_FALLBACK],
+                CONF_ACTION: "notify.dummy",
+            },
+            "failing": {
+                CONF_TRANSPORT: TRANSPORT_GENERIC,
+                CONF_ACTION: "notify.make_fail",
+                CONF_PRIORITY: PRIORITY_CRITICAL,
+            },
         },
         transport_configs=TRANSPORT_DEFAULTS,
     )

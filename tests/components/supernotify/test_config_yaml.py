@@ -228,7 +228,10 @@ async def test_empty_config_delivers_to_notify_entities(hass: HomeAssistant) -> 
 
     assert hass.services.has_service(NOTIFY_DOMAIN, DOMAIN)
     await hass.services.async_call(
-        NOTIFY_DOMAIN, DOMAIN, {"title": "my title", "message": "unit test", "target": ["notify.notilog"]}, blocking=True
+        NOTIFY_DOMAIN,
+        DOMAIN,
+        {"title": "my title", "message": "unit test", "target": ["notify.notilog"]},
+        blocking=True,
     )
     notification: JsonObjectType | None = await hass.services.async_call(
         "supernotify", "enquire_last_notification", None, blocking=True, return_response=True
@@ -258,14 +261,18 @@ async def test_exposed_states(hass: HomeAssistant) -> None:
 
 async def test_exposed_scenario_events(hass: HomeAssistant) -> None:
     await _setup_supernotify(hass, SIMPLE_CONFIG)
-    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.supernotify_scenario_simple"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.supernotify_scenario_simple"}, blocking=True
+    )
     await hass.async_block_till_done()
     response = await hass.services.async_call(
         "supernotify", "enquire_deliveries_by_scenario", None, blocking=True, return_response=True
     )
     await hass.async_block_till_done()
     assert response == {"somebody": {"enabled": ["chime_person"], "disabled": [], "applies": ["chime_person"]}}
-    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.supernotify_scenario_simple"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": "switch.supernotify_scenario_simple"}, blocking=True
+    )
     await hass.async_block_till_done()
     response = await hass.services.async_call(
         "supernotify", "enquire_deliveries_by_scenario", None, blocking=True, return_response=True
@@ -282,14 +289,18 @@ async def test_exposed_delivery_events(hass: HomeAssistant) -> None:
     MockConfigEntry(domain="mobile_app", data={}).add_to_hass(hass)
     hass.states.async_set("notify.mock_notify_target", "unknown")
     await _setup_supernotify(hass, SIMPLE_CONFIG)
-    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.supernotify_delivery_testing"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.supernotify_delivery_testing"}, blocking=True
+    )
     await hass.async_block_till_done()
     response = await hass.services.async_call(
         "supernotify", "enquire_implicit_deliveries", None, blocking=True, return_response=True
     )
     await hass.async_block_till_done()
     assert response == {"mobile_push": ["mobile_push"], "notify_entity": ["notify_entity"]}
-    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.supernotify_delivery_testing"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": "switch.supernotify_delivery_testing"}, blocking=True
+    )
     await hass.async_block_till_done()
     response = await hass.services.async_call(
         "supernotify", "enquire_implicit_deliveries", None, blocking=True, return_response=True
@@ -308,7 +319,9 @@ async def test_exposed_recipients(hass: HomeAssistant) -> None:
         "switch", "turn_off", {"entity_id": "switch.supernotify_recipient_house_owner"}, blocking=True
     )
     await hass.async_block_till_done()
-    response = await hass.services.async_call("supernotify", "enquire_recipients", None, blocking=True, return_response=True)
+    response = await hass.services.async_call(
+        "supernotify", "enquire_recipients", None, blocking=True, return_response=True
+    )
     await hass.async_block_till_done()
     expected_response: dict[str, Any] = {
         "recipients": [
@@ -322,7 +335,11 @@ async def test_exposed_recipients(hass: HomeAssistant) -> None:
                 "mobile_discovery": True,
                 "mobile_devices": [],
                 "delivery": {
-                    "chime": {"target": {"entity_id": ["switch.office_bell"]}, "enabled": None, "data": {"volume": "whisper"}}
+                    "chime": {
+                        "target": {"entity_id": ["switch.office_bell"]},
+                        "enabled": None,
+                        "data": {"volume": "whisper"},
+                    }
                 },
                 "target": {
                     "discord": ["@mickey"],
@@ -340,7 +357,9 @@ async def test_exposed_recipients(hass: HomeAssistant) -> None:
         "switch", "turn_on", {"entity_id": "switch.supernotify_recipient_house_owner"}, blocking=True
     )
     await hass.async_block_till_done()
-    response = await hass.services.async_call("supernotify", "enquire_recipients", None, blocking=True, return_response=True)
+    response = await hass.services.async_call(
+        "supernotify", "enquire_recipients", None, blocking=True, return_response=True
+    )
     await hass.async_block_till_done()
     expected_response["recipients"][0]["enabled"] = True
     assert response == expected_response
@@ -382,7 +401,9 @@ async def test_exposed_transport_events(hass: HomeAssistant) -> None:
     assert await async_setup_component(hass, "notify", {"notify": [{CONF_PLATFORM: "test"}]})
     await hass.async_block_till_done()
 
-    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.supernotify_transport_generic"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.supernotify_transport_generic"}, blocking=True
+    )
     await hass.async_block_till_done()
     await hass.services.async_call(
         NOTIFY_DOMAIN,
@@ -401,7 +422,9 @@ async def test_exposed_transport_events(hass: HomeAssistant) -> None:
     assert_clean_notification(notification, expected_deliveries={"chime_person": 1}, expected_skipped=0)
     assert notification is not None
 
-    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.supernotify_transport_generic"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": "switch.supernotify_transport_generic"}, blocking=True
+    )
     await hass.async_block_till_done()
     await hass.services.async_call(
         NOTIFY_DOMAIN,
@@ -603,7 +626,9 @@ async def test_enquire_configuration_with_template_condition(hass: HomeAssistant
         },
     }
     await _setup_supernotify(hass, config)
-    response = await hass.services.async_call("supernotify", "enquire_configuration", None, blocking=True, return_response=True)
+    response = await hass.services.async_call(
+        "supernotify", "enquire_configuration", None, blocking=True, return_response=True
+    )
     assert response is not None
     # what the WebSocket and REST API do with a service response
     serialized = json_bytes(response).decode()

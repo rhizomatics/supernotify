@@ -224,7 +224,8 @@ async def test_recipient_without_person_left_out_of_occupancy(
     """A user-only recipient, like a wall tablet's account, is neither home nor away - issue #221"""
     hass.states.async_set("person.joe_mctest", joe_state)
     uut = PeopleRegistry(
-        [{CONF_PERSON: "person.joe_mctest"}, {CONF_USER_ID: "tablet-user-id", "alias": "Tablet"}], HomeAssistantAPI(hass)
+        [{CONF_PERSON: "person.joe_mctest"}, {CONF_USER_ID: "tablet-user-id", "alias": "Tablet"}],
+        HomeAssistantAPI(hass),
     )
     await uut.initialize()
     assert uut.people["user.tablet"].enabled

@@ -97,7 +97,9 @@ async def test_script_turn_on_passes_variables_to_script(hass: HomeAssistant) ->
             {
                 "script": {
                     "dazzle": {
-                        "sequence": [{"event": "dazzled", "event_data": {"message": "{{ message }}", "zone": "{{ zone }}"}}]
+                        "sequence": [
+                            {"event": "dazzled", "event_data": {"message": "{{ message }}", "zone": "{{ zone }}"}}
+                        ]
                     }
                 }
             },

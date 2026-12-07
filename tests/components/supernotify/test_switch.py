@@ -121,7 +121,9 @@ def kind(request: pytest.FixtureRequest) -> str:
 
 
 async def test_restore_applies_override_when_config_unchanged(hass: HomeAssistant, kind: str) -> None:
-    mock_restore_cache_with_extra_data(hass, [(State(SWITCHES[kind], STATE_OFF), {"enabled": False, "config_enabled": True})])
+    mock_restore_cache_with_extra_data(
+        hass, [(State(SWITCHES[kind], STATE_OFF), {"enabled": False, "config_enabled": True})]
+    )
     engine = await _setup(hass, _config())
 
     assert _model(engine, kind).enabled is False
@@ -131,7 +133,9 @@ async def test_restore_applies_override_when_config_unchanged(hass: HomeAssistan
 
 async def test_restore_ignored_when_config_changed(hass: HomeAssistant, kind: str) -> None:
     # stored while configured off, but now configured on - the configuration wins
-    mock_restore_cache_with_extra_data(hass, [(State(SWITCHES[kind], STATE_OFF), {"enabled": False, "config_enabled": False})])
+    mock_restore_cache_with_extra_data(
+        hass, [(State(SWITCHES[kind], STATE_OFF), {"enabled": False, "config_enabled": False})]
+    )
     engine = await _setup(hass, _config({kind: True}))
 
     assert _model(engine, kind).enabled is True
@@ -257,7 +261,9 @@ async def test_scenario_toggle_attributes_scenario_binary_sensor_to_caller(hass:
     await _setup(hass, _config())
     caller = Context()
 
-    await hass.services.async_call("switch", "turn_off", {"entity_id": SWITCHES["scenario"]}, blocking=True, context=caller)
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": SWITCHES["scenario"]}, blocking=True, context=caller
+    )
     await hass.async_block_till_done()
 
     state = hass.states.get("binary_sensor.supernotify_scenario_sera")
@@ -271,7 +277,11 @@ async def test_scenario_toggle_attributes_scenario_binary_sensor_to_caller(hass:
 
 async def test_delivery_and_transport_switches_created(hass: HomeAssistant) -> None:
     config = _config()
-    config["delivery"]["Chat Room"] = {"transport": "generic", "target": ["testy.testy"], "action": "notify.send_message"}
+    config["delivery"]["Chat Room"] = {
+        "transport": "generic",
+        "target": ["testy.testy"],
+        "action": "notify.send_message",
+    }
     await _setup(hass, config)
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     registry = er.async_get(hass)
@@ -308,8 +318,16 @@ async def test_delivery_and_transport_switches_created(hass: HomeAssistant) -> N
 async def test_delivery_names_slugified_alike_get_distinct_switches(hass: HomeAssistant) -> None:
     """Home Assistant resolves the clash with a suffix - the second one added gets `_2`."""
     config = _config()
-    config["delivery"]["Chat Room"] = {"transport": "generic", "target": ["testy.testy"], "action": "notify.send_message"}
-    config["delivery"]["chat_room"] = {"transport": "generic", "target": ["testy.testy"], "action": "notify.send_message"}
+    config["delivery"]["Chat Room"] = {
+        "transport": "generic",
+        "target": ["testy.testy"],
+        "action": "notify.send_message",
+    }
+    config["delivery"]["chat_room"] = {
+        "transport": "generic",
+        "target": ["testy.testy"],
+        "action": "notify.send_message",
+    }
     await _setup(hass, config)
     registry = er.async_get(hass)
 
@@ -340,7 +358,9 @@ async def test_unloaded_transport_switch_is_kept_in_the_registry(hass: HomeAssis
     """A transport can be missing just while what it depends on is starting up, so the switch
     from an earlier run is left alone rather than removed."""
     registry = er.async_get(hass)
-    registry.async_get_or_create("switch", DOMAIN, "transport_telegram", suggested_object_id="supernotify_transport_telegram")
+    registry.async_get_or_create(
+        "switch", DOMAIN, "transport_telegram", suggested_object_id="supernotify_transport_telegram"
+    )
     await _setup(hass, _config())
 
     assert registry.async_get_entity_id("switch", DOMAIN, "transport_telegram") is not None
@@ -410,7 +430,9 @@ async def test_transport_toggle_attributes_delivery_switches_to_caller(hass: Hom
     await _setup(hass, _config())
     caller = Context()
 
-    await hass.services.async_call("switch", "turn_off", {"entity_id": SWITCHES["transport"]}, blocking=True, context=caller)
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": SWITCHES["transport"]}, blocking=True, context=caller
+    )
     await hass.async_block_till_done()
 
     state = hass.states.get(SWITCHES["delivery"])

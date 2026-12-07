@@ -62,7 +62,9 @@ class Setup:
         return dict(self.calls[app][index].data.get("data") or {})
 
     async def receipt(self, tag: str, device_id: str = PHONE_DEVICE) -> None:
-        self.hass.bus.async_fire("mobile_app_notification_received", {"tag": tag, "device_id": device_id, "confirmation": True})
+        self.hass.bus.async_fire(
+            "mobile_app_notification_received", {"tag": tag, "device_id": device_id, "confirmation": True}
+        )
         await self.hass.async_block_till_done()
 
     async def wait(self, seconds: int) -> None:
@@ -91,7 +93,10 @@ def _generic(service: str) -> dict[str, Any]:
 
 
 async def _setup_with(
-    hass: HomeAssistant, deliveries: dict[str, Any], apps: dict[str, str] | None = None, services: tuple[str, ...] = ("b",)
+    hass: HomeAssistant,
+    deliveries: dict[str, Any],
+    apps: dict[str, str] | None = None,
+    services: tuple[str, ...] = ("b",),
 ) -> Setup:
     hass_api = HomeAssistantAPI(hass)
     apps = apps if apps is not None else {"phone01": "Android"}
@@ -100,7 +105,9 @@ async def _setup_with(
         register_mobile_app(hass_api, os_name=os_name, device_name=device_name, manufacturer=manufacturer)
     assert await async_setup_component(hass, DOMAIN, {DOMAIN: {"delivery": deliveries}})
     await hass.async_block_till_done()
-    calls: dict[str, list[ServiceCall]] = {name: async_mock_service(hass, "notify", f"mobile_app_{name}") for name in apps}
+    calls: dict[str, list[ServiceCall]] = {
+        name: async_mock_service(hass, "notify", f"mobile_app_{name}") for name in apps
+    }
     for service in services:
         calls["backup" if service == "b" else service] = async_mock_service(hass, "test", service)
     return Setup(hass, calls)
@@ -246,7 +253,9 @@ async def test_when_one_of_two_devices_confirms(hass: HomeAssistant, when: str, 
 
 
 async def test_any_missing_met_when_all_confirm(hass: HomeAssistant) -> None:
-    uut = await _setup(hass, {"confirm_receipt": {"when": "any_missing"}}, apps={"phone01": "Android", "tablet01": "Android"})
+    uut = await _setup(
+        hass, {"confirm_receipt": {"when": "any_missing"}}, apps={"phone01": "Android", "tablet01": "Android"}
+    )
     result = await uut.notify()
     tag = _tag(result)
 
@@ -564,7 +573,9 @@ async def test_timer_due_as_a_receipt_finishes_the_wait(hass: HomeAssistant) -> 
     receipts = uut.engine.context.receipts
     wait = receipts._waits[result["id"]]["mobile_push"]
 
-    await receipts.on_receipt(Event("mobile_app_notification_received", {"tag": _tag(result), "device_id": PHONE_DEVICE}))
+    await receipts.on_receipt(
+        Event("mobile_app_notification_received", {"tag": _tag(result), "device_id": PHONE_DEVICE})
+    )
     await receipts._expired(wait, dt_util.utcnow())  # already queued when the receipt came in
 
     assert uut.calls["backup"] == []
@@ -703,7 +714,10 @@ async def test_two_deliveries_to_one_phone_have_their_own_tags(hass: HomeAssista
     )
     result = await uut.notify(delivery=["push_a", "push_b"])
 
-    assert sorted(c.data["data"]["tag"] for c in uut.calls["phone01"]) == [_tag(result, "push_a"), _tag(result, "push_b")]
+    assert sorted(c.data["data"]["tag"] for c in uut.calls["phone01"]) == [
+        _tag(result, "push_a"),
+        _tag(result, "push_b"),
+    ]
 
     await uut.receipt(_tag(result, "push_a"))
     await uut.wait(30)

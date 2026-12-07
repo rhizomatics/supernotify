@@ -32,7 +32,11 @@ delivery:
 
 async def test_fallback_called_after_the_wait_not_before(hass: HomeAssistant) -> None:
     house = House(
-        users={"Bob": "bob"}, android_apps={"phone01": "Bob"}, config=CONFIG, stub_actions=["test.b"], alexa_per_area=False
+        users={"Bob": "bob"},
+        android_apps={"phone01": "Bob"},
+        config=CONFIG,
+        stub_actions=["test.b"],
+        alexa_per_area=False,
     )
     await house.setup(hass)
 

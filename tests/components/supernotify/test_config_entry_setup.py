@@ -39,7 +39,9 @@ async def test_setup_entry_registers_notify_service(hass: HomeAssistant) -> None
 
     assert hass.services.has_service("notify", "supernotify")
 
-    await hass.services.async_call("notify", "supernotify", {"message": "hello there", "title": "testing"}, blocking=True)
+    await hass.services.async_call(
+        "notify", "supernotify", {"message": "hello there", "title": "testing"}, blocking=True
+    )
     await hass.async_block_till_done()
 
     # no recipients/target configured (a truly empty, minimal.yaml-equivalent setup), so
@@ -95,7 +97,9 @@ async def test_unusable_archive_path_raises_repair_cleared_once_fixed(hass: Home
     assert issue is not None
     assert issue.translation_placeholders == {"path": str(not_a_dir), "error": "not a directory"}
 
-    hass.config_entries.async_update_entry(entry, options={"archive": {"enabled": True, "file_path": str(tmp_path / "ok")}})
+    hass.config_entries.async_update_entry(
+        entry, options={"archive": {"enabled": True, "file_path": str(tmp_path / "ok")}}
+    )
     await hass.async_block_till_done()
     assert ir.async_get(hass).async_get_issue(DOMAIN, "archive_path") is None
 
@@ -342,7 +346,9 @@ async def test_notify_action_dry_run_sends_nothing(hass: HomeAssistant) -> None:
         DOMAIN,
         {
             DOMAIN: {
-                "delivery": {"chat": {"transport": "generic", "action": "testing.mock_notification", "inclusion": ["default"]}}
+                "delivery": {
+                    "chat": {"transport": "generic", "action": "testing.mock_notification", "inclusion": ["default"]}
+                }
             }
         },
     )
@@ -379,7 +385,9 @@ async def _dupe_setup(hass: HomeAssistant) -> list[ServiceCall]:
         DOMAIN,
         {
             DOMAIN: {
-                "delivery": {"chat": {"transport": "generic", "action": "testing.mock_notification", "inclusion": ["default"]}}
+                "delivery": {
+                    "chat": {"transport": "generic", "action": "testing.mock_notification", "inclusion": ["default"]}
+                }
             }
         },
     )
@@ -701,7 +709,9 @@ async def test_legacy_and_new_actions_produce_same_notification(hass: HomeAssist
     entry = await _setup_entry(hass)
     fields = {"priority": "high", "message_html": "<b>hi</b>", "delivery_selection": "explicit"}
 
-    await hass.services.async_call("notify", "supernotify", {"message": "same", "data": {**fields, "ttl": 5}}, blocking=True)
+    await hass.services.async_call(
+        "notify", "supernotify", {"message": "same", "data": {**fields, "ttl": 5}}, blocking=True
+    )
     await hass.async_block_till_done()
     legacy = entry.runtime_data.last_notification
 
@@ -757,7 +767,9 @@ async def test_notify_action_migrates_any_nested_supernotify_field(hass: HomeAss
     assert notification.extra_data == {"ttl": 0}
 
 
-async def test_notify_action_extra_data_is_never_migrated(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
+async def test_notify_action_extra_data_is_never_migrated(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
     """extra_data is the escape hatch for target-service data that reuses Supernotify field names
     (e.g. a mobile_app push's own priority/actions) - passed through untouched, no warning."""
     entry = await _setup_entry(hass)
@@ -781,7 +793,13 @@ def test_lift_legacy_nested_data_top_level_wins_and_flattens_inner_data() -> Non
     lifted = lift_legacy_nested_data({
         "priority": "low",
         "action_groups": [],  # schema-filled default must not shadow the lifted value
-        "data": {"priority": "high", "action_groups": ["alarm"], "message_html": "<p/>", "data": {"ttl": 5}, "colour": "red"},
+        "data": {
+            "priority": "high",
+            "action_groups": ["alarm"],
+            "message_html": "<p/>",
+            "data": {"ttl": 5},
+            "colour": "red",
+        },
     })
     assert lifted == {
         "priority": "low",
@@ -843,7 +861,10 @@ async def test_spoken_message_handled_like_message_html_by_both_actions(hass: Ho
 
 
 def test_lift_legacy_nested_data_never_touches_extra_data() -> None:
-    payload = {"data": {"colour": "red"}, "extra_data": {"priority": "high", "data": {"ttl": 5}, "message_html": "<p/>"}}
+    payload = {
+        "data": {"colour": "red"},
+        "extra_data": {"priority": "high", "data": {"ttl": 5}, "message_html": "<p/>"},
+    }
     assert lift_legacy_nested_data(payload) == payload
 
 
@@ -1042,7 +1063,9 @@ async def test_delivery_block_backward_compatible(
     if call_style == "supernotify.notify":
         await hass.services.async_call(DOMAIN, "notify", {"message": "hello", "delivery": delivery}, blocking=True)
     elif call_style == "supernotify.notify legacy data":
-        await hass.services.async_call(DOMAIN, "notify", {"message": "hello", "data": {"delivery": delivery}}, blocking=True)
+        await hass.services.async_call(
+            DOMAIN, "notify", {"message": "hello", "data": {"delivery": delivery}}, blocking=True
+        )
     else:
         await hass.services.async_call(
             "notify", "supernotify", {"message": "hello", "data": {"delivery": delivery}}, blocking=True
@@ -1066,7 +1089,9 @@ async def test_delivery_block_backward_compatible(
         "reset_overrides",
     ],
 )
-async def test_admin_actions_refused_for_other_users(hass: HomeAssistant, hass_read_only_user: User, action: str) -> None:
+async def test_admin_actions_refused_for_other_users(
+    hass: HomeAssistant, hass_read_only_user: User, action: str
+) -> None:
     """Home Assistant lets any user call any action, so those that give back configuration or
     notifications, or that delete or reset, check for an administrator themselves"""
     entry = MockConfigEntry(domain=DOMAIN, data={}, options={})

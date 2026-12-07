@@ -105,7 +105,9 @@ async def test_first_url_that_works_stops_the_search(hass: HomeAssistant, tmp_ai
 
 
 @pytest.mark.parametrize("snapshot_url", [JPG, [GIF, JPG]])
-async def test_camera_snapped_when_no_url_works(hass: HomeAssistant, tmp_aiopath: Path, snapshot_url: str | list[str]) -> None:
+async def test_camera_snapped_when_no_url_works(
+    hass: HomeAssistant, tmp_aiopath: Path, snapshot_url: str | list[str]
+) -> None:
     """The camera was ignored whenever there was a snapshot URL, and is now the last resort"""
     notification = await notification_for(
         hass, tmp_aiopath, {"snapshot_url": snapshot_url, "camera_entity_id": "camera.courtyard"}
@@ -122,14 +124,19 @@ async def test_camera_snapped_when_no_url_works(hass: HomeAssistant, tmp_aiopath
 
 async def test_reprocess_of_the_url_that_worked_is_used(hass: HomeAssistant, tmp_aiopath: Path) -> None:
     """`reprocess: never` on a GIF keeps its frames, without stopping a JPEG fallback being reprocessed"""
-    notification = await notification_for(hass, tmp_aiopath, {"snapshot_url": [{"url": GIF, "reprocess": "never"}, JPG]})
+    notification = await notification_for(
+        hass, tmp_aiopath, {"snapshot_url": [{"url": GIF, "reprocess": "never"}, JPG]}
+    )
     with patch("custom_components.supernotify.media_grab.snapshot_from_url", side_effect=fake_fetch({GIF: None})):
         result = await grab_image(notification, notification.context.delivery("mail"), notification.context)
     assert result == FIXTURE  # `never` gives back the image as fetched
 
-    notification = await notification_for(hass, tmp_aiopath, {"snapshot_url": [{"url": GIF, "reprocess": "never"}, JPG]})
+    notification = await notification_for(
+        hass, tmp_aiopath, {"snapshot_url": [{"url": GIF, "reprocess": "never"}, JPG]}
+    )
     with patch(
-        "custom_components.supernotify.media_grab.snapshot_from_url", side_effect=fake_fetch({GIF: "HTTP 404", JPG: None})
+        "custom_components.supernotify.media_grab.snapshot_from_url",
+        side_effect=fake_fetch({GIF: "HTTP 404", JPG: None}),
     ):
         result = await grab_image(notification, notification.context.delivery("mail"), notification.context)
     assert result is not None

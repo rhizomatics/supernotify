@@ -102,12 +102,19 @@ class PushoverTransport(Transport):
 
     @property
     def supported_features(self) -> TransportFeature:
-        return TransportFeature.MESSAGE | TransportFeature.TITLE | TransportFeature.IMAGES | TransportFeature.SNAPSHOT_IMAGE
+        return (
+            TransportFeature.MESSAGE
+            | TransportFeature.TITLE
+            | TransportFeature.IMAGES
+            | TransportFeature.SNAPSHOT_IMAGE
+        )
 
     @property
     def default_config(self) -> TransportConfig:
         config = super().default_config
-        config.delivery_defaults.action = self.hass_api.find_service("notify", "homeassistant.components.pushover.notify")
+        config.delivery_defaults.action = self.hass_api.find_service(
+            "notify", "homeassistant.components.pushover.notify"
+        )
         return config
 
     def validate_action(self, action: str | None) -> bool:

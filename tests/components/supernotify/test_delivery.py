@@ -72,7 +72,10 @@ async def test_target_selection_expands_platform_group() -> None:
     )
     await ctx.test_initialize()
     uut = Delivery("unit_testing", {}, MediaPlayerTransport(ctx, {}))
-    assert uut.select_targets(Target(["media_player.all_speakers"])).entity_ids == ["media_player.kitchen", "media_player.hall"]
+    assert uut.select_targets(Target(["media_player.all_speakers"])).entity_ids == [
+        "media_player.kitchen",
+        "media_player.hall",
+    ]
 
 
 async def test_target_selection_doesnt_expand_non_group_entities_with_members() -> None:
@@ -143,7 +146,9 @@ async def test_target_selection_leaves_unknown_group_alone() -> None:
     await ctx.test_initialize()
     # group has no state so cannot be expanded, ordinary selector rules apply
     assert Delivery("a", {}, NotifyEntityTransport(ctx, {})).select_targets(Target(["group.nowhere"])).entity_ids == []
-    assert Delivery("b", {}, ChimeTransport(ctx, {})).select_targets(Target(["group.nowhere"])).entity_ids == ["group.nowhere"]
+    assert Delivery("b", {}, ChimeTransport(ctx, {})).select_targets(Target(["group.nowhere"])).entity_ids == [
+        "group.nowhere"
+    ]
 
 
 async def test_target_selection_dedupes_member_and_group() -> None:
@@ -153,7 +158,10 @@ async def test_target_selection_dedupes_member_and_group() -> None:
     )
     await ctx.test_initialize()
     uut = Delivery("unit_testing", {}, NotifyEntityTransport(ctx, {}))
-    assert uut.select_targets(Target(["notify.phone_2", "group.phones"])).entity_ids == ["notify.phone_2", "notify.phone_1"]
+    assert uut.select_targets(Target(["notify.phone_2", "group.phones"])).entity_ids == [
+        "notify.phone_2",
+        "notify.phone_1",
+    ]
 
 
 async def test_target_selection_always_allows_own_delivery_or_transport_name() -> None:
@@ -175,9 +183,9 @@ async def test_target_selection_always_allows_own_delivery_or_transport_name() -
 
     # a custom-named delivery still gets its transport's name for free (broadcast)
     custom_named = Delivery("unit_testing", {}, NotifyEntityTransport(ctx, {}))
-    assert custom_named.select_targets(Target({"notify_entity": ["notify.freeform"]})).for_category("notify_entity") == [
-        "notify.freeform"
-    ]
+    assert custom_named.select_targets(Target({"notify_entity": ["notify.freeform"]})).for_category(
+        "notify_entity"
+    ) == ["notify.freeform"]
 
     # ...and also gets through when the category matches its own (delivery) name
     assert custom_named.select_targets(Target({"unit_testing": ["notify.freeform"]})).for_category("unit_testing") == [
@@ -186,9 +194,9 @@ async def test_target_selection_always_allows_own_delivery_or_transport_name() -
 
     # a delivery named after its transport (the auto-configured/default case) still works
     default_named = Delivery("notify_entity", {}, NotifyEntityTransport(ctx, {}))
-    assert default_named.select_targets(Target({"notify_entity": ["notify.freeform"]})).for_category("notify_entity") == [
-        "notify.freeform"
-    ]
+    assert default_named.select_targets(Target({"notify_entity": ["notify.freeform"]})).for_category(
+        "notify_entity"
+    ) == ["notify.freeform"]
 
 
 async def test_target_selection_delivery_scoped_value_reaches_only_that_delivery() -> None:
@@ -396,7 +404,9 @@ async def test_deprecated_target_include_re_migrated_before_target_selector_buil
     # migrate_config() runs in __init__, before target_selector is built from
     # OPTION_TARGET_SELECT - not deferred to initialize(), so this must work on a Delivery
     # that's only constructed, never initialized, as most unit tests do
-    uut = Delivery("generic", {CONF_OPTIONS: {OPTION_TARGET_INCLUDE_RE: [r"sensor\..*"]}}, GenericTransport(mock_context))
+    uut = Delivery(
+        "generic", {CONF_OPTIONS: {OPTION_TARGET_INCLUDE_RE: [r"sensor\..*"]}}, GenericTransport(mock_context)
+    )
     assert uut.target_selector is not None
 
 
@@ -474,7 +484,9 @@ def test_device_discovery(unmocked_config: Context) -> None:
     uut = Delivery(
         "devicey",
         {},
-        transport=GenericTransport(unmocked_config, {CONF_DEVICE_DOMAIN: ["unit_testing"], CONF_DEVICE_DISCOVERY: True}),
+        transport=GenericTransport(
+            unmocked_config, {CONF_DEVICE_DOMAIN: ["unit_testing"], CONF_DEVICE_DISCOVERY: True}
+        ),
     )
 
     dev: TrackedDeviceDetails = Mock(spec=TrackedDeviceDetails, device_id="11112222ffffeeee00009999ddddcccc")

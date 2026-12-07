@@ -371,7 +371,8 @@ async def test_reason_when_selected_deliveries_all_switched_off() -> None:
     await uut.initialize()
 
     assert (
-        uut.no_delivery_reason == "no delivery is selected by default; the call named none it could use; no scenario was active"
+        uut.no_delivery_reason
+        == "no delivery is selected by default; the call named none it could use; no scenario was active"
     )
 
     ctx.delivery_registry.deliveries["chat"].transport.enabled = False
@@ -706,7 +707,9 @@ async def test_action_data_disable_delivery() -> None:
     await ctx.test_initialize()
 
     uut = Notification(
-        ctx, "testing 123", action_data={"delivery": {"mobile_push": {"enabled": False}}, ATTR_SCENARIOS_APPLY: "mockery"}
+        ctx,
+        "testing 123",
+        action_data={"delivery": {"mobile_push": {"enabled": False}}, ATTR_SCENARIOS_APPLY: "mockery"},
     )
     await uut.initialize()
     assert list(uut.selected_deliveries) == unordered("email", "chime")
@@ -895,7 +898,9 @@ async def test_snapshot_url() -> None:
     )
     await uut.initialize()
     original_image_path: Path = Path(tempfile.gettempdir()) / "image_a.jpg"
-    with patch("custom_components.supernotify.media_grab.snapshot_from_url", return_value=original_image_path) as mock_snapshot:
+    with patch(
+        "custom_components.supernotify.media_grab.snapshot_from_url", return_value=original_image_path
+    ) as mock_snapshot:
         retrieved = await snap_notification_image(uut, uut.context)
         assert retrieved == original_image_path
         assert mock_snapshot.called
@@ -916,7 +921,9 @@ async def test_camera_entity() -> None:
     )
     await uut.initialize()
     original_image_path: Path = Path(tempfile.gettempdir()) / "image_b.jpg"
-    with patch("custom_components.supernotify.media_grab.snap_camera", return_value=original_image_path) as mock_snap_cam:
+    with patch(
+        "custom_components.supernotify.media_grab.snap_camera", return_value=original_image_path
+    ) as mock_snap_cam:
         retrieved = await snap_notification_image(uut, uut.context)
         assert retrieved == original_image_path
         assert mock_snap_cam.called
@@ -942,7 +949,9 @@ async def test_deliver_skips_image_grab_when_no_delivery_uses_camera() -> None:
         },
     )
     await uut.initialize()
-    with patch("custom_components.supernotify.notification._snap_notification_image", new_callable=AsyncMock) as mock_snap:
+    with patch(
+        "custom_components.supernotify.notification._snap_notification_image", new_callable=AsyncMock
+    ) as mock_snap:
         await uut.deliver()
     mock_snap.assert_not_called()
 
@@ -1175,7 +1184,9 @@ async def personal_delivery_context() -> TestingContext:
     return ctx
 
 
-async def test_record_result_notifies_recipient_notify_entity_on_delivery(personal_delivery_context: TestingContext) -> None:
+async def test_record_result_notifies_recipient_notify_entity_on_delivery(
+    personal_delivery_context: TestingContext,
+) -> None:
     """A successful envelope delivery updates the involved recipient's notify.recipient_<name>
     entity (record_notification()), regardless of what target form got it there - a plain
     person_id, an email/phone/mobile override, or notify.recipient_<name> itself (converted to
@@ -1187,9 +1198,13 @@ async def test_record_result_notifies_recipient_notify_entity_on_delivery(person
     await uut.initialize()
     await uut.deliver()
 
-    personal_delivery_context.people_registry.people["person.alice"].notify_entity.record_notification.assert_called_once()  # type: ignore[attr-defined,union-attr]
+    personal_delivery_context.people_registry.people[
+        "person.alice"
+    ].notify_entity.record_notification.assert_called_once()  # type: ignore[attr-defined,union-attr]
     personal_delivery_context.people_registry.people["person.bob"].notify_entity.record_notification.assert_not_called()  # type: ignore[attr-defined,union-attr]
-    personal_delivery_context.people_registry.people["person.carol"].notify_entity.record_notification.assert_not_called()  # type: ignore[attr-defined,union-attr]
+    personal_delivery_context.people_registry.people[
+        "person.carol"
+    ].notify_entity.record_notification.assert_not_called()  # type: ignore[attr-defined,union-attr]
 
 
 async def test_record_result_notifies_recipient_notify_entity_once_however_many_deliveries_reach_them() -> None:
@@ -1228,12 +1243,16 @@ async def test_record_result_passes_calling_context_to_recipient_notify_entity(
     await uut.initialize()
     await uut.deliver()
 
-    personal_delivery_context.people_registry.people["person.alice"].notify_entity.record_notification.assert_called_once_with(  # type: ignore[attr-defined,union-attr]
+    personal_delivery_context.people_registry.people[
+        "person.alice"
+    ].notify_entity.record_notification.assert_called_once_with(  # type: ignore[attr-defined,union-attr]
         calling_context
     )
 
 
-async def test_record_result_skips_recipients_without_a_notify_entity(personal_delivery_context: TestingContext) -> None:
+async def test_record_result_skips_recipients_without_a_notify_entity(
+    personal_delivery_context: TestingContext,
+) -> None:
     """A recipient with no notify_entity set (e.g. the notify platform hasn't loaded yet, or
     tests building SupernotifyAction directly without a config entry) is silently skipped -
     same tolerant fallback pattern used elsewhere for entity-less operation."""
@@ -1279,7 +1298,12 @@ async def test_contents_places_populated_exposed_fields_by_preferred_order() -> 
 
     keys = list(uut.contents())
 
-    assert keys[keys.index("message") : keys.index("message") + 4] == ["message", "spoken_message", "message_html", "priority"]
+    assert keys[keys.index("message") : keys.index("message") + 4] == [
+        "message",
+        "spoken_message",
+        "message_html",
+        "priority",
+    ]
     assert "extra_data" in keys  # populated but not in preferred_order, so still exposed, after the ordered fields
     assert keys.index("extra_data") > keys.index("priority")
 
@@ -1301,7 +1325,9 @@ async def test_delivery_provenance_records_each_source() -> None:
     """The trace says which scenario, recipient, default inclusion or the call itself switched each
     delivery on or off - the per-stage delivery_selection lists only have the combined result"""
     ctx = TestingContext(
-        recipients=[{CONF_PERSON: "person.joe", CONF_EMAIL: "joe@mctest.org", CONF_DELIVERY: {"chatty": {CONF_ENABLED: True}}}],
+        recipients=[
+            {CONF_PERSON: "person.joe", CONF_EMAIL: "joe@mctest.org", CONF_DELIVERY: {"chatty": {CONF_ENABLED: True}}}
+        ],
         deliveries={
             "chime": {CONF_TRANSPORT: "chime", CONF_INCLUSION: ["default"]},
             "chatty": {CONF_TRANSPORT: "email", CONF_ACTION: "notify.smtp", CONF_INCLUSION: ["explicit"]},

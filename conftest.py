@@ -38,7 +38,12 @@ from pytest_httpserver import HTTPServer
 
 from custom_components.supernotify.archive import NotificationArchive
 from custom_components.supernotify.common import DupeChecker
-from custom_components.supernotify.const import CONF_MOBILE_APP_ID, CONF_MOBILE_DEVICES, CONF_MOBILE_DISCOVERY, CONF_PERSON
+from custom_components.supernotify.const import (
+    CONF_MOBILE_APP_ID,
+    CONF_MOBILE_DEVICES,
+    CONF_MOBILE_DISCOVERY,
+    CONF_PERSON,
+)
 from custom_components.supernotify.context import Context
 from custom_components.supernotify.delivery import Delivery, DeliveryRegistry
 from custom_components.supernotify.hass_api import HomeAssistantAPI
@@ -215,7 +220,10 @@ def mock_people_registry(mock_hass_api: HomeAssistantAPI) -> PeopleRegistry:
         "person.bidey_in": {
             CONF_PERSON: "person.bidey_in",
             CONF_MOBILE_DISCOVERY: False,
-            CONF_MOBILE_DEVICES: [{CONF_MOBILE_APP_ID: "mobile_app_iphone"}, {CONF_MOBILE_APP_ID: "mobile_app_nophone"}],
+            CONF_MOBILE_DEVICES: [
+                {CONF_MOBILE_APP_ID: "mobile_app_iphone"},
+                {CONF_MOBILE_APP_ID: "mobile_app_nophone"},
+            ],
         },
     }
     registry.determine_occupancy.return_value = {
@@ -403,7 +411,14 @@ def uninitialized_unmocked_config(mock_hass_api: HomeAssistantAPI, tmp_path) -> 
     media_storage = MediaStorage(tmp_path / "media", days=1)
     archive = NotificationArchive({}, mock_hass_api)
     return Context(
-        mock_hass_api, people_registry, scenario_registry, delivery_registry, dupe_checker, archive, media_storage, Snoozer()
+        mock_hass_api,
+        people_registry,
+        scenario_registry,
+        delivery_registry,
+        dupe_checker,
+        archive,
+        media_storage,
+        Snoozer(),
     )
 
 
@@ -516,7 +531,9 @@ def verify_cleanup(
 
     try:
         # Verify respx.mock has been cleaned up
-        assert not respx.mock.routes, "respx.mock routes not cleaned up, maybe the test needs to be decorated with @respx.mock"
+        assert not respx.mock.routes, (
+            "respx.mock routes not cleaned up, maybe the test needs to be decorated with @respx.mock"
+        )
     finally:
         # Clear mock routes not break subsequent tests
         respx.mock.clear()

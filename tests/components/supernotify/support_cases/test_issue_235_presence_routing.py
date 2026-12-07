@@ -242,7 +242,9 @@ async def test_reported_config_notifies_every_device_not_just_the_configured_one
     """`target_usage: no_action` adds the configured phone to recipient-based expansion,
     rather than using it instead - reaching Alex's other phone, and even Sam's, although
     they're away and not the delivery this is meant to be."""
-    uut = Notification(reported_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]})
+    uut = Notification(
+        reported_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]}
+    )
     await uut.initialize()
     await uut.deliver()
     await hass.async_block_till_done()
@@ -260,7 +262,9 @@ async def test_reported_config_fallback_fires_even_though_someone_is_home(
 ) -> None:
     """`inclusion: fallback` alone doesn't make this "last resort" - with no occupancy or
     conditions of its own, and explicitly listed in the scenario, it always fires."""
-    uut = Notification(reported_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]})
+    uut = Notification(
+        reported_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]}
+    )
     await uut.initialize()
     await uut.deliver()
     await hass.async_block_till_done()
@@ -271,7 +275,9 @@ async def test_reported_config_fallback_fires_even_though_someone_is_home(
 async def test_corrected_config_notifies_only_the_person_at_home_on_their_own_device(
     corrected_config: TestingContext, hass: HomeAssistant
 ) -> None:
-    uut = Notification(corrected_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]})
+    uut = Notification(
+        corrected_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]}
+    )
     await uut.initialize()
     await uut.deliver()
     await hass.async_block_till_done()
@@ -288,7 +294,9 @@ async def test_corrected_config_falls_back_to_everyone_when_nobody_home(
 ) -> None:
     hass.states.async_set("person.alex", "not_home")
 
-    uut = Notification(corrected_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]})
+    uut = Notification(
+        corrected_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]}
+    )
     await uut.initialize()
     await uut.deliver()
     await hass.async_block_till_done()
@@ -307,7 +315,9 @@ async def test_simplified_config_notifies_only_the_person_at_home_on_all_their_d
 ) -> None:
     """Caveat versus CORRECTED_YAML: `occupancy: only_in` narrows by *recipient*, not by
     device - Alex gets notified on both their phones, not just one named one."""
-    uut = Notification(simplified_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]})
+    uut = Notification(
+        simplified_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]}
+    )
     await uut.initialize()
     await uut.deliver()
     await hass.async_block_till_done()
@@ -325,7 +335,9 @@ async def test_simplified_config_falls_back_to_everyone_when_nobody_home(
 ) -> None:
     hass.states.async_set("person.alex", "not_home")
 
-    uut = Notification(simplified_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]})
+    uut = Notification(
+        simplified_config, "Test presence dependent", action_data={"apply_scenarios": ["presence_dependent"]}
+    )
     await uut.initialize()
     await uut.deliver()
     await hass.async_block_till_done()

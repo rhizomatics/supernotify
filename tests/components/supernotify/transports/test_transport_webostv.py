@@ -55,7 +55,9 @@ async def test_standard_delivery_only_when_integration_set_up(hass: HomeAssistan
 
 
 async def test_sends_to_each_tv_by_its_own_action(hass: HomeAssistant) -> None:
-    ctx, calls, (lounge, bedroom) = await setup(hass, ("Lounge TV", "lounge_tv", "on"), ("Bedroom TV", "bedroom_tv", "on"))
+    ctx, calls, (lounge, bedroom) = await setup(
+        hass, ("Lounge TV", "lounge_tv", "on"), ("Bedroom TV", "bedroom_tv", "on")
+    )
 
     uut = Notification(ctx, "Dinner is ready", target=[lounge, bedroom])
     await uut.initialize()

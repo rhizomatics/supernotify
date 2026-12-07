@@ -72,7 +72,9 @@ async def test_unique_target_categories_dont_overlap_across_transports() -> None
                     assert not _categories_could_collide(category_a, category_b), (
                         f"{name_a} and {name_b} both claim entities matching {category_a!r}/{category_b!r}"
                     )
-                elif not isinstance(category_a, TargetEntityCategory) and not isinstance(category_b, TargetEntityCategory):
+                elif not isinstance(category_a, TargetEntityCategory) and not isinstance(
+                    category_b, TargetEntityCategory
+                ):
                     assert category_a != category_b, f"{name_a} and {name_b} both claim category {category_a!r}"
 
 
@@ -112,7 +114,9 @@ async def _rich_context(hass: HomeAssistant) -> TestingContext:
 
     ent_reg = er.async_get(hass)
     ent_reg.async_get_or_create("notify", "html5", "html5-unique-id", suggested_object_id="unique_html5_browser")
-    ent_reg.async_get_or_create("notify", "alexa_devices", "alexa-unique-id", suggested_object_id="unique_alexa_kitchen")
+    ent_reg.async_get_or_create(
+        "notify", "alexa_devices", "alexa-unique-id", suggested_object_id="unique_alexa_kitchen"
+    )
     hass.states.async_set("media_player.ambiguous_player", "idle")
     # notify_entity is only viable once at least one notify.* entity exists at all - this one
     # is deliberately unregistered (no platform), so it's only ever a fallback match
@@ -153,7 +157,16 @@ async def test_unique_target_categories_concrete_disambiguation(hass: HomeAssist
     # part of the invariant this test is guarding. Real exclusivity for these two specific
     # entities is still Target.select()'s job once a delivery is actually built.
     assert list(uut.selected_deliveries) == unordered(
-        "email", "sms", "mobile_push", "discord", "matrix", "mqtt", "telegram", "html5", "alexa_devices", "notify_entity"
+        "email",
+        "sms",
+        "mobile_push",
+        "discord",
+        "matrix",
+        "mqtt",
+        "telegram",
+        "html5",
+        "alexa_devices",
+        "notify_entity",
     )
 
 
@@ -180,7 +193,16 @@ async def test_unique_target_categories_concrete_disambiguation_via_flat_list_pr
     await uut.initialize()
 
     assert list(uut.selected_deliveries) == unordered(
-        "email", "sms", "mobile_push", "discord", "matrix", "mqtt", "telegram", "html5", "alexa_devices", "notify_entity"
+        "email",
+        "sms",
+        "mobile_push",
+        "discord",
+        "matrix",
+        "mqtt",
+        "telegram",
+        "html5",
+        "alexa_devices",
+        "notify_entity",
     )
 
 
@@ -211,7 +233,16 @@ async def test_maximal_notification_selects_expected_deliveries(hass: HomeAssist
     await uut.initialize()
 
     assert list(uut.selected_deliveries) == unordered(
-        "email", "sms", "mobile_push", "discord", "matrix", "mqtt", "telegram", "html5", "alexa_devices", "notify_entity"
+        "email",
+        "sms",
+        "mobile_push",
+        "discord",
+        "matrix",
+        "mqtt",
+        "telegram",
+        "html5",
+        "alexa_devices",
+        "notify_entity",
     )
     for never_auto in ("kodi", "tts", "media", "chime", "alexa_media_player"):
         assert never_auto not in uut.selected_deliveries

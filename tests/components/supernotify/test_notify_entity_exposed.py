@@ -109,7 +109,11 @@ async def test_existing_notify_entity_raises_repair(hass: HomeAssistant) -> None
     issue = ir.async_get(hass).async_get_issue(DOMAIN, "notify_entity_scenario_rain")
     assert issue is not None
     assert issue.translation_key == "notify_entity_exists"
-    assert issue.translation_placeholders == {"entity_id": "notify.its_raining_again", "kind": "scenario", "name": "rain"}
+    assert issue.translation_placeholders == {
+        "entity_id": "notify.its_raining_again",
+        "kind": "scenario",
+        "name": "rain",
+    }
     assert calls == []
 
 
@@ -265,7 +269,9 @@ async def test_scenario_notify_entity_reaches_area_target(hass: HomeAssistant) -
     registry.async_get_or_create("switch", "testing", "hall_chime", suggested_object_id="hall_chime")
     engine, calls = await _setup(
         hass,
-        scenarios={"rain": {"notify_entity": "its_raining_again", "delivery": {"chat": {"target": {"area_id": area.id}}}}},
+        scenarios={
+            "rain": {"notify_entity": "its_raining_again", "delivery": {"chat": {"target": {"area_id": area.id}}}}
+        },
         chat={"target_required": "always"},
     )
 
@@ -321,7 +327,9 @@ async def test_delivery_notify_entity_as_target_is_short_circuited(hass: HomeAss
 
 
 async def test_notify_entity_as_target_adds_to_scenarios_and_deliveries_asked_for(hass: HomeAssistant) -> None:
-    engine, _calls = await _setup(hass, scenarios={"rain": RAIN_SCENARIO, "other": {}}, chat={"notify_entity": "family_chat"})
+    engine, _calls = await _setup(
+        hass, scenarios={"rain": RAIN_SCENARIO, "other": {}}, chat={"notify_entity": "family_chat"}
+    )
 
     notification = await engine.async_send_message(
         "Raining",
@@ -359,7 +367,9 @@ async def _relay_setup(hass: HomeAssistant, relay: dict[str, Any]) -> list[dict[
         {
             DOMAIN: {
                 "dupe_check": {"dupe_policy": "dupe_policy_none"},
-                "delivery": {"relay": {"transport": "generic", "notify_entity": "relay", "inclusion": ["explicit"], **relay}},
+                "delivery": {
+                    "relay": {"transport": "generic", "notify_entity": "relay", "inclusion": ["explicit"], **relay}
+                },
             }
         },
     )
@@ -379,7 +389,9 @@ async def test_own_notify_entity_in_delivery_target_is_dropped(hass: HomeAssista
     await _send_and_settle(hass, "notify.relay")
 
     # only the call made here, rather than the delivery calling notify.relay back, over and over
-    relayed = [c for c in calls if c["service"] == "send_message" and "notify.relay" in str(c["service_data"].get("entity_id"))]
+    relayed = [
+        c for c in calls if c["service"] == "send_message" and "notify.relay" in str(c["service_data"].get("entity_id"))
+    ]
     assert len(relayed) == 1
 
 

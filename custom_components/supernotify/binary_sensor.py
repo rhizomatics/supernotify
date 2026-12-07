@@ -94,9 +94,13 @@ async def async_setup_entry(
     entities: list[BinarySensorEntity] = []
     for scenario in service.context.scenario_registry.scenarios.values():
         if service.context.scenario_registry.scenario_has_state(scenario):
-            sensor_class = SupernotifyScenarioManualBinarySensor if scenario.is_manual else SupernotifyScenarioBinarySensor
+            sensor_class = (
+                SupernotifyScenarioManualBinarySensor if scenario.is_manual else SupernotifyScenarioBinarySensor
+            )
             entities.append(sensor_class(scenario, service.context.scenario_registry, device_info))
-        elif entity_id := entity_registry.async_get_entity_id(Platform.BINARY_SENSOR, DOMAIN, f"scenario_{scenario.name}"):
+        elif entity_id := entity_registry.async_get_entity_id(
+            Platform.BINARY_SENSOR, DOMAIN, f"scenario_{scenario.name}"
+        ):
             # an install from before that has since opted out with expose_state - remove it
             # rather than leave it as an entity that's no longer provided
             _LOGGER.info("SUPERNOTIFY Removing binary_sensor for scenario %s, it has no state to show", scenario.name)
@@ -285,7 +289,9 @@ class SupernotifyLegacyBinarySensor(BinarySensorEntity):
     _attr_entity_registry_enabled_default = False
     _attr_should_poll = False
 
-    def __init__(self, kind: str, model: Delivery | Transport, registry: DeliveryRegistry, device_info: DeviceInfo) -> None:
+    def __init__(
+        self, kind: str, model: Delivery | Transport, registry: DeliveryRegistry, device_info: DeviceInfo
+    ) -> None:
         self._model = model
         self._registry = registry
         self._key = f"{kind}_{model.name}"

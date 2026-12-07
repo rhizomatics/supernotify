@@ -78,7 +78,9 @@ async def _setup(
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     if sentence_commands:
-        hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_LLM_TOOLS: {CONF_SENTENCE_COMMANDS: True}})
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_LLM_TOOLS: {CONF_SENTENCE_COMMANDS: True}}
+        )
         await hass.async_block_till_done()
     return entry.runtime_data, calls
 
@@ -119,7 +121,9 @@ async def test_notify_asks_which_when_first_name_shared(hass: HomeAssistant) -> 
 async def test_full_name_wins_over_shared_first_name(hass: HomeAssistant) -> None:
     engine, calls = await _setup(hass, extra_people={"person.jey_smith": "Jey Smith"})
 
-    assert await async_respond(engine, "notify", {"name": "jey smith", "message": "hi"}, Context()) == "Sent to jey smith"
+    assert (
+        await async_respond(engine, "notify", {"name": "jey smith", "message": "hi"}, Context()) == "Sent to jey smith"
+    )
     assert len(calls) == 1
 
 
@@ -220,7 +224,9 @@ async def test_snooze_until_time(
     assert dt_util.as_local(snooze.snooze_until).strftime("%Y-%m-%d %H:%M") == expected
 
 
-@pytest.mark.parametrize("spoken", ["30", "25:00", "2500", "13pm", "teatime", "half three", "half past thirteen", "past three"])
+@pytest.mark.parametrize(
+    "spoken", ["30", "25:00", "2500", "13pm", "teatime", "half three", "half past thirteen", "past three"]
+)
 async def test_snooze_until_must_be_a_time(hass: HomeAssistant, spoken: str) -> None:
     engine, _calls = await _setup(hass)
 
@@ -235,7 +241,9 @@ async def test_snooze_until_time_for_tag(hass: HomeAssistant, freezer: FrozenDat
     hass.states.async_set("camera.driveway", "idle", {"friendly_name": "Driveway mainStream"})
     engine, _calls = await _setup(hass)
 
-    response = await async_respond(engine, "snooze_until", {"tag": "the Driveway", "time": "6am"}, Context(user_id=JEY_USER_ID))
+    response = await async_respond(
+        engine, "snooze_until", {"tag": "the Driveway", "time": "6am"}, Context(user_id=JEY_USER_ID)
+    )
 
     assert response == "Snoozed your notifications for Driveway (camera.driveway) until 6:00am"
     [snooze] = engine.context.snoozer.snoozes.values()
@@ -310,7 +318,9 @@ async def test_italian_snooze_telecamera(hass: HomeAssistant) -> None:
 
 async def test_snooze_tag_names_entity_by_alias(hass: HomeAssistant) -> None:
     entity_registry = er.async_get(hass)
-    entity_registry.async_get_or_create("binary_sensor", "test", "probe", suggested_object_id="driveway_probe_water_leak")
+    entity_registry.async_get_or_create(
+        "binary_sensor", "test", "probe", suggested_object_id="driveway_probe_water_leak"
+    )
     entity_registry.async_update_entity("binary_sensor.driveway_probe_water_leak", aliases=["Probe"])
     hass.states.async_set("binary_sensor.driveway_probe_water_leak", "off", {"friendly_name": "Moisture"})
     engine, _calls = await _setup(hass)
@@ -327,7 +337,9 @@ async def test_snooze_tag_covers_everything_named(hass: HomeAssistant) -> None:
 
     response = await async_respond(engine, "snooze_hour", {"tag": "driveway"}, Context())
 
-    assert response.startswith("Snoozed all notifications for driveway (driveway, camera.driveway, light.driveway) until ")
+    assert response.startswith(
+        "Snoozed all notifications for driveway (driveway, camera.driveway, light.driveway) until "
+    )
     [snooze] = engine.context.snoozer.snoozes.values()
     assert snooze.target == "driveway"
 
@@ -394,7 +406,9 @@ async def test_silence_then_resume(hass: HomeAssistant) -> None:
     engine, _calls = await _setup(hass)
     asker = Context(user_id=JEY_USER_ID)
 
-    assert await async_respond(engine, "silence", {}, asker) == "Silenced your notifications until you turn them back on"
+    assert (
+        await async_respond(engine, "silence", {}, asker) == "Silenced your notifications until you turn them back on"
+    )
     [snooze] = engine.context.snoozer.snoozes.values()
     assert snooze.snooze_until is None
 
@@ -566,7 +580,9 @@ async def test_language_without_responses_answers_in_english(hass: HomeAssistant
 async def test_italian_notify_named_recipient(hass: HomeAssistant) -> None:
     engine, calls = await _setup(hass)
 
-    response = await async_respond(engine, "notify", {"name": "Jey Burrows", "message": "la cena è pronta"}, Context(), "it")
+    response = await async_respond(
+        engine, "notify", {"name": "Jey Burrows", "message": "la cena è pronta"}, Context(), "it"
+    )
 
     assert response == "Inviata a Jey Burrows"
     assert [c.data["message"] for c in calls] == ["la cena è pronta"]

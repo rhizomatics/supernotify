@@ -57,7 +57,11 @@ def test_counts_per_local_day(rome: None) -> None:
         _entry(
             dt.datetime(2026, 10, 4, 9, 15, tzinfo=ROME),
             outcome="partial_delivery",
-            deliveries={"push": {"success": [{}]}, "alexa": {"error": [{}]}, "email": {"skipped": {"suppression_reason": "X"}}},
+            deliveries={
+                "push": {"success": [{}]},
+                "alexa": {"error": [{}]},
+                "email": {"skipped": {"suppression_reason": "X"}},
+            },
             scenarios=["morning"],
         ),
         _entry(dt.datetime(2026, 10, 4, 9, 20, tzinfo=ROME), outcome="DUPE", deliveries={}),
@@ -82,7 +86,10 @@ def test_counts_per_local_day(rome: None) -> None:
 
 def test_older_files_with_scenarios_by_name(rome: None) -> None:
     entries = [
-        _entry(dt.datetime(2026, 9, 25, 15, 51, tzinfo=ROME), scenarios={"multi_home": {"name": "multi_home"}, "afternoon": {}})
+        _entry(
+            dt.datetime(2026, 9, 25, 15, 51, tzinfo=ROME),
+            scenarios={"multi_home": {"name": "multi_home"}, "afternoon": {}},
+        )
     ]
 
     assert summarize_by_day(entries)["days"][0]["scenarios"] == {"multi_home": 1, "afternoon": 1}
@@ -237,7 +244,12 @@ async def test_action_cached_matches_filters_and_purge(hass: HomeAssistant, tmp_
     await hass.config.async_set_time_zone("Europe/Rome")
     now = dt_util.now()
     names: list[pathlib.Path] = []
-    for i, (outcome, priority) in enumerate([("success", "high"), ("error", "medium"), ("success", "low"), ("dupe", "medium")]):
+    for i, (outcome, priority) in enumerate([
+        ("success", "high"),
+        ("error", "medium"),
+        ("success", "low"),
+        ("dupe", "medium"),
+    ]):
         created = now - dt.timedelta(hours=i * 7)
         entry = _entry(created, outcome=outcome, priority=priority)
         entry["id"] = f"f{i}"

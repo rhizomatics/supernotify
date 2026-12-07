@@ -78,7 +78,9 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-ENGLISH_TRANSLATIONS = pathlib.Path(__file__).parents[3] / "custom_components" / "supernotify" / "translations" / "en.json"
+ENGLISH_TRANSLATIONS = (
+    pathlib.Path(__file__).parents[3] / "custom_components" / "supernotify" / "translations" / "en.json"
+)
 
 
 async def english_translations(category: str) -> dict[str, str]:
@@ -119,7 +121,9 @@ def assert_clean_notification(
     if expected_delivered is not None:
         assert notobj["delivered"] == expected_delivered
     elif expected_deliveries:
-        assert notobj["delivered"] == sum(len(v.get(EnvelopeOutcome.SUCCESS, ())) for v in notobj["deliveries"].values())  # type: ignore
+        assert notobj["delivered"] == sum(
+            len(v.get(EnvelopeOutcome.SUCCESS, ())) for v in notobj["deliveries"].values()
+        )  # type: ignore
     assert notobj["failed"] == 0
 
     delivered_total: int = 0
@@ -410,7 +414,9 @@ class TestingContext(Context):
                 for action_or_action_kwargs in actions:
                     if isinstance(action_or_action_kwargs, dict):
                         action = action_or_action_kwargs.pop("action", "test_action")
-                        self.services[domain][action] = DummyService(self.hass, domain, action, **action_or_action_kwargs)
+                        self.services[domain][action] = DummyService(
+                            self.hass, domain, action, **action_or_action_kwargs
+                        )
                     else:
                         self.services[domain][action_or_action_kwargs] = DummyService(
                             self.hass, domain, action_or_action_kwargs
@@ -437,7 +443,9 @@ class TestingContext(Context):
             # instead, also pass transport_types=TRANSPORTS explicitly
             if transport_types is None and viable_transport_types is None:
                 transport_types = TRANSPORTS
-            resolved_transport_types = _resolve_transport_types(transport_types, viable_transport_types, set(transport_configs))
+            resolved_transport_types = _resolve_transport_types(
+                transport_types, viable_transport_types, set(transport_configs)
+            )
 
         delivery_registry = DeliveryRegistry(
             deliveries=self.config.get(CONF_DELIVERY) or {},
@@ -618,7 +626,10 @@ def register_mobile_app(
 
         # device.name seems to be derived from title, not the name supplied here
         hass_api._hass.services.async_register(
-            "notify", slugify(f"mobile_app_{device_name}"), service_func=fake_service, supports_response=SupportsResponse.NONE
+            "notify",
+            slugify(f"mobile_app_{device_name}"),
+            service_func=fake_service,
+            supports_response=SupportsResponse.NONE,
         )
     entity_registry: EntityRegistry | None = hass_api._entity_registry()
     if entity_registry and device_entry:

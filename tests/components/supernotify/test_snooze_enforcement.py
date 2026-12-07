@@ -41,7 +41,9 @@ def _delivered(uut: Notification) -> bool:
 async def test_everyone_delivery_snooze_suppresses_delivery(hass: HomeAssistant) -> None:
     ctx = TestingContext(homeassistant=hass, yaml=YAML, services={"notify": ["smtp"]})
     await ctx.test_initialize()
-    ctx.snoozer.handle_command_event(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_email"}))
+    ctx.snoozer.handle_command_event(
+        Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_email"})
+    )
 
     assert not _delivered(await _send(ctx, "Something happened"))
 
@@ -62,7 +64,9 @@ async def test_everyone_tag_snooze_matches_data_entity_id_or_camera(hass: HomeAs
     hass.states.async_set("camera.driveway", "idle", {"friendly_name": "Driveway mainStream"})
     ctx = TestingContext(homeassistant=hass, yaml=YAML, services={"notify": ["smtp"]})
     await ctx.test_initialize()
-    ctx.snoozer.handle_command_event(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_TAG_driveway"}))
+    ctx.snoozer.handle_command_event(
+        Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_TAG_driveway"})
+    )
 
     frigate = Notification(ctx, message="Car on the driveway", action_data={"data": {"entity_id": "camera.driveway"}})
     await frigate.initialize()
@@ -130,7 +134,9 @@ async def test_tag_snooze_matches_a_script_started_by_an_automation(hass: HomeAs
     hass.states.async_set("script.chime", "on", {"friendly_name": "Hour Chime"}, context=script_run)
     ctx = TestingContext(homeassistant=hass, yaml=YAML, services={"notify": ["smtp"]})
     await ctx.test_initialize()
-    ctx.snoozer.register_snooze(CommandType.SNOOZE, QualifiedTargetType.TAG, "hour chime", RecipientType.EVERYONE, None, None)
+    ctx.snoozer.register_snooze(
+        CommandType.SNOOZE, QualifiedTargetType.TAG, "hour chime", RecipientType.EVERYONE, None, None
+    )
 
     uut = Notification(ctx, message="Ten o'clock", ha_context=script_run)
     await uut.initialize()
@@ -275,8 +281,12 @@ async def test_mobile_snooze_on_every_device_of_a_person_suppresses_only_that_pe
 
 def test_snooze_target_with_underscores() -> None:
     uut = Snoozer()
-    uut.handle_command_event(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_CAMERA_camera.front_door"}))
-    uut.handle_command_event(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_plain_email"}))
+    uut.handle_command_event(
+        Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_CAMERA_camera.front_door"})
+    )
+    uut.handle_command_event(
+        Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_plain_email"})
+    )
 
     assert sorted((s.target_type, s.target) for s in uut.snoozes.values()) == [
         (QualifiedTargetType.CAMERA, "camera.front_door"),

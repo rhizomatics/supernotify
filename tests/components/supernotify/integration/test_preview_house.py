@@ -13,7 +13,13 @@ if TYPE_CHECKING:
 
 async def test_configured_from_the_demo_integration(hass: HomeAssistant, preview_house: House) -> None:
     context = hass.config_entries.async_entries("supernotify")[0].runtime_data.context
-    assert sorted(context.delivery_registry.deliveries) == ["chime_siren_all", "media", "notify_entity", "persistent", "tts"]
+    assert sorted(context.delivery_registry.deliveries) == [
+        "chime_siren_all",
+        "media",
+        "notify_entity",
+        "persistent",
+        "tts",
+    ]
     assert sorted(context.people_registry.people) == ["person.alice", "person.bob"]
 
 

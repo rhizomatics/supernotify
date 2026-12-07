@@ -11,7 +11,13 @@ from custom_components.supernotify.const import (
     PRIORITY_MEDIUM,
 )
 from custom_components.supernotify.delivery import Delivery
-from custom_components.supernotify.model import CommandType, GlobalTargetType, QualifiedTargetType, RecipientType, Target
+from custom_components.supernotify.model import (
+    CommandType,
+    GlobalTargetType,
+    QualifiedTargetType,
+    RecipientType,
+    Target,
+)
 from custom_components.supernotify.snoozer import STORAGE_KEY, STORAGE_VERSION, Snooze, Snoozer
 from custom_components.supernotify.transports.email import EmailTransport
 
@@ -66,13 +72,17 @@ def test_check_notification_for_snooze_global(mock_context: Context) -> None:
 
     uut.handle_command_event(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_EVERYTHING"}))
     assert uut.is_global_snooze()
-    assert uut.current_snoozes(PRIORITY_MEDIUM, delivery) == [(Snooze(GlobalTargetType.EVERYTHING, RecipientType.EVERYONE))]
+    assert uut.current_snoozes(PRIORITY_MEDIUM, delivery) == [
+        (Snooze(GlobalTargetType.EVERYTHING, RecipientType.EVERYONE))
+    ]
 
     uut.handle_command_event(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_NONCRITICAL"}))
     assert not uut.is_global_snooze(PRIORITY_CRITICAL)
     assert uut.current_snoozes(PRIORITY_CRITICAL, delivery) == []
     assert uut.is_global_snooze()
-    assert uut.current_snoozes(PRIORITY_MEDIUM, delivery) == [Snooze(GlobalTargetType.EVERYTHING, RecipientType.EVERYONE)]
+    assert uut.current_snoozes(PRIORITY_MEDIUM, delivery) == [
+        Snooze(GlobalTargetType.EVERYTHING, RecipientType.EVERYONE)
+    ]
 
 
 def test_check_notification_for_snooze_qualified(mock_context: Context, mock_people_registry: PeopleRegistry) -> None:
@@ -161,7 +171,9 @@ def test_current_snoozes_delivery_and_priority(mock_context) -> None:
     delivery = Delivery("email", {}, EmailTransport(mock_context))
     uut = Snoozer()
     uut.register_snooze(CommandType.SNOOZE, QualifiedTargetType.DELIVERY, "email", RecipientType.EVERYONE, None, None)
-    uut.register_snooze(CommandType.SNOOZE, QualifiedTargetType.PRIORITY, PRIORITY_MEDIUM, RecipientType.EVERYONE, None, None)
+    uut.register_snooze(
+        CommandType.SNOOZE, QualifiedTargetType.PRIORITY, PRIORITY_MEDIUM, RecipientType.EVERYONE, None, None
+    )
     snoozes = uut.current_snoozes(PRIORITY_MEDIUM, delivery)
     assert len(snoozes) == 2
 
@@ -176,7 +188,9 @@ def test_current_snoozes_unhandled_target_type(mock_context) -> None:
 
 
 def test_snooze_to_storage_dict_round_trip_global() -> None:
-    snooze = Snooze(GlobalTargetType.NONCRITICAL, RecipientType.EVERYONE, snooze_for=timedelta(minutes=30), reason="quiet time")
+    snooze = Snooze(
+        GlobalTargetType.NONCRITICAL, RecipientType.EVERYONE, snooze_for=timedelta(minutes=30), reason="quiet time"
+    )
     restored = Snooze.from_storage_dict(snooze.to_storage_dict())
     assert restored is not None
     assert restored == snooze  # short_key() equality
@@ -211,7 +225,9 @@ def test_snooze_to_storage_dict_round_trip_qualified_with_recipient() -> None:
 
 def test_snooze_from_storage_dict_malformed_returns_none() -> None:
     assert Snooze.from_storage_dict({}) is None
-    assert Snooze.from_storage_dict({"target_type_class": "GlobalTargetType", "target_type": "NOT_A_REAL_VALUE"}) is None
+    assert (
+        Snooze.from_storage_dict({"target_type_class": "GlobalTargetType", "target_type": "NOT_A_REAL_VALUE"}) is None
+    )
 
 
 def test_snoozer_persist_is_noop_without_hass_api() -> None:
@@ -225,7 +241,9 @@ def test_snoozer_persist_is_noop_without_hass_api() -> None:
     assert len(uut.snoozes) == 1  # no exception raised trying to persist
 
 
-async def test_snoozer_initialize_with_no_prior_storage(unmocked_hass_api: HomeAssistantAPI, hass_storage: dict) -> None:
+async def test_snoozer_initialize_with_no_prior_storage(
+    unmocked_hass_api: HomeAssistantAPI, hass_storage: dict
+) -> None:
     uut = Snoozer()
     await uut.initialize(unmocked_hass_api)
     assert uut.hass_api is unmocked_hass_api
@@ -237,7 +255,9 @@ async def test_snoozer_initialize_restores_active_and_skips_expired_snoozes(
     unmocked_hass_api: HomeAssistantAPI, hass_storage: dict
 ) -> None:
     active = Snooze(GlobalTargetType.EVERYTHING, RecipientType.EVERYONE, snooze_for=timedelta(hours=1))
-    expired = Snooze(QualifiedTargetType.CAMERA, RecipientType.EVERYONE, target="Yard", snooze_for=timedelta(seconds=-1))
+    expired = Snooze(
+        QualifiedTargetType.CAMERA, RecipientType.EVERYONE, target="Yard", snooze_for=timedelta(seconds=-1)
+    )
     hass_storage[STORAGE_KEY] = {
         "version": STORAGE_VERSION,
         "data": [active.to_storage_dict(), expired.to_storage_dict()],
@@ -249,7 +269,9 @@ async def test_snoozer_initialize_restores_active_and_skips_expired_snoozes(
     assert list(uut.snoozes.values()) == [active]
 
 
-async def test_snoozer_initialize_discards_malformed_entries(unmocked_hass_api: HomeAssistantAPI, hass_storage: dict) -> None:
+async def test_snoozer_initialize_discards_malformed_entries(
+    unmocked_hass_api: HomeAssistantAPI, hass_storage: dict
+) -> None:
     good = Snooze(GlobalTargetType.EVERYTHING, RecipientType.EVERYONE)
     hass_storage[STORAGE_KEY] = {
         "version": STORAGE_VERSION,

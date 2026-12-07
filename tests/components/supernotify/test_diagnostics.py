@@ -109,7 +109,9 @@ async def test_diagnostics_includes_open_issues(hass: HomeAssistant, mock_hass: 
         translation_key="scenario_delivery",
         translation_placeholders={"scenario": "night", "delivery": "fax", "deliveries": "persistent"},
     )
-    ir.async_create_issue(hass, "other", "not_ours", is_fixable=False, severity=ir.IssueSeverity.WARNING, translation_key="x")
+    ir.async_create_issue(
+        hass, "other", "not_ours", is_fixable=False, severity=ir.IssueSeverity.WARNING, translation_key="x"
+    )
 
     diagnostics = await async_get_config_entry_diagnostics(hass, _entry(hass, service))
 

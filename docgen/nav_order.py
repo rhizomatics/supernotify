@@ -88,7 +88,9 @@ def _retitle_sections(items: list[Any]) -> None:
                 item.children = _tag_links(item)
             pages = PAGE_ORDER.get(item.title)
             if pages:
-                item.children.sort(key=lambda c: pages.index(Path(_key(c)).name) if Path(_key(c)).name in pages else len(pages))
+                item.children.sort(
+                    key=lambda c: pages.index(Path(_key(c)).name) if Path(_key(c)).name in pages else len(pages)
+                )
             first = SUBSECTION_ORDER.get(item.title)
             if first:
                 # stable sort, so pages and unlisted sub-sections keep their folder order

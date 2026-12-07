@@ -207,7 +207,9 @@ class MockCameraEntity(camera.Camera):
 
     _attr_name = "Test"
 
-    def __init__(self, filename: Path | None = None, name: str = "porch", area_id: str | None = None, index: int = 0) -> None:
+    def __init__(
+        self, filename: Path | None = None, name: str = "porch", area_id: str | None = None, index: int = 0
+    ) -> None:
         super().__init__()
         self.filename = filename
         self.camera_name = name

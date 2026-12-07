@@ -41,7 +41,9 @@ GENERIC = {
 async def _entry(hass: HomeAssistant, yaml_config: dict[str, Any] | None = None, **kwargs: Any) -> MockConfigEntry:
     entry = MockConfigEntry(domain=DOMAIN, data={"recipients_discovery": False}, options={}, **kwargs)
     entry.add_to_hass(hass)
-    assert await async_setup_component(hass, DOMAIN, {DOMAIN: {"delivery": DELIVERY} if yaml_config is None else yaml_config})
+    assert await async_setup_component(
+        hass, DOMAIN, {DOMAIN: {"delivery": DELIVERY} if yaml_config is None else yaml_config}
+    )
     await hass.async_block_till_done()
     return entry
 
@@ -168,7 +170,12 @@ async def test_no_transports_to_add(hass: HomeAssistant) -> None:
 
 async def test_transports_offered_only_with_their_integration(hass: HomeAssistant) -> None:
     entry = await _entry(hass)
-    integrations = {"discord": "discord", "gotify": "gotify", "pushover": "pushover", "alexa_media_player": "alexa_media"}
+    integrations = {
+        "discord": "discord",
+        "gotify": "gotify",
+        "pushover": "pushover",
+        "alexa_media_player": "alexa_media",
+    }
 
     def offered(result: SubentryFlowResult) -> set[str]:
         return set(result["data_schema"].schema["transport"].config["options"])
@@ -248,7 +255,9 @@ async def test_not_loaded(hass: HomeAssistant) -> None:
     subentry = _transports(entry)["generic"]
     result = await _start(hass, entry, SOURCE_RECONFIGURE, subentry_id=subentry.subentry_id)
     result = await _configure(
-        hass, result, {"enabled": True, "advanced": {"load": False}, "delivery_defaults": {"action": "notify.send_message"}}
+        hass,
+        result,
+        {"enabled": True, "advanced": {"load": False}, "delivery_defaults": {"action": "notify.send_message"}},
     )
     assert result["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
@@ -271,7 +280,9 @@ async def test_connection(hass: HomeAssistant) -> None:
     result = await _start(hass, entry, SOURCE_RECONFIGURE, subentry_id=subentry.subentry_id)
     connection = _section(result, "connection")
     # first, where there is one
-    assert [str(k) for k in result["data_schema"].schema if str(k) in ("connection", "delivery_defaults", "advanced")] == [
+    assert [
+        str(k) for k in result["data_schema"].schema if str(k) in ("connection", "delivery_defaults", "advanced")
+    ] == [
         "connection",
         "delivery_defaults",
         "advanced",
@@ -332,7 +343,11 @@ async def test_invalid_transport(hass: HomeAssistant) -> None:
     result = await _configure(
         hass,
         result,
-        {"enabled": True, "advanced": {"load": True}, "delivery_defaults_targets": {"custom_target": ["email:not-an-address"]}},
+        {
+            "enabled": True,
+            "advanced": {"load": True},
+            "delivery_defaults_targets": {"custom_target": ["email:not-an-address"]},
+        },
     )
     assert result["errors"] == {"base": "invalid_custom_target"}
 
@@ -377,7 +392,12 @@ def test_raw_config_round_trips(hass: HomeAssistant) -> None:
     }
     validated = TRANSPORT_SCHEMA(raw)
     assert as_raw_config(TRANSPORT_SCHEMA(as_raw_config(validated))) == as_raw_config(validated)
-    assert as_raw_config({"t": Template("{{ 1 }}", hass), "at": dt.time(7, 30), "for": dt.timedelta(minutes=5), "s": {1}}) == {
+    assert as_raw_config({
+        "t": Template("{{ 1 }}", hass),
+        "at": dt.time(7, 30),
+        "for": dt.timedelta(minutes=5),
+        "s": {1},
+    }) == {
         "t": "{{ 1 }}",
         "at": "07:30:00",
         "for": "0:05:00",
@@ -443,7 +463,9 @@ async def test_deprecated_settings_raise_repair_cleared_by_saving(hass: HomeAssi
 
 
 async def test_deprecated_repair_cleared_for_removed_transport(hass: HomeAssistant) -> None:
-    subentry_data = ConfigSubentryData(data=DEPRECATED, subentry_type=SUBENTRY_TYPE_TRANSPORT, title="chime", unique_id="chime")
+    subentry_data = ConfigSubentryData(
+        data=DEPRECATED, subentry_type=SUBENTRY_TYPE_TRANSPORT, title="chime", unique_id="chime"
+    )
     entry = await _entry(hass, subentries_data=[subentry_data])
     assert ir.async_get(hass).async_get_issue(DOMAIN, "transport_chime_deprecated_config") is not None
     hass.config_entries.async_remove_subentry(entry, _transports(entry)["chime"].subentry_id)
@@ -503,7 +525,9 @@ async def test_form_shows_what_is_stored(hass: HomeAssistant) -> None:
     assert shown["connection"] == {"host": "smtp.example.com", "port": 587}
     assert shown["delivery_defaults_advanced"]["options"] == {"sender": "hass@example.com"}
     assert shown["delivery_defaults_targets"]["target_usage"] == "fixed"
-    assert shown["delivery_defaults_targets"]["target"] == {"entity_id": ["media_player.kitchen", "media_player.studio"]}
+    assert shown["delivery_defaults_targets"]["target"] == {
+        "entity_id": ["media_player.kitchen", "media_player.studio"]
+    }
 
 
 async def test_alias_names_device_and_is_kept(hass: HomeAssistant) -> None:

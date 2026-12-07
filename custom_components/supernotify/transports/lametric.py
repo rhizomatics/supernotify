@@ -195,7 +195,9 @@ class LaMetricTransport(Transport):
         # 2. Displays to send to, from device_id in data or LaMetric notify entity targets
         device_ids: list[str] = self.device_ids(envelope, raw_data.pop("device_id", None))
         if not device_ids:
-            _LOGGER.warning("SUPERNOTIFY lametric: no LaMetric notify entity target or device_id in delivery data, skipping")
+            _LOGGER.warning(
+                "SUPERNOTIFY lametric: no LaMetric notify entity target or device_id in delivery data, skipping"
+            )
             envelope.skipped = 1
             envelope.skip_reason = SuppressionReason.NO_TARGET
             return False
@@ -212,7 +214,9 @@ class LaMetricTransport(Transport):
         sn_priority = envelope.priority or "medium"
         final_priority = _PRIORITY_MAP.get(sn_priority, "info")
         final_cycles = lametric_cycles if lametric_cycles is not None else _CYCLES_MAP.get(sn_priority, 1)
-        final_icon_type = lametric_icon_type if lametric_icon_type is not None else _ICON_TYPE_MAP.get(sn_priority, "none")
+        final_icon_type = (
+            lametric_icon_type if lametric_icon_type is not None else _ICON_TYPE_MAP.get(sn_priority, "none")
+        )
         final_sound = lametric_sound if lametric_sound is not None else _SOUND_MAP.get(sn_priority)
         final_icon = lametric_icon if lametric_icon is not None else _ICON_MAP.get(sn_priority)
 

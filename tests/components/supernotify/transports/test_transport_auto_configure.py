@@ -127,7 +127,9 @@ async def test_unused_transport_log_level_depends_on_config(
 ) -> None:
     """An action-configured transport nobody asked for is routine to unload, so only debug"""
     ctx = TestingContext(
-        homeassistant=hass, transport_types=[DiscordTransport], transports={TRANSPORT_DISCORD: {}} if configured else None
+        homeassistant=hass,
+        transport_types=[DiscordTransport],
+        transports={TRANSPORT_DISCORD: {}} if configured else None,
     )
     with caplog.at_level(logging.DEBUG, logger="custom_components.supernotify"):
         await ctx.test_initialize()
@@ -143,7 +145,9 @@ async def test_unused_transport_log_level_depends_on_config(
         if k not in (TRANSPORT_MQTT, TRANSPORT_TELEGRAM, TRANSPORT_NTFY, TRANSPORT_LAMETRIC)
     }.items(),
 )
-async def test_auto_configure_with_config_entry_never_matches(hass: HomeAssistant, transport_name: str, domain: str) -> None:
+async def test_auto_configure_with_config_entry_never_matches(
+    hass: HomeAssistant, transport_name: str, domain: str
+) -> None:
     entry = MockConfigEntry(domain=domain, data={})
     entry.add_to_hass(hass)
 
@@ -466,7 +470,9 @@ async def test_alexa_devices_speak_all_and_announce_all_conditional(hass: HomeAs
     MockConfigEntry(domain="alexa_devices", data={}).add_to_hass(hass)
     ent_reg = er.async_get(hass)
     ent_reg.async_get_or_create("notify", "alexa_devices", "bedroom_speak_id", suggested_object_id="bedroom_echo_speak")
-    ent_reg.async_get_or_create("notify", "alexa_devices", "kitchen_announce_id", suggested_object_id="kitchen_echo_announce")
+    ent_reg.async_get_or_create(
+        "notify", "alexa_devices", "kitchen_announce_id", suggested_object_id="kitchen_echo_announce"
+    )
     ent_reg.async_get_or_create("notify", "alexa_devices", "hall_id", suggested_object_id="hall_echo")
 
     ctx = TestingContext(homeassistant=hass)
@@ -516,7 +522,9 @@ async def test_alexa_devices_excludes_speaker_groups(hass: HomeAssistant) -> Non
     )
 
     group_device = dev_reg.async_get_or_create(
-        config_entry_id=config_entry.entry_id, identifiers={("alexa_devices", "family_room_group")}, model="Speaker Group"
+        config_entry_id=config_entry.entry_id,
+        identifiers={("alexa_devices", "family_room_group")},
+        model="Speaker Group",
     )
     ent_reg.async_get_or_create(
         "notify",

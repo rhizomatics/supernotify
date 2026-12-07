@@ -50,7 +50,12 @@ from custom_components.supernotify.options import (
 from custom_components.supernotify.schema import EnvelopeOutcome
 from custom_components.supernotify.transports.generic import OPTION_GENERIC_DOMAIN_STYLE, GenericTransport
 from tests.components.supernotify.hass_setup_lib import TestingContext
-from tests.components.supernotify.transports.schema_usage import SchemaCase, assert_schema_usage, downstream_schema, sizes
+from tests.components.supernotify.transports.schema_usage import (
+    SchemaCase,
+    assert_schema_usage,
+    downstream_schema,
+    sizes,
+)
 
 
 async def test_deliver() -> None:
@@ -327,7 +332,10 @@ async def test_ntfy_publish() -> None:
     uut = Notification(
         ctx,
         message="test message",
-        action_data={"delivery": {"ntfy": {"enabled": True}}, "data": {"priority": 3, "tags": ["a", "b"], "nonsense": False}},
+        action_data={
+            "delivery": {"ntfy": {"enabled": True}},
+            "data": {"priority": 3, "tags": ["a", "b"], "nonsense": False},
+        },
     )
     await uut.initialize()
     await uut.deliver()
@@ -402,7 +410,9 @@ async def test_script_turn_on() -> None:
     )
 
     await ctx.test_initialize()
-    uut = Notification(ctx, message="test message", action_data={"delivery": "customize", "data": {"strobe_period": 10}})
+    uut = Notification(
+        ctx, message="test message", action_data={"delivery": "customize", "data": {"strobe_period": 10}}
+    )
     await uut.initialize()
     await uut.deliver()
 
@@ -584,7 +594,9 @@ async def test_siren_delivery() -> None:
 
     await ctx.test_initialize()
     uut = Notification(
-        ctx, message="test", action_data={"delivery": "alarm", "data": {"tone": "fire", "extra": 123, "image": "piccie.jpg"}}
+        ctx,
+        message="test",
+        action_data={"delivery": "alarm", "data": {"tone": "fire", "extra": 123, "image": "piccie.jpg"}},
     )
     await uut.initialize()
     await uut.deliver()
@@ -784,7 +796,12 @@ async def test_notify_events() -> None:
         title="Test Event!",
         action_data={
             "delivery": "events",
-            "data": {"priority": "high", "level": "warning", "token": "1234abcd", "media": {"snapshot_url": "http://test"}},
+            "data": {
+                "priority": "high",
+                "level": "warning",
+                "token": "1234abcd",
+                "media": {"snapshot_url": "http://test"},
+            },
         },
     )
     await uut.initialize()
@@ -812,7 +829,9 @@ async def test_notify_events() -> None:
 
 SCHEMA_CASES: dict[str, SchemaCase] = {
     "notify_entity": SchemaCase(GenericTransport, ["notify.pixel_phone"], {"notify.send_message"}),
-    "notify_legacy": SchemaCase(GenericTransport, ["+447979123456"], {"notify.custom"}, maximal_data={"sender": "Home"}),
+    "notify_legacy": SchemaCase(
+        GenericTransport, ["+447979123456"], {"notify.custom"}, maximal_data={"sender": "Home"}
+    ),
     "input_text": SchemaCase(
         GenericTransport, ["input_text.last_alert"], {"input_text.set_value"}, maximal_data={"value": "Porch"}
     ),

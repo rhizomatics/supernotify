@@ -135,7 +135,9 @@ class Envelope(DupeCheckable):
             self.priority = canonical_priority(self.data.pop(ATTR_PRIORITY, notification.priority))
             self.message_html = self.data.pop(ATTR_MESSAGE_HTML, notification.message_html)
             # a spoken message set on the delivery or by a scenario is configuration
-            self._spoken_from_caller = ATTR_SPOKEN_MESSAGE not in self.data or ATTR_SPOKEN_MESSAGE in self._caller_data_keys
+            self._spoken_from_caller = (
+                ATTR_SPOKEN_MESSAGE not in self.data or ATTR_SPOKEN_MESSAGE in self._caller_data_keys
+            )
             self.spoken_message = self.data.pop(ATTR_SPOKEN_MESSAGE, notification.spoken_message)
             self.force_resend = self.data.pop(ATTR_FORCE_RESEND, notification.force_resend)
 
@@ -213,7 +215,9 @@ class Envelope(DupeCheckable):
                 )
                 continue
             try:
-                context_vars = cast("dict[str,Any]", self.condition_variables.as_dict()) if self.condition_variables else {}
+                context_vars = (
+                    cast("dict[str,Any]", self.condition_variables.as_dict()) if self.condition_variables else {}
+                )
                 rendered[field] = self.context.hass_api.template(template_format).async_render(variables=context_vars)
             except TemplateError as e:
                 self.error_count += 1
@@ -352,7 +356,10 @@ class Envelope(DupeCheckable):
         else:
             title = self.delivery.title if self.delivery.title is not None else self._title
             title = self._render_scenario_templates(title, "title_template", "notification_title")
-            if self.delivery.option_bool(OPTION_SIMPLIFY_TEXT) is True or self.delivery.option_bool(OPTION_STRIP_URLS) is True:
+            if (
+                self.delivery.option_bool(OPTION_SIMPLIFY_TEXT) is True
+                or self.delivery.option_bool(OPTION_STRIP_URLS) is True
+            ):
                 title = self.delivery.transport.simplify(title, strip_urls=self.delivery.option_bool(OPTION_STRIP_URLS))
 
         if title is None:
@@ -382,11 +389,15 @@ class Envelope(DupeCheckable):
 
         if msg and self.context and (self.context.caller_templates or not from_caller) and is_template_string(msg):
             try:
-                context_vars = cast("dict[str,Any]", self.condition_variables.as_dict()) if self.condition_variables else {}
+                context_vars = (
+                    cast("dict[str,Any]", self.condition_variables.as_dict()) if self.condition_variables else {}
+                )
                 template = self.context.hass_api.template(msg)
                 msg = template.async_render(variables=context_vars)
             except Exception as e:
-                _LOGGER.warning("SUPERNOTIFY Rendering delivery message template for %s failed: %s", self.delivery_name, e)
+                _LOGGER.warning(
+                    "SUPERNOTIFY Rendering delivery message template for %s failed: %s", self.delivery_name, e
+                )
 
         message_usage: str = str(self.delivery.option_str(OPTION_MESSAGE_USAGE))
         if message_usage.upper() == MessageOnlyPolicy.USE_TITLE:
@@ -401,7 +412,10 @@ class Envelope(DupeCheckable):
             msg = self._compute_title(ignore_usage=True)
 
         msg = self._render_scenario_templates(msg, "message_template", "notification_message")
-        if self.delivery.option_bool(OPTION_SIMPLIFY_TEXT) is True or self.delivery.option_bool(OPTION_STRIP_URLS) is True:
+        if (
+            self.delivery.option_bool(OPTION_SIMPLIFY_TEXT) is True
+            or self.delivery.option_bool(OPTION_STRIP_URLS) is True
+        ):
             msg = self.delivery.transport.simplify(msg, strip_urls=self.delivery.option_bool(OPTION_STRIP_URLS))
 
         if msg is None:  # keep mypy happy
@@ -412,7 +426,9 @@ class Envelope(DupeCheckable):
         """Apply templating to a field, like message or title"""
         rendered = original if original is not None else ""
         delivery_configs: list[DeliveryCustomization] = list(
-            filter(None, (scenario.delivery_config(self.delivery.name) for scenario in self._enabled_scenarios.values()))
+            filter(
+                None, (scenario.delivery_config(self.delivery.name) for scenario in self._enabled_scenarios.values())
+            )
         )
         template_formats: list[str] = [
             dc.data_value(template_field)

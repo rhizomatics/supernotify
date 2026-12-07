@@ -73,7 +73,9 @@ async def test_snapshot_url_with_abs_path(
     media_path: Path = tmp_aiopath / "media"
 
     snapshot_url = local_server.url_for("/snapshot_image")
-    local_server.expect_request("/snapshot_image").respond_with_data(sample_image.contents, content_type=sample_image.mime_type)  # type: ignore
+    local_server.expect_request("/snapshot_image").respond_with_data(
+        sample_image.contents, content_type=sample_image.mime_type
+    )  # type: ignore
     retrieved_image_path = await snapshot_from_url(
         unmocked_hass_api, snapshot_url, "notify-uuid-1", anyio.Path(media_path), None
     )
@@ -198,7 +200,9 @@ async def test_grab_image(hass: HomeAssistant, local_server, sample_image, tmp_a
     await ctx.test_initialize()
 
     snapshot_url = local_server.url_for("/snapshot_image")
-    local_server.expect_request("/snapshot_image").respond_with_data(sample_image.contents, content_type=sample_image.mime_type)  # type: ignore
+    local_server.expect_request("/snapshot_image").respond_with_data(
+        sample_image.contents, content_type=sample_image.mime_type
+    )  # type: ignore
 
     notification = Notification(ctx, "Test Me 123")
     result: anyio.Path | None = await grab_image(notification, ctx.delivery("mail"), ctx)
@@ -218,7 +222,9 @@ async def test_grab_image_raw_file_missing(hass: HomeAssistant, local_server, sa
     await ctx.test_initialize()
 
     snapshot_url = local_server.url_for("/snapshot_image")
-    local_server.expect_request("/snapshot_image").respond_with_data(sample_image.contents, content_type=sample_image.mime_type)
+    local_server.expect_request("/snapshot_image").respond_with_data(
+        sample_image.contents, content_type=sample_image.mime_type
+    )
 
     notification = Notification(ctx, "Test Me 123", action_data={"media": {"snapshot_url": snapshot_url}})
     raw_path = await snap_notification_image(notification, ctx)
@@ -230,13 +236,17 @@ async def test_grab_image_raw_file_missing(hass: HomeAssistant, local_server, sa
 
 
 @pytest.mark.enable_socket
-async def test_grab_image_processed_file_cache(hass: HomeAssistant, local_server, sample_image, tmp_aiopath: Path) -> None:
+async def test_grab_image_processed_file_cache(
+    hass: HomeAssistant, local_server, sample_image, tmp_aiopath: Path
+) -> None:
     """grab_image reuses the processed file for a second delivery with identical settings."""
     ctx = TestingContext(homeassistant=hass, deliveries=DELIVERIES, media_path=tmp_aiopath)
     await ctx.test_initialize()
 
     snapshot_url = local_server.url_for("/snapshot_image")
-    local_server.expect_request("/snapshot_image").respond_with_data(sample_image.contents, content_type=sample_image.mime_type)
+    local_server.expect_request("/snapshot_image").respond_with_data(
+        sample_image.contents, content_type=sample_image.mime_type
+    )
 
     notification = Notification(ctx, "Test Me 123", action_data={"media": {"snapshot_url": snapshot_url}})
     result1: anyio.Path | None = await grab_image(notification, ctx.delivery("mail"), ctx)
@@ -278,7 +288,10 @@ async def test_move_camera_frigate(mock_hass) -> None:
 
 
 def mock_states(
-    hass_api, home_entities: list | None = None, not_home_entities: list | None = None, unavailable_entities: list | None = None
+    hass_api,
+    home_entities: list | None = None,
+    not_home_entities: list | None = None,
+    unavailable_entities: list | None = None,
 ) -> None:
     unavailable_entities = unavailable_entities or []
     not_home_entities = not_home_entities or []
@@ -369,7 +382,9 @@ def test_select_excludes_primary_camera_but_still_offers_an_available_alt(mock_h
 def test_select_tracked_primary_camera(mock_hass_api) -> None:
     mock_states(mock_hass_api, ["device_tracker.cam1"], [])
     assert (
-        select_avail_camera(mock_hass_api, {"camera.tracked": {"device_tracker": "device_tracker.cam1"}}, "camera.tracked")
+        select_avail_camera(
+            mock_hass_api, {"camera.tracked": {"device_tracker": "device_tracker.cam1"}}, "camera.tracked"
+        )
         == "camera.tracked"
     )
 
@@ -433,7 +448,9 @@ def test_select_avail_alt_camera_if_camera_unavailable(mock_hass_api) -> None:
 
 
 def test_select_untracked_alt_camera(mock_hass_api) -> None:
-    mock_states(mock_hass_api, ["camera.alt3"], ["device_tracker.cam1", "device_tracker.altcam1", "device_tracker.altcam2"])
+    mock_states(
+        mock_hass_api, ["camera.alt3"], ["device_tracker.cam1", "device_tracker.altcam1", "device_tracker.altcam2"]
+    )
     assert (
         select_avail_camera(
             mock_hass_api,
@@ -483,8 +500,12 @@ async def test_media_storage(mock_hass_api: HomeAssistantAPI, tmp_path) -> None:
 async def test_snapshot_url_with_relative_path(
     unmocked_hass_api: HomeAssistantAPI, local_server: HTTPServer, sample_image: TestImage, tmp_aiopath: Path
 ) -> None:
-    local_server.expect_request("/proxy/cam").respond_with_data(sample_image.contents, content_type=sample_image.mime_type)
-    result = await snapshot_from_url(unmocked_hass_api, "/proxy/cam", "n1", tmp_aiopath / "media", local_server.url_for(""))
+    local_server.expect_request("/proxy/cam").respond_with_data(
+        sample_image.contents, content_type=sample_image.mime_type
+    )
+    result = await snapshot_from_url(
+        unmocked_hass_api, "/proxy/cam", "n1", tmp_aiopath / "media", local_server.url_for("")
+    )
     assert result is not None
 
 
@@ -825,7 +846,9 @@ async def test_grab_image_with_camera_ptz_applies_delay(hass: HomeAssistant, tmp
     mock_sleep.assert_called_once_with(3)
 
 
-async def test_grab_image_with_camera_ptz_scenario_media_uses_ptz_delay_default(hass: HomeAssistant, tmp_aiopath: Path) -> None:
+async def test_grab_image_with_camera_ptz_scenario_media_uses_ptz_delay_default(
+    hass: HomeAssistant, tmp_aiopath: Path
+) -> None:
     """Regression test: a scenario's media: block validates through MEDIA_SCHEMA and is merged
     into notification.media (see Notification.apply_scenario). MEDIA_SCHEMA previously defaulted
     camera_delay to 0, so a scenario media block that never set camera_delay still merged in a
@@ -898,14 +921,18 @@ async def test_grab_image_with_camera_not_in_config_infers_frigate_ptz(hass: Hom
     assert "camera.frigate_cam" not in ctx.cameras
 
     with patch("custom_components.supernotify.media_grab.snap_camera", return_value=None):
-        with patch("custom_components.supernotify.media_grab.move_camera_to_ptz_preset", new_callable=AsyncMock) as mock_ptz:
+        with patch(
+            "custom_components.supernotify.media_grab.move_camera_to_ptz_preset", new_callable=AsyncMock
+        ) as mock_ptz:
             notification = Notification(
                 ctx,
                 "Test",
                 action_data={"media": {"camera_entity_id": "camera.frigate_cam", "camera_ptz_preset": "Doorway"}},
             )
             await snap_notification_image(notification, ctx)
-    mock_ptz.assert_called_once_with(ctx.hass_api, "camera.frigate_cam", "Doorway", method=PTZ_METHOD_FRIGATE, ha_context=None)
+    mock_ptz.assert_called_once_with(
+        ctx.hass_api, "camera.frigate_cam", "Doorway", method=PTZ_METHOD_FRIGATE, ha_context=None
+    )
 
 
 async def test_grab_image_camera_unavailable(hass: HomeAssistant) -> None:
@@ -987,7 +1014,9 @@ async def test_media_storage_cleanup_scandir_exception(mock_hass_api: HomeAssist
     assert count == 0
 
 
-async def test_media_storage_cleanup_recurses_subdirectories(mock_hass_api: HomeAssistantAPI, tmp_aiopath: Path) -> None:
+async def test_media_storage_cleanup_recurses_subdirectories(
+    mock_hass_api: HomeAssistantAPI, tmp_aiopath: Path
+) -> None:
     """Files in raw/ and image/ subdirs must be purged, not just top-level files."""
     import os
 
@@ -1046,10 +1075,17 @@ async def test_snapshot_url_over_size_limit_not_kept(
     unmocked_hass_api: HomeAssistantAPI, local_server: HTTPServer, sample_image: TestImage, tmp_aiopath: Path
 ) -> None:
     media_path: Path = tmp_aiopath / "media"
-    local_server.expect_request("/big_image").respond_with_data(sample_image.contents, content_type=sample_image.mime_type)  # type: ignore
+    local_server.expect_request("/big_image").respond_with_data(
+        sample_image.contents, content_type=sample_image.mime_type
+    )  # type: ignore
 
     retrieved_image_path = await snapshot_from_url(
-        unmocked_hass_api, local_server.url_for("/big_image"), "notify-uuid-1", anyio.Path(media_path), None, max_bytes=100
+        unmocked_hass_api,
+        local_server.url_for("/big_image"),
+        "notify-uuid-1",
+        anyio.Path(media_path),
+        None,
+        max_bytes=100,
     )
 
     assert retrieved_image_path is None
@@ -1105,11 +1141,15 @@ async def test_media_storage_refuses_config_dir(mock_hass_api: HomeAssistantAPI,
     mock_hass_api.register_web_path.assert_not_called()  # type: ignore[attr-defined]
 
 
-async def test_local_only_snapshot_url_not_fetched_from_elsewhere(mock_hass_api: HomeAssistantAPI, tmp_aiopath: Path) -> None:
+async def test_local_only_snapshot_url_not_fetched_from_elsewhere(
+    mock_hass_api: HomeAssistantAPI, tmp_aiopath: Path
+) -> None:
     mock_hass_api.is_local_url = AsyncMock(return_value=False)  # type: ignore[method-assign]
 
     assert (
-        await snapshot_from_url(mock_hass_api, "http://elsewhere.example/x.jpg", "nid", tmp_aiopath, None, local_only=True)
+        await snapshot_from_url(
+            mock_hass_api, "http://elsewhere.example/x.jpg", "nid", tmp_aiopath, None, local_only=True
+        )
         is None
     )
 
@@ -1123,13 +1163,16 @@ async def test_local_only_snapshot_url_follows_no_redirect(mock_hass_api: HomeAs
     mock_hass_api.http_session.return_value.get = get  # type: ignore[attr-defined]
 
     assert (
-        await snapshot_from_url(mock_hass_api, "http://192.168.1.20/x.jpg", "nid", tmp_aiopath, None, local_only=True) is None
+        await snapshot_from_url(mock_hass_api, "http://192.168.1.20/x.jpg", "nid", tmp_aiopath, None, local_only=True)
+        is None
     )
 
     assert get.call_args.kwargs["allow_redirects"] is False
 
 
-async def test_snapshot_url_follows_redirects_unless_local_only(mock_hass_api: HomeAssistantAPI, tmp_aiopath: Path) -> None:
+async def test_snapshot_url_follows_redirects_unless_local_only(
+    mock_hass_api: HomeAssistantAPI, tmp_aiopath: Path
+) -> None:
     get = AsyncMock(return_value=Mock(status=404, content_length=None))
     mock_hass_api.http_session.return_value.get = get  # type: ignore[attr-defined]
 

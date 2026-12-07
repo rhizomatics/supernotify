@@ -500,7 +500,10 @@ class HomeAssistantAPI:
         return [s.entity_id for s in self._hass.states.async_all() if wanted in self.entity_spoken_names(s.entity_id)]
 
     def entity_ids_for_platform(
-        self, domain: str, platform: str, device_model_select: str | list[str] | dict[str, Any] | SelectionRule | None = None
+        self,
+        domain: str,
+        platform: str,
+        device_model_select: str | list[str] | dict[str, Any] | SelectionRule | None = None,
     ) -> list[str]:
         """entity_ids in `domain` (e.g. "notify") registered by a specific integration.
 
@@ -577,7 +580,9 @@ class HomeAssistantAPI:
         """Wrap a blocking function call in a HomeAssistant awaitable job"""
         return self._hass.async_add_executor_job(func, *args)
 
-    def call_later(self, delay: float, action: Callable[[dt.datetime], Coroutine[Any, Any, None] | None]) -> CALLBACK_TYPE:
+    def call_later(
+        self, delay: float, action: Callable[[dt.datetime], Coroutine[Any, Any, None] | None]
+    ) -> CALLBACK_TYPE:
         """Call `action` once, `delay` seconds from now, returning what cancels it"""
         return async_call_later(self._hass, delay, action)
 
@@ -659,7 +664,8 @@ class HomeAssistantAPI:
                     # e.g. vol.All — strip extras using first dict Schema sub-validator only
                     # (don't run the full chain; other validators may require target fields not in data)
                     service_schema = next(
-                        (v for v in service_schema.validators if isinstance(v, vol.Schema) or hasattr(v, "validators")), None
+                        (v for v in service_schema.validators if isinstance(v, vol.Schema) or hasattr(v, "validators")),
+                        None,
                     )
                 else:
                     service_schema = None
@@ -761,7 +767,9 @@ class HomeAssistantAPI:
                     if domain_obj.job is not None:
                         target = domain_obj.job.target
                         bound_self = getattr(target, "__self__", None)
-                        target_module: str | None = bound_self.__module__ if bound_self is not None else target.__module__
+                        target_module: str | None = (
+                            bound_self.__module__ if bound_self is not None else target.__module__
+                        )
                         if target_module == module:
                             # Legacy notify platforms with a targets property (e.g. alexa_media_player)
                             # register extra per-target services (notify.<platform>_<device>) that share
@@ -789,7 +797,9 @@ class HomeAssistantAPI:
                 for subentry in entry.subentries.values():
                     # the smtp integration gives each recipient's notify entity the unique id `<entry id>_<address>`
                     if subentry.unique_id and (
-                        entity_id := registry.async_get_entity_id("notify", "smtp", f"{entry.entry_id}_{subentry.unique_id}")
+                        entity_id := registry.async_get_entity_id(
+                            "notify", "smtp", f"{entry.entry_id}_{subentry.unique_id}"
+                        )
                     ):
                         recipients[subentry.unique_id] = entity_id
         except Exception as e:
@@ -908,7 +918,8 @@ class HomeAssistantAPI:
         try:
             if validate:
                 cond_list = cast(
-                    "list[ConfigType]", await condition_helper.async_validate_conditions_config(self._hass, condition_config)
+                    "list[ConfigType]",
+                    await condition_helper.async_validate_conditions_config(self._hass, condition_config),
                 )
             else:
                 cond_list = condition_config
@@ -933,7 +944,9 @@ class HomeAssistantAPI:
                 # reached by the evaluation above - check each one on its own, unless it
                 # can't be evaluated yet for lack of its entity
                 for template_cond in nested_template_conditions(cond_list):
-                    if any(self._hass.states.get(e) is None for e in condition_helper.async_extract_entities(template_cond)):
+                    if any(
+                        self._hass.states.get(e) is None for e in condition_helper.async_extract_entities(template_cond)
+                    ):
                         continue
                     force_strict_template_mode([template_cond], undo=False)
                     try:
@@ -1012,7 +1025,9 @@ class HomeAssistantAPI:
 
     def mobile_app_by_id(self, mobile_app_id: str) -> TrackedDeviceDetails | None:
         """The mobile app with this id, e.g. `mobile_app_pixel`, or its notify action, `notify.mobile_app_pixel`"""
-        mobile_app_id = mobile_app_id.replace("notify.", "", 1) if mobile_app_id.startswith("notify.") else mobile_app_id
+        mobile_app_id = (
+            mobile_app_id.replace("notify.", "", 1) if mobile_app_id.startswith("notify.") else mobile_app_id
+        )
         return self._mobile_apps_by_app_id.get(mobile_app_id)
 
     def mobile_app_by_device_id(self, device_id: str) -> TrackedDeviceDetails | None:
@@ -1084,7 +1099,12 @@ class HomeAssistantAPI:
 
     def device_config_info(self, device: DeviceEntry) -> dict[str, str | None]:
         """A device's OS name and version, app version and user, from the config entry that registered it"""
-        results: dict[str, str | None] = {ATTR_OS_NAME: None, ATTR_OS_VERSION: None, CONF_USER_ID: None, ATTR_APP_VERSION: None}
+        results: dict[str, str | None] = {
+            ATTR_OS_NAME: None,
+            ATTR_OS_VERSION: None,
+            CONF_USER_ID: None,
+            ATTR_APP_VERSION: None,
+        }
         try:
             # HA 2026.8+ restricts devices to a single config entry
             config_entry_ids: Iterable[str] = (device.config_entry_id,)
@@ -1137,12 +1157,18 @@ class HomeAssistantAPI:
                             _LOGGER.debug("SUPERNOTIFY Skipped dev %s, no model %s match", dev.name, dev.model)
                             skipped_devs += 1
                             continue
-                        if device_manufacturer_select is not None and not device_manufacturer_select.match(dev.manufacturer):
-                            _LOGGER.debug("SUPERNOTIFY Skipped dev %s, no manufacturer %s match", dev.name, dev.manufacturer)
+                        if device_manufacturer_select is not None and not device_manufacturer_select.match(
+                            dev.manufacturer
+                        ):
+                            _LOGGER.debug(
+                                "SUPERNOTIFY Skipped dev %s, no manufacturer %s match", dev.name, dev.manufacturer
+                            )
                             skipped_devs += 1
                             continue
                         device_config_info = self.device_config_info(dev)
-                        if device_os_select is not None and not device_os_select.match(device_config_info[ATTR_OS_NAME]):
+                        if device_os_select is not None and not device_os_select.match(
+                            device_config_info[ATTR_OS_NAME]
+                        ):
                             _LOGGER.debug(
                                 "SUPERNOTIFY Skipped dev %s, no OS %s match", dev.name, device_config_info[ATTR_OS_NAME]
                             )
@@ -1179,7 +1205,9 @@ class HomeAssistantAPI:
                         _LOGGER.debug("SUPERNOTIFY Unexpected %s device %s without id", dev.model, dev.name)
 
         _LOGGER.debug("SUPERNOTIFY %s device discovery, all=%s, enabled=%s", discover_domain, all_devs, enabled_devs)
-        _LOGGER.debug("SUPERNOTIFY %s device discovery, skipped=%s, found=%s", discover_domain, skipped_devs, found_devs)
+        _LOGGER.debug(
+            "SUPERNOTIFY %s device discovery, skipped=%s, found=%s", discover_domain, skipped_devs, found_devs
+        )
 
         return devices
 

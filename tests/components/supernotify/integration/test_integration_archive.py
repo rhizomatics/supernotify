@@ -34,7 +34,9 @@ async def archiving(hass: HomeAssistant, tmp_path: pathlib.Path, event_selection
 
 
 async def enquire(hass: HomeAssistant, action: str, **data: Any) -> dict[str, Any]:
-    response = await hass.services.async_call(DOMAIN, action, data, blocking=True, return_response=SupportsResponse.ONLY)
+    response = await hass.services.async_call(
+        DOMAIN, action, data, blocking=True, return_response=SupportsResponse.ONLY
+    )
     assert response is not None
     return dict(response)
 

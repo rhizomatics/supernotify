@@ -169,7 +169,10 @@ class ReceiptTracker:
         wait.cancel = None
         wait.status = RECEIPT_NO_RECEIPT
         _LOGGER.info(
-            "SUPERNOTIFY No receipt for %s of %s from %s", wait.delivery, wait.notification_id, wait.as_dict()["missing"]
+            "SUPERNOTIFY No receipt for %s of %s from %s",
+            wait.delivery,
+            wait.notification_id,
+            wait.as_dict()["missing"],
         )
         self._publish(wait)
         try:

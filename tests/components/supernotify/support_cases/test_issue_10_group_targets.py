@@ -91,15 +91,21 @@ def _service_targets(context: TestingContext, domain: str, service: str) -> list
     ],
     ids=["media_player", "alexa_media_player", "notify_entity"],
 )
-async def test_select_targets_keeps_group_entity_id(transport_class: type[Transport], group_id: str, member: str) -> None:
+async def test_select_targets_keeps_group_entity_id(
+    transport_class: type[Transport], group_id: str, member: str
+) -> None:
     """EXPECTED: a group.* entity id is expanded into its members by the transport default target
     selection, alongside a directly matching entity id. CURRENT: the default target_select regex only
     admits the transport's own domain, so the group id is silently dropped."""
     domain = member.partition(".")[0]
     members = [f"{domain}.grouped_1", f"{domain}.grouped_2"]
     # alexa_media_player only selects media_players registered by the alexa_media integration
-    platforms = dict.fromkeys([*members, member], "alexa_media") if transport_class is AlexaMediaPlayerTransport else None
-    ctx = TestingContext(transport_types=[transport_class], entities={group_id: MockGroup(members)}, entity_platforms=platforms)
+    platforms = (
+        dict.fromkeys([*members, member], "alexa_media") if transport_class is AlexaMediaPlayerTransport else None
+    )
+    ctx = TestingContext(
+        transport_types=[transport_class], entities={group_id: MockGroup(members)}, entity_platforms=platforms
+    )
     await ctx.test_initialize()
     uut = Delivery("unit_testing", {}, transport_class(ctx, {}))
 
@@ -129,7 +135,9 @@ async def test_media_player_delivers_to_group_members() -> None:
         ctx,
         "hello there",
         target=SPEAKER_GROUP,
-        action_data={ATTR_DELIVERY: {"alexa_show": {CONF_DATA: {ATTR_MEDIA: {ATTR_MEDIA_SNAPSHOT_URL: "/ftp/pic.jpeg"}}}}},
+        action_data={
+            ATTR_DELIVERY: {"alexa_show": {CONF_DATA: {ATTR_MEDIA: {ATTR_MEDIA_SNAPSHOT_URL: "/ftp/pic.jpeg"}}}}
+        },
     )
     await uut.initialize()
     await uut.deliver()
@@ -217,7 +225,11 @@ async def test_chime_control_selects_and_expands_group() -> None:
     delivery target selection, the selector yields the members and chime's own expansion is a no-op."""
     ctx = TestingContext(
         deliveries={
-            "chimes": {CONF_TRANSPORT: TRANSPORT_CHIME, CONF_INCLUSION: [INCLUSION_DEFAULT], CONF_DATA: {"chime_tune": "ding"}}
+            "chimes": {
+                CONF_TRANSPORT: TRANSPORT_CHIME,
+                CONF_INCLUSION: [INCLUSION_DEFAULT],
+                CONF_DATA: {"chime_tune": "ding"},
+            }
         },
         transport_types=[ChimeTransport],
         entities={SPEAKER_GROUP: MockGroup(SPEAKERS)},

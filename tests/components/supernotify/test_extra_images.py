@@ -93,7 +93,8 @@ def test_schema_accepts_mapping_with_crop_and_desc() -> None:
 
 
 @pytest.mark.parametrize(
-    "media", [[{"snapshot_url": SNAP, "crop": [1, 2, 3]}], [{"snapshot_url": SNAP}, {"colour": "red"}], {"crop": "wide"}]
+    "media",
+    [[{"snapshot_url": SNAP, "crop": [1, 2, 3]}], [{"snapshot_url": SNAP}, {"colour": "red"}], {"crop": "wide"}],
 )
 def test_schema_rejects_bad_item(media: dict[str, Any] | list[dict[str, Any]]) -> None:
     with pytest.raises(vol.Invalid):
@@ -156,7 +157,9 @@ async def test_scenario_media_list_added_to_end(hass: HomeAssistant, tmp_aiopath
     assert notification.extra_media == [{"snapshot_url": PLATE}, {"snapshot_url": FACE, "desc": "Face"}]
 
 
-async def test_scenario_media_list_is_the_list_where_notification_has_none(hass: HomeAssistant, tmp_aiopath: Path) -> None:
+async def test_scenario_media_list_is_the_list_where_notification_has_none(
+    hass: HomeAssistant, tmp_aiopath: Path
+) -> None:
     notification = await scenario_notification(
         hass, tmp_aiopath, f"          - snapshot_url: {SNAP}\n          - snapshot_url: {FACE}", None
     )
@@ -189,7 +192,9 @@ def test_crop_outside_image_writes_nothing(tmp_path: pathlib.Path) -> None:
     assert not output.exists()
 
 
-async def test_notifications_own_image_cropped_too(hass: HomeAssistant, tmp_aiopath: Path, tmp_path: pathlib.Path) -> None:
+async def test_notifications_own_image_cropped_too(
+    hass: HomeAssistant, tmp_aiopath: Path, tmp_path: pathlib.Path
+) -> None:
     snap = picture(tmp_path / "raw" / "snap.jpg")
     notification = await notification_for(hass, tmp_aiopath, {"snapshot_url": SNAP, "crop": [100, 100, 200, 150]})
     with patch("custom_components.supernotify.media_grab.snapshot_from_url", side_effect=fake_fetch({SNAP: snap})):
@@ -280,7 +285,9 @@ async def test_message_html_gets_every_image_with_captions(tmp_path: pathlib.Pat
     )
     await notification.initialize()
     await uut.deliver(
-        Envelope(Delivery("default", context.delivery_config("default"), uut), notification, target=notification._target)
+        Envelope(
+            Delivery("default", context.delivery_config("default"), uut), notification, target=notification._target
+        )
     )
     service_data = context.hass.services.async_call.call_args.kwargs["service_data"]  # type: ignore[attr-defined]
     assert service_data["data"] == {
@@ -291,7 +298,9 @@ async def test_message_html_gets_every_image_with_captions(tmp_path: pathlib.Pat
     }
 
 
-async def test_cropped_image_served_rather_than_its_url(hass: HomeAssistant, tmp_aiopath: Path, tmp_path: pathlib.Path) -> None:
+async def test_cropped_image_served_rather_than_its_url(
+    hass: HomeAssistant, tmp_aiopath: Path, tmp_path: pathlib.Path
+) -> None:
     """A transport passing snapshot_url on to a device would show all of the image, rather than the crop"""
     snap = picture(tmp_path / "raw" / "snap.jpg")
     notification = await notification_for(hass, tmp_aiopath, {"snapshot_url": SNAP, "crop": [100, 100, 200, 150]})

@@ -212,7 +212,9 @@ class HTML5Transport(Transport):
         # sending both keys fails the whole call, whatever their values
         if silent_raw is not None and vibrate is not None:
             if boolify(silent_raw, default=False):
-                _LOGGER.warning("SUPERNOTIFY html5: html5_silent and html5_vibrate are mutually exclusive, dropping vibrate")
+                _LOGGER.warning(
+                    "SUPERNOTIFY html5: html5_silent and html5_vibrate are mutually exclusive, dropping vibrate"
+                )
                 vibrate = None
             else:
                 _LOGGER.warning(

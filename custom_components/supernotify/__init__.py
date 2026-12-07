@@ -136,14 +136,21 @@ def _entry_full_config(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> Co
     }
     # copies, as the engine adds defaults to what it's given, which would otherwise change the
     # subentries' own data
-    recipients = [copy.deepcopy(dict(s.data)) for s in entry.subentries.values() if s.subentry_type == SUBENTRY_TYPE_RECIPIENT]
+    recipients = [
+        copy.deepcopy(dict(s.data)) for s in entry.subentries.values() if s.subentry_type == SUBENTRY_TYPE_RECIPIENT
+    ]
     transports = {
         s.unique_id: copy.deepcopy(dict(s.data))
         for s in entry.subentries.values()
         if s.subentry_type == SUBENTRY_TYPE_TRANSPORT
     }
     return {
-        **CONFIG_ENTRY_SCHEMA({**entry.data, **entry.options, CONF_RECIPIENTS: recipients, CONF_TRANSPORTS: transports}),
+        **CONFIG_ENTRY_SCHEMA({
+            **entry.data,
+            **entry.options,
+            CONF_RECIPIENTS: recipients,
+            CONF_TRANSPORTS: transports,
+        }),
         **yaml_only,
     }
 
@@ -233,7 +240,9 @@ def _async_import_yaml_transports(hass: HomeAssistant, entry: SupernotifyConfigE
     from .repairs import async_check_yaml_transports
     from .schema import as_raw_config
 
-    transports: dict[str, dict[str, Any]] = hass.data.get(DOMAIN, {}).get(KEY_YAML_CONFIG, {}).get(CONF_TRANSPORTS) or {}
+    transports: dict[str, dict[str, Any]] = (
+        hass.data.get(DOMAIN, {}).get(KEY_YAML_CONFIG, {}).get(CONF_TRANSPORTS) or {}
+    )
     async_add_transport_subentries(hass, entry, as_raw_config(transports))
     async_check_yaml_transports(hass, bool(transports))
 

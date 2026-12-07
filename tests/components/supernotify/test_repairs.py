@@ -103,7 +103,9 @@ async def test_shim_backfills_archive_options_on_pre_existing_entry_without_wait
 async def test_shim_migrates_legacy_options_once_leaving_the_entrys_own(hass: HomeAssistant) -> None:
     """Once the entry has archive settings, from the options flow, a leftover legacy block's no
     longer overwrites them - only what the entry doesn't have yet is migrated"""
-    entry = MockConfigEntry(domain=DOMAIN, data={}, options={"archive": {"enabled": False, "file_path": "/config/mine"}})
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={}, options={"archive": {"enabled": False, "file_path": "/config/mine"}}
+    )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -172,7 +174,9 @@ async def test_shim_migrates_minimal_config_without_any_repair(hass: HomeAssista
     assert hass.services.has_service("notify", "supernotifier")
 
 
-async def test_shim_sync_reaches_the_live_running_service_not_just_stored_config(hass: HomeAssistant, tmp_path: Path) -> None:
+async def test_shim_sync_reaches_the_live_running_service_not_just_stored_config(
+    hass: HomeAssistant, tmp_path: Path
+) -> None:
     """Regression test: entry.data/entry.options getting the right values (what the other
     shim-backfill tests above check, and what the Reconfigure screen reads) is not the same as
     the *running* service actually using them. A pre-existing entry starts out on defaults, so
@@ -283,7 +287,10 @@ async def test_fix_flow_accepts_bare_string_template_condition(hass: HomeAssista
     await hass.async_block_till_done()
 
     written = yaml.safe_load((tmp_path / "supernotify.yaml").read_text())
-    assert written["scenarios"]["xmas"]["conditions"]["conditions"][0] == "{{ (12,1) <= (now().month, now().day) <= (12,31) }}"
+    assert (
+        written["scenarios"]["xmas"]["conditions"]["conditions"][0]
+        == "{{ (12,1) <= (now().month, now().day) <= (12,31) }}"
+    )
 
 
 async def test_fix_flow_preserves_custom_name(hass: HomeAssistant, tmp_path: Path) -> None:
@@ -408,7 +415,9 @@ async def test_concurrent_confirm_attempts_do_not_interleave(hass: HomeAssistant
     assert failures[0]["errors"] == {"base": "supernotify_yaml_exists"}
 
 
-async def test_already_migrated_check_tolerates_unparsable_configuration_yaml(hass: HomeAssistant, tmp_path: Path) -> None:
+async def test_already_migrated_check_tolerates_unparsable_configuration_yaml(
+    hass: HomeAssistant, tmp_path: Path
+) -> None:
     """A supernotify.yaml existing alongside an unparsable configuration.yaml can't confirm
     the include is actually there - treated as not-yet-migrated rather than raising."""
     hass.config.config_dir = str(tmp_path)
@@ -461,7 +470,9 @@ async def test_already_migrated_step_only_dismisses_issue(hass: HomeAssistant, t
     assert (tmp_path / "supernotify.yaml").read_text() == "delivery: {}\n"
 
 
-async def test_already_migrated_check_handles_secrets_in_configuration_yaml(hass: HomeAssistant, tmp_path: Path) -> None:
+async def test_already_migrated_check_handles_secrets_in_configuration_yaml(
+    hass: HomeAssistant, tmp_path: Path
+) -> None:
     """Regression test: a real configuration.yaml with a `!secret` reference anywhere in it
     (extremely common) must still be recognized as already-migrated - without a Secrets object,
     load_yaml_dict raises on any `!secret` tag, which was previously swallowed by a broad except

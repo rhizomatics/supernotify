@@ -59,7 +59,11 @@ async def test_default_inclusion_applies_to_every_delivery() -> None:
         "delivery_control:\n  default_inclusion: explicit\n",
         deliveries={
             **DELIVERIES,
-            "pager": {CONF_TRANSPORT: TRANSPORT_GENERIC, CONF_ACTION: "notify.pager", CONF_INCLUSION: [INCLUSION_DEFAULT]},
+            "pager": {
+                CONF_TRANSPORT: TRANSPORT_GENERIC,
+                CONF_ACTION: "notify.pager",
+                CONF_INCLUSION: [INCLUSION_DEFAULT],
+            },
         },
     )
     deliveries = ctx.delivery_registry.deliveries

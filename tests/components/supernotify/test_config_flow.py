@@ -149,7 +149,9 @@ async def test_options_flow_archive(hass: HomeAssistant) -> None:
     entry = entry_result["result"]
 
     options_init = await hass.config_entries.options.async_init(entry.entry_id)
-    menu_result = await hass.config_entries.options.async_configure(options_init["flow_id"], {"next_step_id": "archive"})
+    menu_result = await hass.config_entries.options.async_configure(
+        options_init["flow_id"], {"next_step_id": "archive"}
+    )
     assert menu_result["type"] == FlowResultType.FORM
     assert menu_result["step_id"] == "archive"
     assert menu_result["description_placeholders"] == {"learn_more_url": ARCHIVE_DOCS_URL}
@@ -178,7 +180,9 @@ async def test_options_flow_archive(hass: HomeAssistant) -> None:
 
     # re-opening the step is pre-filled with the values just saved, as a checkbox list again
     options_init2 = await hass.config_entries.options.async_init(entry.entry_id)
-    menu_result2 = await hass.config_entries.options.async_configure(options_init2["flow_id"], {"next_step_id": "archive"})
+    menu_result2 = await hass.config_entries.options.async_configure(
+        options_init2["flow_id"], {"next_step_id": "archive"}
+    )
     schema = menu_result2["data_schema"]
     assert _suggested_value(schema, "file", CONF_ARCHIVE_DAYS) == 5
     assert _suggested_value(schema, "event", CONF_ARCHIVE_EVENT_SELECTION) == ["error", "dupe"]
@@ -192,7 +196,9 @@ async def test_options_flow_dupe_check(hass: HomeAssistant) -> None:
     entry = entry_result["result"]
 
     options_init = await hass.config_entries.options.async_init(entry.entry_id)
-    menu_result = await hass.config_entries.options.async_configure(options_init["flow_id"], {"next_step_id": "dupe_check"})
+    menu_result = await hass.config_entries.options.async_configure(
+        options_init["flow_id"], {"next_step_id": "dupe_check"}
+    )
     assert menu_result["step_id"] == "dupe_check"
     assert menu_result["description_placeholders"] == {"learn_more_url": DUPE_CHECK_DOCS_URL}
 
@@ -212,7 +218,9 @@ async def test_options_flow_housekeeping(hass: HomeAssistant) -> None:
     entry = entry_result["result"]
 
     options_init = await hass.config_entries.options.async_init(entry.entry_id)
-    menu_result = await hass.config_entries.options.async_configure(options_init["flow_id"], {"next_step_id": "housekeeping"})
+    menu_result = await hass.config_entries.options.async_configure(
+        options_init["flow_id"], {"next_step_id": "housekeeping"}
+    )
     assert menu_result["step_id"] == "housekeeping"
     # a new install has no deprecated entities, so isn't offered keeping them
     assert "deprecated_entities" not in menu_result["data_schema"].schema
@@ -233,13 +241,16 @@ async def test_options_flow_llm_tools(hass: HomeAssistant) -> None:
     entry = entry_result["result"]
 
     options_init = await hass.config_entries.options.async_init(entry.entry_id)
-    menu_result = await hass.config_entries.options.async_configure(options_init["flow_id"], {"next_step_id": "llm_tools"})
+    menu_result = await hass.config_entries.options.async_configure(
+        options_init["flow_id"], {"next_step_id": "llm_tools"}
+    )
     assert menu_result["step_id"] == "llm_tools"
     defaults = {str(k): k.default() for k in menu_result["data_schema"].schema}
     assert defaults == {CONF_LLM_ACTION_TOOLS: False, CONF_LLM_DIAGNOSTIC_TOOLS: False, CONF_SENTENCE_COMMANDS: False}
 
     result = await hass.config_entries.options.async_configure(
-        menu_result["flow_id"], {CONF_LLM_ACTION_TOOLS: False, CONF_LLM_DIAGNOSTIC_TOOLS: True, CONF_SENTENCE_COMMANDS: True}
+        menu_result["flow_id"],
+        {CONF_LLM_ACTION_TOOLS: False, CONF_LLM_DIAGNOSTIC_TOOLS: True, CONF_SENTENCE_COMMANDS: True},
     )
     assert result["type"] == FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -250,7 +261,9 @@ async def test_options_flow_llm_tools(hass: HomeAssistant) -> None:
     }
 
     options_again = await hass.config_entries.options.async_init(entry.entry_id)
-    menu_again = await hass.config_entries.options.async_configure(options_again["flow_id"], {"next_step_id": "llm_tools"})
+    menu_again = await hass.config_entries.options.async_configure(
+        options_again["flow_id"], {"next_step_id": "llm_tools"}
+    )
     defaults = {str(k): k.default() for k in menu_again["data_schema"].schema}
     assert defaults == {CONF_LLM_ACTION_TOOLS: False, CONF_LLM_DIAGNOSTIC_TOOLS: True, CONF_SENTENCE_COMMANDS: True}
 
@@ -265,7 +278,9 @@ async def test_options_flow_delivery_control(hass: HomeAssistant) -> None:
 
     async def configure(user_input: dict) -> None:
         options_init = await hass.config_entries.options.async_init(entry.entry_id)
-        menu = await hass.config_entries.options.async_configure(options_init["flow_id"], {"next_step_id": "delivery_control"})
+        menu = await hass.config_entries.options.async_configure(
+            options_init["flow_id"], {"next_step_id": "delivery_control"}
+        )
         assert menu["step_id"] == "delivery_control"
         done = await hass.config_entries.options.async_configure(menu["flow_id"], user_input)
         assert done["type"] == FlowResultType.CREATE_ENTRY
@@ -351,7 +366,9 @@ async def test_archive_options_form_normalizes_stale_raw_values(hass: HomeAssist
     )
 
     options_init = await hass.config_entries.options.async_init(entry.entry_id)
-    menu_result = await hass.config_entries.options.async_configure(options_init["flow_id"], {"next_step_id": "archive"})
+    menu_result = await hass.config_entries.options.async_configure(
+        options_init["flow_id"], {"next_step_id": "archive"}
+    )
     schema = menu_result["data_schema"]
     assert _suggested_value(schema, "event", CONF_ARCHIVE_EVENT_SELECTION) == [
         "no_delivery",
@@ -362,7 +379,9 @@ async def test_archive_options_form_normalizes_stale_raw_values(hass: HomeAssist
     assert _suggested_value(schema, "event", CONF_ARCHIVE_DIAGNOSTICS) == ["error"]
 
     options_init2 = await hass.config_entries.options.async_init(entry.entry_id)
-    menu_result2 = await hass.config_entries.options.async_configure(options_init2["flow_id"], {"next_step_id": "housekeeping"})
+    menu_result2 = await hass.config_entries.options.async_configure(
+        options_init2["flow_id"], {"next_step_id": "housekeeping"}
+    )
     schema2 = menu_result2["data_schema"]
     assert schema2 is not None
     prefilled2 = schema2({})
@@ -385,7 +404,9 @@ async def test_archive_options_form_prefills_from_yaml_import(hass: HomeAssistan
     entry = result["result"]
 
     options_init = await hass.config_entries.options.async_init(entry.entry_id)
-    menu_result = await hass.config_entries.options.async_configure(options_init["flow_id"], {"next_step_id": "archive"})
+    menu_result = await hass.config_entries.options.async_configure(
+        options_init["flow_id"], {"next_step_id": "archive"}
+    )
     schema = menu_result["data_schema"]
     assert _suggested_value(schema, CONF_ENABLED) is True
     assert _suggested_value(schema, "file", CONF_ARCHIVE_PATH) == "/config/archive/supernotify"
@@ -405,7 +426,9 @@ async def test_import_preserves_legacy_name(hass: HomeAssistant) -> None:
     """A legacy YAML `name:` (e.g. `name: SuperNotifier`) determines the actual registered
     notify.<name> action - the bootstrap-a-default-entry import path must carry it across so
     that name keeps working once the config entry becomes the sole owner of the service."""
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "import"}, data={CONF_NAME: "SuperNotifier"})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "import"}, data={CONF_NAME: "SuperNotifier"}
+    )
     entry = result["result"]
     assert entry.data[CONF_NAME] == "SuperNotifier"
 
@@ -427,7 +450,9 @@ async def test_user_step_creates_missing_template_path(hass: HomeAssistant, tmp_
     assert not new_template_path.exists()
 
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    result2 = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TEMPLATE_PATH: str(new_template_path)})
+    result2 = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TEMPLATE_PATH: str(new_template_path)}
+    )
 
     assert result2["type"] == FlowResultType.CREATE_ENTRY
     assert new_template_path.exists()
@@ -527,7 +552,9 @@ async def test_import_of_new_install_has_caller_templates_off(hass: HomeAssistan
 
 
 async def test_import_of_legacy_config_keeps_caller_templates_on(hass: HomeAssistant) -> None:
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "import"}, data={CONF_NAME: "supernotify"})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "import"}, data={CONF_NAME: "supernotify"}
+    )
     assert result["result"].data[CONF_CALLER_TEMPLATES] is True
     assert result["result"].data[CONF_SNAPSHOT_URL_LOCAL] is False
 

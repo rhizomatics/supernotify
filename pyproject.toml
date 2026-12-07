@@ -110,7 +110,7 @@ add-bounds = "major"
 override-dependencies = ["uv>=0.13.4"]
 
 [tool.ruff]
-line-length = 128
+line-length = 120
 indent-width = 4
 target-version = "py314"
 exclude = [

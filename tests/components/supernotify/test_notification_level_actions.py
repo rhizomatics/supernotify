@@ -115,7 +115,10 @@ async def test_action_group_templates_rendered(fixture: TestingContext) -> None:
 
 
 CALLER_TEMPLATED_ACTIONS: list[dict[str, Any]] = [
-    {"action_template": "OPEN_{{ notification_priority | upper }}", "title_template": "Open {{ notification_priority }}"},
+    {
+        "action_template": "OPEN_{{ notification_priority | upper }}",
+        "title_template": "Open {{ notification_priority }}",
+    },
     {"level": "notification", "uri_template": "https://my.home/{{ notification_priority }}"},
 ]
 

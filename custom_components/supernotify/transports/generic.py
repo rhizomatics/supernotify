@@ -70,7 +70,9 @@ class GenericTransport(Transport):
 
     name = TRANSPORT_GENERIC
     declared_options: ClassVar[list[DeliveryOption]] = [
-        DeliveryOption(OPTION_RAW, "Don't apply domain specific data handling and pruning rules", value_type=cv.boolean),
+        DeliveryOption(
+            OPTION_RAW, "Don't apply domain specific data handling and pruning rules", value_type=cv.boolean
+        ),
         DeliveryOption(OPTION_GENERIC_DOMAIN_STYLE, "Treat the action call in the same way as a known domain"),
         DATA_KEYS_SELECT_OPTION,
     ]
@@ -105,7 +107,9 @@ class GenericTransport(Transport):
             replacement: str | None = DEPRECATED_ACTIONS.get(action or "")
             if replacement:
                 _LOGGER.warning(
-                    "SUPERNOTIFY Deprecated use of %s with the generic transport - use the %s transport", action, replacement
+                    "SUPERNOTIFY Deprecated use of %s with the generic transport - use the %s transport",
+                    action,
+                    replacement,
                 )
                 self.hass_api.raise_issue(
                     f"generic_{domain}_{service}_deprecated",
@@ -196,13 +200,17 @@ class GenericTransport(Transport):
                 # tts entity as target, media players as data
                 target_data = {ATTR_ENTITY_ID: entity_ids}
                 if media_players and ATTR_MEDIA_PLAYER_ENTITY_ID not in action_data:
-                    action_data[ATTR_MEDIA_PLAYER_ENTITY_ID] = media_players[0] if len(media_players) == 1 else media_players
+                    action_data[ATTR_MEDIA_PLAYER_ENTITY_ID] = (
+                        media_players[0] if len(media_players) == 1 else media_players
+                    )
             else:
                 # legacy `<platform>_say` actions, targeting the media players directly
                 target_data = {ATTR_ENTITY_ID: media_players}
         elif equiv_domain == "notify_events":
             mini_envelopes.extend(
-                notify_events(envelope.message, envelope.title, core_action_data, data, envelope.delivery, envelope.priority)
+                notify_events(
+                    envelope.message, envelope.title, core_action_data, data, envelope.delivery, envelope.priority
+                )
             )
         elif qualified_action == "ntfy.publish":
             mini_envelopes.extend(
@@ -228,7 +236,10 @@ class GenericTransport(Transport):
                 return self._skip_no_target(envelope, qualified_action)
             results: list[bool] = [
                 await self.call_action(
-                    envelope, qualified_action, action_data=mini_envelope.action_data, target_data=mini_envelope.target_data
+                    envelope,
+                    qualified_action,
+                    action_data=mini_envelope.action_data,
+                    target_data=mini_envelope.target_data,
                 )
                 for mini_envelope in mini_envelopes
             ]
@@ -294,7 +305,9 @@ def script(
             action_data["variables"].update(data.pop("variables"))
         action_data["variables"].update(data)
         action_data = hass_api.coerce_schema("script", qualified_action.replace("script.", ""), action_data)
-        results.append(MiniEnvelope(action_data=action_data, target_data={ATTR_ENTITY_ID: target.domain_entity_ids("script")}))
+        results.append(
+            MiniEnvelope(action_data=action_data, target_data={ATTR_ENTITY_ID: target.domain_entity_ids("script")})
+        )
     else:
         action_data = core_action_data
         action_data.update(data)

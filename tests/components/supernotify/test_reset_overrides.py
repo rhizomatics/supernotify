@@ -19,7 +19,9 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 
-async def _reset(hass: HomeAssistant, data: dict[str, Any] | None = None, context: Context | None = None) -> dict[str, Any]:
+async def _reset(
+    hass: HomeAssistant, data: dict[str, Any] | None = None, context: Context | None = None
+) -> dict[str, Any]:
     response = await hass.services.async_call(
         DOMAIN, "reset_overrides", data, blocking=True, return_response=True, context=context
     )
@@ -201,7 +203,9 @@ async def test_button_resets_all_kinds(hass: HomeAssistant) -> None:
     for entity_id in SWITCHES.values():
         await _turn(hass, entity_id, on=False)
 
-    await hass.services.async_call("button", "press", {"entity_id": "button.supernotify_reset_overrides"}, blocking=True)
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.supernotify_reset_overrides"}, blocking=True
+    )
     await hass.async_block_till_done()
 
     for kind, entity_id in SWITCHES.items():

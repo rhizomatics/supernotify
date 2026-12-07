@@ -50,11 +50,17 @@ async def test_snooze_delivery(mock_hass: HomeAssistant) -> None:
     )
 
     await uut.on_mobile_action(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SILENCE_EVERYONE_DELIVERY_foo"}))
-    assert list(uut.context.snoozer.snoozes.values()) == [Snooze(QualifiedTargetType.DELIVERY, RecipientType.EVERYONE, "foo")]
+    assert list(uut.context.snoozer.snoozes.values()) == [
+        Snooze(QualifiedTargetType.DELIVERY, RecipientType.EVERYONE, "foo")
+    ]
     assert all(s.snooze_until is None for s in uut.context.snoozer.snoozes.values())
 
-    await uut.on_mobile_action(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_foo_33"}))
-    assert list(uut.context.snoozer.snoozes.values()) == [Snooze(QualifiedTargetType.DELIVERY, RecipientType.EVERYONE, "foo")]
+    await uut.on_mobile_action(
+        Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_foo_33"})
+    )
+    assert list(uut.context.snoozer.snoozes.values()) == [
+        Snooze(QualifiedTargetType.DELIVERY, RecipientType.EVERYONE, "foo")
+    ]
     assert all(
         s.snooze_until is not None and s.snooze_until - s.snoozed_at == timedelta(minutes=33)
         for s in uut.context.snoozer.snoozes.values()
@@ -111,7 +117,11 @@ async def test_snooze_everything_for_person(hass: HomeAssistant) -> None:
     ]
 
     await uut.on_mobile_action(
-        Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_USER_EVERYTHING"}, context=Context(user_id="eee999111"))
+        Event(
+            "mobile_action",
+            data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_USER_EVERYTHING"},
+            context=Context(user_id="eee999111"),
+        )
     )
     assert list(uut.context.snoozer.snoozes.values()) == [
         Snooze(GlobalTargetType.EVERYTHING, recipient_type=RecipientType.USER, recipient="person.bob_mctest")
@@ -121,7 +131,11 @@ async def test_snooze_everything_for_person(hass: HomeAssistant) -> None:
     assert plain_notify.generate_targets(delivery)[0].email == ["jane@macunit.org"]
 
     await uut.on_mobile_action(
-        Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_NORMAL_USER_EVERYTHING"}, context=Context(user_id="eee999111"))
+        Event(
+            "mobile_action",
+            data={ATTR_ACTION: "SUPERNOTIFY_NORMAL_USER_EVERYTHING"},
+            context=Context(user_id="eee999111"),
+        )
     )
     assert list(uut.context.snoozer.snoozes.values()) == []
 

@@ -176,6 +176,8 @@ class TTSTransport(Transport):
                 _LOGGER.debug("SUPERNOTIFY Skipping tts target excluded by manufacturer filter: %s", mobile_info)
             else:
                 full_target = target if Target.is_notify_entity(target) else f"notify.{target}"
-                if await self.call_action(envelope, qualified_action=full_target, action_data=action_data, implied_target=True):
+                if await self.call_action(
+                    envelope, qualified_action=full_target, action_data=action_data, implied_target=True
+                ):
                     at_least_one = True
         return at_least_one

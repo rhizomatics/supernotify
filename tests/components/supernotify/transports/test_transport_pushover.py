@@ -368,7 +368,9 @@ async def test_deliver_all_optional_fields() -> None:
     assert e.calls[0].action_data["target"] == ["iphone"]  # type: ignore[index]
 
 
-@pytest.mark.parametrize(("tags", "expected"), [("alarm", ["alarm"]), (["alarm", "water"], ["alarm", "water"]), (123, ["123"])])
+@pytest.mark.parametrize(
+    ("tags", "expected"), [("alarm", ["alarm"]), (["alarm", "water"], ["alarm", "water"]), (123, ["123"])]
+)
 async def test_tags_sent_as_list(tags: str | list[str] | int, expected: list[str]) -> None:
     ctx = _ctx()
     await ctx.test_initialize()

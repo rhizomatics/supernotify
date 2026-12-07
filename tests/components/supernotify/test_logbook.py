@@ -46,7 +46,9 @@ async def test_describes_undelivered_notification(hass: HomeAssistant) -> None:
 
 
 async def test_describes_notification_in_configured_language(hass: HomeAssistant) -> None:
-    described = (await _describer(hass, "de"))(Mock(data={"summary": "Door open", "outcome": "dupe", "deliveries": ["email"]}))
+    described = (await _describer(hass, "de"))(
+        Mock(data={"summary": "Door open", "outcome": "dupe", "deliveries": ["email"]})
+    )
 
     assert described["message"] == 'hat das Duplikat "Door open" übersprungen (über email)'
 

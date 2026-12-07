@@ -45,7 +45,9 @@ def test_simplify_text_keeps_sign_characters() -> None:
     so numeric values like "+3" aren't left indistinguishable from "3"."""
 
     uut = GenericTransport(Mock())
-    assert uut.simplify("Temperature +3 °C, -2 overnight, 50% humidity") == "Temperature +3 C, -2 overnight, 50% humidity"
+    assert (
+        uut.simplify("Temperature +3 °C, -2 overnight, 50% humidity") == "Temperature +3 C, -2 overnight, 50% humidity"
+    )
 
 
 def test_simplify_text_normalizes_nfd_before_stripping_marks() -> None:
@@ -209,7 +211,9 @@ async def test_call_action_logs_once_while_unavailable(hass: HomeAssistant, capl
 
 
 @pytest.mark.parametrize("transport_type", TRANSPORTS)
-async def test_common_features(mock_hass: HomeAssistant, mock_hass_api: HomeAssistantAPI, transport_type: Transport) -> None:
+async def test_common_features(
+    mock_hass: HomeAssistant, mock_hass_api: HomeAssistantAPI, transport_type: Transport
+) -> None:
     ctx = TestingContext(homeassistant=mock_hass)
     await ctx.test_initialize()
 

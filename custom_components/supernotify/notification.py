@@ -168,7 +168,9 @@ class Notification(ArchivableObject):
         action_data = action_data or {}
 
         if action_data.get(ATTR_RECIPIENTS) and not isinstance(target, dict):
-            _LOGGER.warning("SUPERNOTIFY recipients key in notify action data deprecated, list recipients in target instead")
+            _LOGGER.warning(
+                "SUPERNOTIFY recipients key in notify action data deprecated, list recipients in target instead"
+            )
             target = ensure_list(target) + ensure_list(action_data.get(ATTR_RECIPIENTS))
 
         # what to leave out of the target, from the target selector's 'Exclude target' in Home
@@ -353,7 +355,9 @@ class Notification(ArchivableObject):
         enabled_scenario_names.extend(self.selected_scenario_names)
         if self.constrain_scenario_names:
             enabled_scenario_names = [
-                s for s in enabled_scenario_names if (s in self.constrain_scenario_names or s in self.applied_scenario_names)
+                s
+                for s in enabled_scenario_names
+                if (s in self.constrain_scenario_names or s in self.applied_scenario_names)
             ]
         if self.required_scenario_names and not any(s in enabled_scenario_names for s in self.required_scenario_names):
             _LOGGER.info("SUPERNOTIFY Suppressing notification, no required scenarios enabled")
@@ -597,7 +601,9 @@ class Notification(ArchivableObject):
         for scenario in self.enabled_scenarios.values():
             if isinstance(scenario.media, list):
                 # where the notification has no media, the scenario's first item is its own image
-                media_items: list[dict[str, Any]] = [self.media, *self.extra_media] if self.media or self.extra_media else []
+                media_items: list[dict[str, Any]] = (
+                    [self.media, *self.extra_media] if self.media or self.extra_media else []
+                )
                 media_items.extend(dict(m or {}) for m in scenario.media)
                 if media_items:
                     self.media, self.extra_media = media_items[0], media_items[1:]
@@ -675,9 +681,9 @@ class Notification(ArchivableObject):
                         pool += recipient.target(candidate.name)
                     if notify_entity_ids:
                         pool.extend(ATTR_ENTITY_ID, notify_entity_ids)
-                    if self._category_satisfied(candidate.transport.unique_target_categories, pool) or self._category_satisfied(
-                        candidate.transport.fallback_target_categories, pool
-                    ):
+                    if self._category_satisfied(
+                        candidate.transport.unique_target_categories, pool
+                    ) or self._category_satisfied(candidate.transport.fallback_target_categories, pool):
                         default_enable_deliveries.append(candidate.name)
                         trace.record_delivery_provenance(candidate.name, "enabled_by", "default")
 
@@ -763,9 +769,15 @@ class Notification(ArchivableObject):
             # standard one at the same rank - a deliberate choice beats an auto-inferred default.
             return (self._is_fallback_only(d), d.provenance != DeliveryProvenance.CONFIG)
 
-        first: list[str] = [d.name for d in sorted(unsorted_objs, key=tie_break) if d.selection_rank == SelectionRank.FIRST]
-        anywhere: list[str] = [d.name for d in sorted(unsorted_objs, key=tie_break) if d.selection_rank == SelectionRank.ANY]
-        last: list[str] = [d.name for d in sorted(unsorted_objs, key=tie_break) if d.selection_rank == SelectionRank.LAST]
+        first: list[str] = [
+            d.name for d in sorted(unsorted_objs, key=tie_break) if d.selection_rank == SelectionRank.FIRST
+        ]
+        anywhere: list[str] = [
+            d.name for d in sorted(unsorted_objs, key=tie_break) if d.selection_rank == SelectionRank.ANY
+        ]
+        last: list[str] = [
+            d.name for d in sorted(unsorted_objs, key=tie_break) if d.selection_rank == SelectionRank.LAST
+        ]
         selected: list[str] = first + anywhere + last
         trace.record_delivery_selection("ranked", selected)
         if not selected:
@@ -832,7 +844,9 @@ class Notification(ArchivableObject):
         else:
             # Deliveries for transports that call grab_image() are deferred so that
             # PTZ movement runs concurrently with non-image deliveries (chime, TTS, etc.)
-            camera_configured = bool(self.media.get(ATTR_MEDIA_CAMERA_ENTITY_ID) or self.media.get(ATTR_MEDIA_SNAPSHOT_URL))
+            camera_configured = bool(
+                self.media.get(ATTR_MEDIA_CAMERA_ENTITY_ID) or self.media.get(ATTR_MEDIA_SNAPSHOT_URL)
+            )
             immediate_deliveries: dict[str, DeliveryTargetOverride | None] = {}
             deferred_deliveries: dict[str, DeliveryTargetOverride | None] = {}
             for delivery_name, details in self.selected_deliveries.items():
@@ -849,7 +863,9 @@ class Notification(ArchivableObject):
             # Start image grab immediately so PTZ runs while immediate deliveries execute
             image_task: asyncio.Task[Any] | None = None
             if deferred_deliveries:
-                image_task = asyncio.create_task(_snap_notification_image(self, self.context, ha_context=self.ha_context))
+                image_task = asyncio.create_task(
+                    _snap_notification_image(self, self.context, ha_context=self.ha_context)
+                )
 
             _LOGGER.debug("SUPERNOTIFY Scheduling %s immediate deliveries", len(deferred_deliveries))
             await self._schedule_deliveries(immediate_deliveries)
@@ -1158,7 +1174,9 @@ class Notification(ArchivableObject):
             self.error_count += envelope.error_count
             self.deliveries.setdefault(delivery.name, {})
             if envelope.delivered:
-                cast("list[Envelope]", self.deliveries[delivery.name].setdefault(EnvelopeOutcome.SUCCESS, [])).append(envelope)
+                cast("list[Envelope]", self.deliveries[delivery.name].setdefault(EnvelopeOutcome.SUCCESS, [])).append(
+                    envelope
+                )
                 envelope.record_recipient_notifications(self._recorded_person_ids)
             else:
                 if suppression_reason:
@@ -1173,9 +1191,9 @@ class Notification(ArchivableObject):
                     )
                     self.failed += 1
                 else:
-                    cast("list[Envelope]", self.deliveries[delivery.name].setdefault(EnvelopeOutcome.SUPPRESSED, [])).append(
-                        envelope
-                    )
+                    cast(
+                        "list[Envelope]", self.deliveries[delivery.name].setdefault(EnvelopeOutcome.SUPPRESSED, [])
+                    ).append(envelope)
                     self.suppressed += 1
 
         if not envelope:
@@ -1223,7 +1241,9 @@ class Notification(ArchivableObject):
                 reason = skipped.get("suppression_reason")
             suppressed = results.get(EnvelopeOutcome.SUPPRESSED)
             if not reason or reason == "None":
-                reason = next((str(e.skip_reason) for e in suppressed or [] if isinstance(e, Envelope) and e.skip_reason), None)
+                reason = next(
+                    (str(e.skip_reason) for e in suppressed or [] if isinstance(e, Envelope) and e.skip_reason), None
+                )
             if reason == SuppressionReason.ERROR:
                 outcomes[name] = (EnvelopeOutcome.ERROR, None)
             else:
@@ -1398,7 +1418,9 @@ class Notification(ArchivableObject):
         return result
 
     async def select_scenarios(self) -> list[str]:
-        return [s.name for s in self.context.scenario_registry.scenarios.values() if s.evaluate(self.condition_variables)]
+        return [
+            s.name for s in self.context.scenario_registry.scenarios.values() if s.evaluate(self.condition_variables)
+        ]
 
     def _filter_resolve_select_targets(
         self, computed_target: Target, delivery: Delivery, stages: tuple[str, str, str, str]
@@ -1437,7 +1459,9 @@ class Notification(ArchivableObject):
             })
         return target - self._excluded
 
-    def generate_targets(self, delivery: Delivery, target_override: DeliveryTargetOverride | None = None) -> list[Target]:
+    def generate_targets(
+        self, delivery: Delivery, target_override: DeliveryTargetOverride | None = None
+    ) -> list[Target]:
 
         if delivery.target_required == TargetRequired.NEVER:
             # don't waste time computing targets for deliveries that don't need them
@@ -1485,7 +1509,9 @@ class Notification(ArchivableObject):
             # person_ids survive selection, but aren't targets to deliver to in their own right
             if not computed_target.has_resolved_target() and delivery.target:
                 computed_target += delivery.target
-                self.debug_trace.record_target(delivery.name, "400_delivery_default_no_delivery_targets", computed_target)
+                self.debug_trace.record_target(
+                    delivery.name, "400_delivery_default_no_delivery_targets", computed_target
+                )
         elif delivery.target_usage == TARGET_USE_ON_NO_ACTION_TARGETS:
             if not self._target and delivery.target:
                 computed_target += delivery.target
@@ -1509,7 +1535,9 @@ class Notification(ArchivableObject):
 
         if len(computed_target) > primary_count:
             _LOGGER.debug(
-                "SUPERNOTIFY Delivery config added %s targets for %s", len(computed_target) - primary_count, delivery.name
+                "SUPERNOTIFY Delivery config added %s targets for %s",
+                len(computed_target) - primary_count,
+                delivery.name,
             )
 
             # 2nd round of filtering for snooze and resolving people->direct targets after delivery target applied
@@ -1635,7 +1663,9 @@ class Notification(ArchivableObject):
             return Target()
         people: list[Recipient] = self.people_registry.filter_recipients_by_occupancy(delivery.occupancy)
         return Target({
-            ATTR_PERSON_ID: [p.entity_id for p in people if p.entity_id and delivery.name not in p.disabling_delivery_names()]
+            ATTR_PERSON_ID: [
+                p.entity_id for p in people if p.entity_id and delivery.name not in p.disabling_delivery_names()
+            ]
         })
 
     def resolve_indirect_targets(self, target: Target, delivery: Delivery) -> list[Target]:
@@ -1675,7 +1705,9 @@ class Notification(ArchivableObject):
         if not idle:
             return target
         _LOGGER.debug("SUPERNOTIFY Skipping idle mobile devices of %s: %s", recipient.entity_id, idle)
-        skipped: dict[str, str] = self.debug_trace.delivery_artefacts.get(delivery.name, {}).get("idle_mobile_devices", {})
+        skipped: dict[str, str] = self.debug_trace.delivery_artefacts.get(delivery.name, {}).get(
+            "idle_mobile_devices", {}
+        )
         self.debug_trace.record_delivery_artefact(delivery.name, "idle_mobile_devices", {**skipped, **idle})
         return target - Target({ATTR_MOBILE_APP_ID: list(idle)})
 

@@ -231,7 +231,9 @@ class Recipient:
         self.mobile_devices: dict[str, dict[str, str | list[str] | None]] = {
             c[CONF_MOBILE_APP_ID]: c for c in config.get(CONF_MOBILE_DEVICES, [])
         }
-        self.disabled_mobile_app_ids: list[str] = [k for k, v in self.mobile_devices.items() if not v.get(CONF_ENABLED, True)]
+        self.disabled_mobile_app_ids: list[str] = [
+            k for k, v in self.mobile_devices.items() if not v.get(CONF_ENABLED, True)
+        ]
         # as configured, to start again from each time the discovered devices are refreshed
         self._configured_mobile_devices: dict[str, dict[str, str | list[str] | None]] = {
             k: dict(v) for k, v in self.mobile_devices.items()
@@ -288,7 +290,9 @@ class Recipient:
                         merged.update(self.mobile_devices[d.mobile_app_id])
                         self.mobile_devices[d.mobile_app_id] = merged
                         new_ids.append(d.mobile_app_id)
-                        _LOGGER.debug("SUPERNOTIFY Updating %s mobile device %s from registry", self.entity_id, d.mobile_app_id)
+                        _LOGGER.debug(
+                            "SUPERNOTIFY Updating %s mobile device %s from registry", self.entity_id, d.mobile_app_id
+                        )
                     elif d.mobile_app_id is not None and d.action:
                         # a mobile app with no notify action can't be notified, and may never be,
                         # like an Apple Watch, which registers with Home Assistant without a push token
@@ -320,7 +324,9 @@ class Recipient:
                 issue_id: str = f"recipient_{self.name}_mobile_app_{action}_not_found"
                 missing.add(issue_id)
                 if issue_id not in self._mobile_app_issues:
-                    _LOGGER.warning("SUPERNOTIFY No notify action found for %s mobile device %s", self.entity_id, action)
+                    _LOGGER.warning(
+                        "SUPERNOTIFY No notify action found for %s mobile device %s", self.entity_id, action
+                    )
                 hass_api.raise_issue(
                     issue_id,
                     issue_key="recipient_mobile_app_not_found",
@@ -552,7 +558,9 @@ class PeopleRegistry:
         that, those with it as their first name, so 'jey' finds 'Jey Burrows'"""
         wanted: str = name.replace("_", " ").casefold().strip()
         full_names: dict[str, set[str]] = {
-            recipient.entity_id: {n.replace("_", " ").casefold().strip() for n in (recipient.alias, recipient.name) if n}
+            recipient.entity_id: {
+                n.replace("_", " ").casefold().strip() for n in (recipient.alias, recipient.name) if n
+            }
             for recipient in self.people.values()
         }
         if exact := [r for r in self.people.values() if wanted in full_names[r.entity_id]]:

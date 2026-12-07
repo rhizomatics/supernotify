@@ -74,7 +74,13 @@ def _blank(target: object) -> bool:
 
 class Target:
     # actual targets, that can positively identified with a validator
-    DIRECT_CATEGORIES: ClassVar[list[str]] = [ATTR_ENTITY_ID, ATTR_DEVICE_ID, ATTR_EMAIL, ATTR_PHONE, ATTR_MOBILE_APP_ID]
+    DIRECT_CATEGORIES: ClassVar[list[str]] = [
+        ATTR_ENTITY_ID,
+        ATTR_DEVICE_ID,
+        ATTR_EMAIL,
+        ATTR_PHONE,
+        ATTR_MOBILE_APP_ID,
+    ]
     # references that lead to targets, that can positively identified with a validator
     AUTO_INDIRECT_CATEGORIES: ClassVar[list[str]] = [ATTR_PERSON_ID]
     # references that lead to targets, that can't be positively identified with a validator
@@ -208,7 +214,9 @@ class Target:
         return self.targets.get(ATTR_MOBILE_APP_ID, [])
 
     def domain_entity_ids(self, domain: str | None) -> list[str]:
-        return [t for t in self.targets.get(ATTR_ENTITY_ID, []) if domain is not None and t and t.startswith(f"{domain}.")]
+        return [
+            t for t in self.targets.get(ATTR_ENTITY_ID, []) if domain is not None and t and t.startswith(f"{domain}.")
+        ]
 
     def custom_ids(self, category: str) -> list[str]:
         return self.targets.get(category, []) if category not in self.CATEGORIES else []
@@ -300,7 +308,9 @@ class Target:
             target_data=self.target_data,
         )
         if self.target_specific_data:
-            t.target_specific_data = {k: v for k, v in self.target_specific_data.items() if k[0] in self.direct_categories}
+            t.target_specific_data = {
+                k: v for k, v in self.target_specific_data.items() if k[0] in self.direct_categories
+            }
         return t
 
     def extend(self, category: str, targets: list[str] | str) -> None:
@@ -525,7 +535,9 @@ class Target:
         categories = set(list(self.targets.keys()) + list(other.targets.keys()))
         for category in categories:
             new.targets[category] = []
-            new.targets[category].extend(t for t in self.targets.get(category, []) if t not in other.targets.get(category, []))
+            new.targets[category].extend(
+                t for t in self.targets.get(category, []) if t not in other.targets.get(category, [])
+            )
 
         return new
 
@@ -547,7 +559,11 @@ class Target:
         result = {k: v for k, v in self.targets.items() if v}
         if redact:
             if ATTR_EMAIL in result:
-                result[ATTR_EMAIL] = [partial_redact(v, unmasked_prefix=2, unmasked_suffix=1) for v in result[ATTR_EMAIL]]
+                result[ATTR_EMAIL] = [
+                    partial_redact(v, unmasked_prefix=2, unmasked_suffix=1) for v in result[ATTR_EMAIL]
+                ]
             if ATTR_PHONE in result:
-                result[ATTR_PHONE] = [partial_redact(v, unmasked_prefix=2, unmasked_suffix=1) for v in result[ATTR_PHONE]]
+                result[ATTR_PHONE] = [
+                    partial_redact(v, unmasked_prefix=2, unmasked_suffix=1) for v in result[ATTR_PHONE]
+                ]
         return result

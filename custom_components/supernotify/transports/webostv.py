@@ -93,7 +93,11 @@ class WebOsTvTransport(Transport):
                 _LOGGER.warning("SUPERNOTIFY webostv no notify action found for %s", entity_id)
                 continue
             if await self.call_action(
-                envelope, qualified_action=action, action_data=dict(action_data), implied_target=True, single_target=True
+                envelope,
+                qualified_action=action,
+                action_data=dict(action_data),
+                implied_target=True,
+                single_target=True,
             ):
                 sent += 1
 

@@ -188,7 +188,11 @@ _TYPED_DELIVERY_DEFAULTS = (
 SECTION_ADVANCED = "advanced"
 SECTION_DELIVERY_DEFAULTS_TARGETS = "delivery_defaults_targets"
 SECTION_DELIVERY_DEFAULTS_ADVANCED = "delivery_defaults_advanced"
-_DELIVERY_DEFAULTS_SECTIONS = (CONF_DELIVERY_DEFAULTS, SECTION_DELIVERY_DEFAULTS_TARGETS, SECTION_DELIVERY_DEFAULTS_ADVANCED)
+_DELIVERY_DEFAULTS_SECTIONS = (
+    CONF_DELIVERY_DEFAULTS,
+    SECTION_DELIVERY_DEFAULTS_TARGETS,
+    SECTION_DELIVERY_DEFAULTS_ADVANCED,
+)
 
 # The Delivery Control choices meaning "not set", which leave deliveries with their transport's own
 # default - never stored, the option is left out instead
@@ -220,7 +224,9 @@ def _event_policy_str(value: Any) -> str:  # ruff: ignore[any-type]
 # 0). "No outcomes ticked" already means NONE, so it's excluded from the checkbox list.
 # Option values are lowercased since HA selector translation keys must match [a-z0-9-_]+ -
 # the stored/parsed policy strings stay uppercase (OutcomeSelection member names).
-_OUTCOME_OPTIONS = [flag.name.lower() for flag in OutcomeSelection if flag != OutcomeSelection.NONE and flag.name is not None]
+_OUTCOME_OPTIONS = [
+    flag.name.lower() for flag in OutcomeSelection if flag != OutcomeSelection.NONE and flag.name is not None
+]
 
 
 def _event_policy_to_list(value: str) -> list[str]:
@@ -307,8 +313,12 @@ def _user_schema(defaults: dict[str, Any] | None = None, existing: bool = False)
         vol.Optional(CONF_NAME, default=defaults.get(CONF_NAME, DOMAIN)): cv.string,
         vol.Optional(CONF_TEMPLATE_PATH, default=defaults.get(CONF_TEMPLATE_PATH, TEMPLATE_DIR)): cv.string,
         vol.Optional(CONF_MEDIA_PATH, default=defaults.get(CONF_MEDIA_PATH, MEDIA_DIR)): cv.string,
-        vol.Optional(CONF_MEDIA_URL_PREFIX, default=defaults.get(CONF_MEDIA_URL_PREFIX, "/supernotify/media")): cv.string,
-        vol.Optional(CONF_MEDIA_MAX_SIZE, default=defaults.get(CONF_MEDIA_MAX_SIZE, MEDIA_MAX_SIZE_DEFAULT)): cv.positive_int,
+        vol.Optional(
+            CONF_MEDIA_URL_PREFIX, default=defaults.get(CONF_MEDIA_URL_PREFIX, "/supernotify/media")
+        ): cv.string,
+        vol.Optional(
+            CONF_MEDIA_MAX_SIZE, default=defaults.get(CONF_MEDIA_MAX_SIZE, MEDIA_MAX_SIZE_DEFAULT)
+        ): cv.positive_int,
         vol.Optional(CONF_SNAPSHOT_URL_LOCAL, default=defaults.get(CONF_SNAPSHOT_URL_LOCAL, not existing)): cv.boolean,
         vol.Optional(CONF_CALLER_TEMPLATES, default=defaults.get(CONF_CALLER_TEMPLATES, existing)): cv.boolean,
         vol.Optional(CONF_MOBILE_DISCOVERY, default=defaults.get(CONF_MOBILE_DISCOVERY, True)): cv.boolean,
@@ -349,7 +359,9 @@ async def _validate_user_input(hass: HomeAssistant, user_input: dict[str, Any]) 
     media_path = user_input.get(CONF_MEDIA_PATH)
     if media_path:
         # checked before it's created, and as it will be used, within the config directory if relative
-        unsafe = await hass.async_add_executor_job(unsafe_media_path, hass.config.path(media_path), hass.config.config_dir)
+        unsafe = await hass.async_add_executor_job(
+            unsafe_media_path, hass.config.path(media_path), hass.config.config_dir
+        )
         if unsafe:
             errors[CONF_MEDIA_PATH] = "media_path_unsafe"
             _LOGGER.debug("SUPERNOTIFY Unsafe media_path %s: %s", media_path, unsafe)
@@ -393,7 +405,9 @@ class SupernotifyConfigFlow(ConfigFlow, domain=DOMAIN):
                 # would reload twice and log an HA deprecation warning about the redundancy.
                 return self.async_update_and_abort(entry, data_updates=user_input)
         defaults = user_input if user_input is not None else dict(entry.data)
-        return self.async_show_form(step_id="reconfigure", data_schema=_user_schema(defaults, existing=True), errors=errors)
+        return self.async_show_form(
+            step_id="reconfigure", data_schema=_user_schema(defaults, existing=True), errors=errors
+        )
 
     async def async_step_import(self, import_data: dict[str, Any]) -> ConfigFlowResult:
         """Bootstrap a config entry, optionally seeded from a legacy YAML config dict.
@@ -534,9 +548,9 @@ class SupernotifyOptionsFlow(OptionsFlow):
         schema = vol.Schema({
             vol.Optional(CONF_TTL, default=current.get(CONF_TTL, 120)): cv.positive_int,
             vol.Optional(CONF_SIZE, default=current.get(CONF_SIZE, 100)): cv.positive_int,
-            vol.Optional(CONF_DUPE_POLICY, default=current.get(CONF_DUPE_POLICY, ATTR_DUPE_POLICY_MTSLP)): SelectSelector(
-                SelectSelectorConfig(options=_DUPE_POLICIES, translation_key="dupe_policy")
-            ),
+            vol.Optional(
+                CONF_DUPE_POLICY, default=current.get(CONF_DUPE_POLICY, ATTR_DUPE_POLICY_MTSLP)
+            ): SelectSelector(SelectSelectorConfig(options=_DUPE_POLICIES, translation_key="dupe_policy")),
         })
         return self.async_show_form(
             step_id="dupe_check", data_schema=schema, description_placeholders={"learn_more_url": DUPE_CHECK_DOCS_URL}
@@ -582,8 +596,12 @@ class SupernotifyOptionsFlow(OptionsFlow):
                     options=[NOT_SET_INCLUSION, *DEFAULT_INCLUSION_VALUES], translation_key=CONF_DEFAULT_INCLUSION
                 )
             ),
-            vol.Optional(CONF_VOICE_OCCUPANCY, default=current.get(CONF_VOICE_OCCUPANCY, NOT_SET_OCCUPANCY)): SelectSelector(
-                SelectSelectorConfig(options=[NOT_SET_OCCUPANCY, *OCCUPANCY_VALUES], translation_key=CONF_VOICE_OCCUPANCY)
+            vol.Optional(
+                CONF_VOICE_OCCUPANCY, default=current.get(CONF_VOICE_OCCUPANCY, NOT_SET_OCCUPANCY)
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=[NOT_SET_OCCUPANCY, *OCCUPANCY_VALUES], translation_key=CONF_VOICE_OCCUPANCY
+                )
             ),
         })
         return self.async_show_form(step_id="delivery_control", data_schema=schema)
@@ -626,7 +644,11 @@ def target_from_fields(selected: dict[str, Any] | None, custom: list[str] | None
         if sep and rest and not rest.startswith("/") and prefix == slugify(prefix):
             category, value = prefix, rest
             # a custom category, for a generic transport, is left as it is
-            if category in TARGET_CATEGORY_VALUES and (check := getattr(Target, f"is_{category}", None)) and not check(value):
+            if (
+                category in TARGET_CATEGORY_VALUES
+                and (check := getattr(Target, f"is_{category}", None))
+                and not check(value)
+            ):
                 raise vol.Invalid(f"not a valid {category}: {value}")
         else:
             category = next(iter(Target([value]).targets))
@@ -690,7 +712,11 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
                 return await self.async_step_details()
         # only users with no person, since one with a person is chosen by the person
         person_user_ids = {s.attributes.get(CONF_USER_ID) for s in self.hass.states.async_all("person")}
-        users = {k: v for k, v in (await HomeAssistantAPI(self.hass).async_real_user_ids()).items() if k not in person_user_ids}
+        users = {
+            k: v
+            for k, v in (await HomeAssistantAPI(self.hass).async_real_user_ids()).items()
+            if k not in person_user_ids
+        }
         fields: dict[Any, Any] = {vol.Optional(CONF_PERSON): EntitySelector(EntitySelectorConfig(domain="person"))}
         if users:
             fields[vol.Optional(CONF_USER_ID)] = SelectSelector(
@@ -699,7 +725,10 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         fields[vol.Optional(CONF_ALIAS)] = TextSelector()
         schema = vol.Schema(fields)
         return self.async_show_form(
-            step_id="user", data_schema=schema, errors=errors, description_placeholders={"learn_more_url": PEOPLE_DOCS_URL}
+            step_id="user",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={"learn_more_url": PEOPLE_DOCS_URL},
         )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -716,7 +745,9 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
             except vol.Invalid:
                 errors[ATTR_CUSTOM_TARGET] = "invalid_custom_target"
             try:
-                delivery = RECIPIENT_DELIVERY_SCHEMA(user_input.get(SECTION_DELIVERY_OVERRIDES, {}).get(CONF_DELIVERY) or {})
+                delivery = RECIPIENT_DELIVERY_SCHEMA(
+                    user_input.get(SECTION_DELIVERY_OVERRIDES, {}).get(CONF_DELIVERY) or {}
+                )
             except vol.Invalid:
                 errors["base"] = "invalid_delivery"
             if not errors:
@@ -750,7 +781,9 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
 
         selected_target, custom_target = target_to_fields(self._recipient.get(CONF_TARGET))
         disabled = {
-            d.get(CONF_MOBILE_APP_ID) for d in self._recipient.get(CONF_MOBILE_DEVICES, []) if not d.get(CONF_ENABLED, True)
+            d.get(CONF_MOBILE_APP_ID)
+            for d in self._recipient.get(CONF_MOBILE_DEVICES, [])
+            if not d.get(CONF_ENABLED, True)
         }
         schema = vol.Schema({
             vol.Optional(CONF_ALIAS): TextSelector(),
@@ -775,7 +808,9 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
             CONF_MOBILE_DISCOVERY: self._recipient.get(CONF_MOBILE_DISCOVERY, self._mobile_discovery_default()),
             CONF_MOBILE_DEVICES: [d["value"] for d in devices if d["value"] not in disabled],
             CONF_SEND_WHEN_IDLE: [
-                d.get(CONF_MOBILE_APP_ID) for d in self._recipient.get(CONF_MOBILE_DEVICES, []) if d.get(CONF_SEND_WHEN_IDLE)
+                d.get(CONF_MOBILE_APP_ID)
+                for d in self._recipient.get(CONF_MOBILE_DEVICES, [])
+                if d.get(CONF_SEND_WHEN_IDLE)
             ]
             or None,
             CONF_TARGET: selected_target or None,
@@ -970,12 +1005,16 @@ class TransportSubentryFlow(ConfigSubentryFlow):
                         NumberSelectorConfig(min=1, max=65535, mode=NumberSelectorMode.BOX)
                     ),
                     vol.Optional(CONF_ENCRYPTION): SelectSelector(
-                        SelectSelectorConfig(options=["tls", "starttls", "none"], translation_key="connection_encryption")
+                        SelectSelectorConfig(
+                            options=["tls", "starttls", "none"], translation_key="connection_encryption"
+                        )
                     ),
                     vol.Optional(CONF_USERNAME): TextSelector(),
                     # never shown, and left empty to keep the one there is
                     vol.Optional(CONF_PASSWORD): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
-                    vol.Optional(CONF_TIMEOUT): NumberSelector(NumberSelectorConfig(min=1, mode=NumberSelectorMode.BOX)),
+                    vol.Optional(CONF_TIMEOUT): NumberSelector(
+                        NumberSelectorConfig(min=1, mode=NumberSelectorMode.BOX)
+                    ),
                     vol.Optional(CONF_VERIFY_SSL): cv.boolean,
                 }),
                 {"collapsed": not connection},
@@ -1033,7 +1072,9 @@ class TransportSubentryFlow(ConfigSubentryFlow):
         """The connection as entered, the numbers as whole numbers, and with the password kept
         when it's left empty"""
         connection = {k: int(v) if isinstance(v, float) else v for k, v in (given or {}).items() if v not in (None, "")}
-        if CONF_PASSWORD not in connection and (password := (self._transport.get(CONF_CONNECTION) or {}).get(CONF_PASSWORD)):
+        if CONF_PASSWORD not in connection and (
+            password := (self._transport.get(CONF_CONNECTION) or {}).get(CONF_PASSWORD)
+        ):
             connection[CONF_PASSWORD] = password
         return connection
 
@@ -1061,12 +1102,15 @@ class TransportSubentryFlow(ConfigSubentryFlow):
         """The transports not listed already, whose integration, if they need one, is here"""
         from .static_config import TRANSPORTS
 
-        listed = {s.unique_id for s in self._get_entry().subentries.values() if s.subentry_type == SUBENTRY_TYPE_TRANSPORT}
+        listed = {
+            s.unique_id for s in self._get_entry().subentries.values() if s.subentry_type == SUBENTRY_TYPE_TRANSPORT
+        }
         hass_api = HomeAssistantAPI(self.hass)
         return sorted(
             t.name
             for t in TRANSPORTS
-            if t.name not in listed and (t.integration_domain is None or hass_api.integration_loaded(t.integration_domain))
+            if t.name not in listed
+            and (t.integration_domain is None or hass_api.integration_loaded(t.integration_domain))
         )
 
 

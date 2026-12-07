@@ -91,7 +91,9 @@ async def test_selects_group_targets() -> None:
     )
     await context.test_initialize()
 
-    notification = Notification(context, message="hello there", title="testing", target=["group.phones", "notify.phone_2"])
+    notification = Notification(
+        context, message="hello there", title="testing", target=["group.phones", "notify.phone_2"]
+    )
     await notification.initialize()
     await notification.deliver()
 

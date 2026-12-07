@@ -98,7 +98,9 @@ async def test_example_yaml_config(hass: HomeAssistant, config_name: str) -> Non
     await hass.async_block_till_done()
 
     assert hass.services.has_service(NOTIFY_DOMAIN, service_name)
-    deliveries = await hass.services.async_call(DOMAIN, "enquire_implicit_deliveries", blocking=True, return_response=True)
+    deliveries = await hass.services.async_call(
+        DOMAIN, "enquire_implicit_deliveries", blocking=True, return_response=True
+    )
     expected_defaults: dict[str, list[str]] = {
         TRANSPORT_NOTIFY_ENTITY: ["notify_entity"],
         TRANSPORT_MOBILE_PUSH: ["mobile_push"],
@@ -127,7 +129,9 @@ async def test_example_yaml_config(hass: HomeAssistant, config_name: str) -> Non
     for t in expected:  # ruff: ignore[dict-index-missing-items]
         assert deliveries[t] == unordered(expected[t])
 
-    recipients = deliveries = await hass.services.async_call(DOMAIN, "enquire_recipients", blocking=True, return_response=True)
+    recipients = deliveries = await hass.services.async_call(
+        DOMAIN, "enquire_recipients", blocking=True, return_response=True
+    )
     assert recipients is not None
     await hass.services.async_call(
         NOTIFY_DOMAIN,

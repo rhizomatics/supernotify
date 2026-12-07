@@ -94,7 +94,9 @@ def test_stateful_uses_neutral_condition_variables() -> None:
     scenario.evaluate.assert_called_once()
 
 
-def _registry_with_scenarios(names_to_entities: dict[str, set[str]], expose: dict[str, bool] | None = None) -> MagicMock:
+def _registry_with_scenarios(
+    names_to_entities: dict[str, set[str]], expose: dict[str, bool] | None = None
+) -> MagicMock:
     """A mock ScenarioRegistry wired with scenarios, the entity index, and a registered
     binary_sensor entity mock per scenario (as binary_sensor.py's async_setup_entry would)."""
     expose = expose or {}
@@ -130,7 +132,9 @@ def test_entity_index_maps_entities_to_dependent_scenarios() -> None:
 
 def test_entity_index_skips_scenarios_opted_out() -> None:
     """A scenario with expose_state: false is never woken by an entity change."""
-    me = _registry_with_scenarios({"dnd": {"input_boolean.dnd"}, "heavy": {"input_boolean.dnd"}}, expose={"heavy": False})
+    me = _registry_with_scenarios(
+        {"dnd": {"input_boolean.dnd"}, "heavy": {"input_boolean.dnd"}}, expose={"heavy": False}
+    )
     assert me._scenario_by_entity["input_boolean.dnd"] == {"dnd"}
 
 

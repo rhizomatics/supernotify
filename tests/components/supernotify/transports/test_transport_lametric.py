@@ -106,7 +106,11 @@ def test_default_config_target_required_optional():
 @pytest.mark.asyncio
 async def test_deliver_to_device_of_each_notify_entity_target():
     t = _make_transport()
-    devices = {"notify.lametric_kitchen": "kitchen_dev", "notify.lametric_office": "office_dev", "notify.lametric_gone": None}
+    devices = {
+        "notify.lametric_kitchen": "kitchen_dev",
+        "notify.lametric_office": "office_dev",
+        "notify.lametric_gone": None,
+    }
     t.hass_api.device_for_entity = devices.get  # type: ignore[method-assign]  # ty: ignore[invalid-assignment]
     env = _make_envelope(data={"device_id": "kitchen_dev"})
     env.target.domain_entity_ids.return_value = list(devices)

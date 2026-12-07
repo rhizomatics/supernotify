@@ -510,7 +510,9 @@ async def test_snooze_tag(hass: HomeAssistant) -> None:
     hass.states.async_set("camera.driveway", "idle", {"friendly_name": "Driveway"})
     engine, _calls = await _setup(hass)
 
-    result = await _call(hass, "supernotify__snooze", {"action": "snooze", "scope": "tag", "name": "Driveway", "minutes": 30})
+    result = await _call(
+        hass, "supernotify__snooze", {"action": "snooze", "scope": "tag", "name": "Driveway", "minutes": 30}
+    )
 
     assert result["success"] is True
     [snooze] = engine.context.snoozer.snoozes.values()
