@@ -213,6 +213,7 @@ plugins:
         - docgen/render_templates.py
 
 extra_css:
+  - assets/stylesheets/shared.css
   - assets/stylesheets/extra.css
 
 extra_javascript:
@@ -225,6 +226,9 @@ hooks:
   - docgen/nav_order.py
   - docgen/tagged_index.py
   - docgen/sidebar_breakpoint.py
+  # shared by every docs site, from hq (policies/docs_toolchain.md): child pills, external link icons
+  - docs_hooks/child_pills.py
+  - docs_hooks/external_links.py
 
 watch:
   - custom_components/supernotify
