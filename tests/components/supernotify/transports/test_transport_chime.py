@@ -112,7 +112,11 @@ async def test_deliver_alias() -> None:
         transports={
             TRANSPORT_CHIME: {
                 "delivery_defaults": {
-                    "target": ["media_player.kitchen_alexa", "media_player.hall_echo", "ffff0000eeee1111dddd2222cccc3333"],
+                    "target": [
+                        "media_player.kitchen_alexa",
+                        "media_player.hall_echo",
+                        "ffff0000eeee1111dddd2222cccc3333",
+                    ],
                     "options": {
                         "chime_aliases": {
                             "doorbell": {
@@ -176,7 +180,9 @@ async def test_deliver_alias() -> None:
                 "media_player",
                 "play_media",
                 target={"entity_id": "media_player.kitchen_alexa"},
-                service_data={"media": {"media_content_type": "sound", "media_content_id": "home/amzn_sfx_doorbell_chime_02"}},
+                service_data={
+                    "media": {"media_content_type": "sound", "media_content_id": "home/amzn_sfx_doorbell_chime_02"}
+                },
             ),
             service_call(
                 "script",
@@ -218,7 +224,9 @@ async def test_script_debug() -> None:
                 },
             }
         },
-        deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME, CONF_DEBUG: True, CONF_DATA: {"chime_tune": "doorbell"}}},
+        deliveries={
+            "chimes": {CONF_TRANSPORT: TRANSPORT_CHIME, CONF_DEBUG: True, CONF_DATA: {"chime_tune": "doorbell"}}
+        },
         services={"script": [{"action": "turn_on", "supports_response": SupportsResponse.OPTIONAL}]},
     )
 
@@ -257,7 +265,9 @@ async def test_script_debug() -> None:
 async def test_default_discovery_inheritance():
     ctx = TestingContext(
         transports={
-            TRANSPORT_CHIME: {"delivery_defaults": {CONF_OPTIONS: {"chime_aliases": {"doorbell": {"alexa_devices": "bell01"}}}}}
+            TRANSPORT_CHIME: {
+                "delivery_defaults": {CONF_OPTIONS: {"chime_aliases": {"doorbell": {"alexa_devices": "bell01"}}}}
+            }
         },
         deliveries={
             "chime_1": {
@@ -275,7 +285,10 @@ async def test_default_discovery_inheritance():
     assert len(ctx.delivery_registry.deliveries) == 4
     for delivery in ctx.delivery_registry.deliveries.values():
         assert delivery.option_bool(OPTION_DEVICE_DISCOVERY)
-    assert ctx.delivery("chime_1").transport_data["chime_aliases"]["doorbell"]["media_player"]["tune"] == "amzn_sfx_doorbell"
+    assert (
+        ctx.delivery("chime_1").transport_data["chime_aliases"]["doorbell"]["media_player"]["tune"]
+        == "amzn_sfx_doorbell"
+    )
     assert ctx.delivery("chime_2").transport_data["chime_aliases"]["doorbell"]["alexa_devices"]["tune"] == "bell01"
 
 
@@ -441,7 +454,9 @@ async def test_deliver_sound_sirens() -> None:
     assert context.hass.services.async_call.call_count == 2  # type: ignore
     context.hass.services.async_call.assert_has_calls(  # type: ignore
         [
-            service_call("siren", "turn_on", target={"entity_id": "siren.upstairs"}, service_data={"tone": "emergency"}),
+            service_call(
+                "siren", "turn_on", target={"entity_id": "siren.upstairs"}, service_data={"tone": "emergency"}
+            ),
             service_call("siren", "turn_on", target={"entity_id": "siren.porch"}, service_data={"tone": "emergency"}),
         ],
         any_order=True,
@@ -545,7 +560,9 @@ async def test_documentation_example() -> None:
     assert red_alert["siren"] == {"tune": "emergency", "domain": "siren"}
     assert red_alert["alexa_devices"] == {"tune": "scifi/amzn_sfx_scifi_alarm_04", "domain": "alexa_devices"}
 
-    n = Notification(ctx, message="ding dong", action_data={"delivery": {"chimes": {"data": {"chime_tune": "doorbell"}}}})
+    n = Notification(
+        ctx, message="ding dong", action_data={"delivery": {"chimes": {"data": {"chime_tune": "doorbell"}}}}
+    )
     await n.initialize()
     await n.deliver()
     calls = ctx.hass.services.async_call
@@ -561,13 +578,17 @@ async def test_documentation_example() -> None:
                 "media_player",
                 "play_media",
                 target={"entity_id": "media_player.kitchen_echo"},
-                service_data={"media": {"media_content_type": "sound", "media_content_id": "home/amzn_sfx_doorbell_chime_02"}},
+                service_data={
+                    "media": {"media_content_type": "sound", "media_content_id": "home/amzn_sfx_doorbell_chime_02"}
+                },
             ),
             service_call(
                 "media_player",
                 "play_media",
                 target={"entity_id": "media_player.bedroom"},
-                service_data={"media": {"media_content_type": "sound", "media_content_id": "home/amzn_sfx_doorbell_chime_02"}},
+                service_data={
+                    "media": {"media_content_type": "sound", "media_content_id": "home/amzn_sfx_doorbell_chime_02"}
+                },
             ),
             service_call(
                 "media_player",
@@ -633,7 +654,9 @@ def test_rest_command_mini_transport_no_entity_name() -> None:
 
 
 def test_script_mini_transport_no_entity_name() -> None:
-    ctx = TestingContext(deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport])
+    ctx = TestingContext(
+        deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport]
+    )
     mini = ScriptChimeTransport()
     result = mini.build(
         ChimeTargetConfig(entity_id="script.foo"),
@@ -654,7 +677,9 @@ def test_media_player_mini_transport_with_enqueue_and_announce() -> None:
 
 
 async def test_analyze_target_no_entity_or_device() -> None:
-    ctx = TestingContext(deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport])
+    ctx = TestingContext(
+        deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport]
+    )
     await ctx.test_initialize()
     uut = cast("ChimeTransport", ctx.transport(TRANSPORT_CHIME))
 
@@ -667,7 +692,9 @@ async def test_analyze_target_no_entity_or_device() -> None:
 
 
 async def test_analyze_target_unknown_domain() -> None:
-    ctx = TestingContext(deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport])
+    ctx = TestingContext(
+        deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport]
+    )
     await ctx.test_initialize()
     uut = cast("ChimeTransport", ctx.transport(TRANSPORT_CHIME))
 
@@ -678,7 +705,9 @@ async def test_analyze_target_unknown_domain() -> None:
 
 
 async def test_analyze_target_no_matching_mini_transport() -> None:
-    ctx = TestingContext(deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport])
+    ctx = TestingContext(
+        deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport]
+    )
     await ctx.test_initialize()
     uut = cast("ChimeTransport", ctx.transport(TRANSPORT_CHIME))
 
@@ -689,7 +718,9 @@ async def test_analyze_target_no_matching_mini_transport() -> None:
 
 
 async def test_deliver_exception_in_analyze_target() -> None:
-    ctx = TestingContext(deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport])
+    ctx = TestingContext(
+        deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport]
+    )
     await ctx.test_initialize()
     uut = ctx.transport(TRANSPORT_CHIME)
 
@@ -710,7 +741,9 @@ async def test_deliver_exception_in_analyze_target() -> None:
 
 
 def test_chime_supported_features_and_extra_attributes() -> None:
-    ctx = TestingContext(deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport])
+    ctx = TestingContext(
+        deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport]
+    )
     uut = ChimeTransport(ctx)
     from custom_components.supernotify.model import TransportFeature
 
@@ -720,7 +753,9 @@ def test_chime_supported_features_and_extra_attributes() -> None:
 
 
 async def test_deliver_with_unrecognized_domain() -> None:
-    ctx = TestingContext(deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport])
+    ctx = TestingContext(
+        deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport]
+    )
     await ctx.test_initialize()
     uut = ctx.transport(TRANSPORT_CHIME)
 
@@ -736,7 +771,9 @@ async def test_deliver_with_unrecognized_domain() -> None:
 
 async def test_deliver_without_targets_reports_no_target() -> None:
     """With nothing to ring, the skip says why, rather than leaving it UNKNOWN"""
-    ctx = TestingContext(deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport])
+    ctx = TestingContext(
+        deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}}, viable_transport_types=[ChimeTransport]
+    )
     await ctx.test_initialize()
     uut = ctx.transport(TRANSPORT_CHIME)
 
@@ -794,13 +831,17 @@ async def test_deliver_alias_with_empty_target_still_chimes_others() -> None:
             "chimes": {
                 CONF_TRANSPORT: TRANSPORT_CHIME,
                 CONF_DATA: {"chime_tune": "doorbell"},
-                CONF_OPTIONS: {"chime_aliases": {"doorbell": {"switch": {"target": []}, "script": {"target": "script.bell"}}}},
+                CONF_OPTIONS: {
+                    "chime_aliases": {"doorbell": {"switch": {"target": []}, "script": {"target": "script.bell"}}}
+                },
             }
         },
         viable_transport_types=[ChimeTransport],
     )
     await ctx.test_initialize()
-    assert await ctx.transport(TRANSPORT_CHIME).deliver(Envelope(ctx.delivery("chimes"), Notification(ctx, message="hi")))
+    assert await ctx.transport(TRANSPORT_CHIME).deliver(
+        Envelope(ctx.delivery("chimes"), Notification(ctx, message="hi"))
+    )
     assert ctx.hass.services.async_call.call_count == 1  # type: ignore
     assert ctx.hass.services.async_call.call_args.args[:2] == ("script", "turn_on")  # type: ignore
 
@@ -892,7 +933,9 @@ async def test_deliver_excludes_speaker_group_devices() -> None:
         )
     )
     ctx.hass.services.async_call.assert_called_once()  # type: ignore
-    assert ctx.hass.services.async_call.call_args.kwargs["service_data"]["device_id"] == "aaaa0000bbbb1111cccc2222dddd3333"  # type: ignore
+    assert (
+        ctx.hass.services.async_call.call_args.kwargs["service_data"]["device_id"] == "aaaa0000bbbb1111cccc2222dddd3333"
+    )  # type: ignore
 
 
 def test_build_aliases_generic_exception() -> None:
@@ -900,7 +943,9 @@ def test_build_aliases_generic_exception() -> None:
 
     from custom_components.supernotify.transports.chime import build_aliases
 
-    with patch("custom_components.supernotify.transports.chime.CHIME_ALIASES_SCHEMA", side_effect=Exception("unexpected")):
+    with patch(
+        "custom_components.supernotify.transports.chime.CHIME_ALIASES_SCHEMA", side_effect=Exception("unexpected")
+    ):
         result = build_aliases({"alias": {"media_player": "tune"}})
     assert result == {}
 

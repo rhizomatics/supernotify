@@ -109,7 +109,9 @@ def lift_legacy_nested_data(data: dict[str, Any]) -> dict[str, Any]:
         # explicit top-level values win, but the schema fills defaults (action_groups: [], dry_run: live etc)
         # for absent ones, so an empty or default top-level value must not shadow a lifted one
         data = lifted | {
-            k: v for k, v in data.items() if k != ATTR_DATA and (k not in lifted or (v and v != _NOTIFY_ACTION_DEFAULTS.get(k)))
+            k: v
+            for k, v in data.items()
+            if k != ATTR_DATA and (k not in lifted or (v and v != _NOTIFY_ACTION_DEFAULTS.get(k)))
         }
         if passthrough:
             data[ATTR_DATA] = passthrough
@@ -286,7 +288,9 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             media_items: list[dict[str, Any]] = [dict(m or {}) for m in ensure_list(given_media)] or [{}]
             media_items[0].update(promoted_media)
             data[ATTR_MEDIA] = media_items if isinstance(given_media, list) else media_items[0]
-        notification = await engine.async_send_message(message, title=title, target=target, data=data, context=call.context)
+        notification = await engine.async_send_message(
+            message, title=title, target=target, data=data, context=call.context
+        )
         return notification.contents() if notification else None
 
     def supplemental_action_enquire_configuration(_call: ServiceCall) -> dict[str, Any]:
@@ -622,7 +626,9 @@ async def async_describe_configured_names(hass: HomeAssistant, engine: Supernoti
     Called on every config entry setup, so a reload picks up changed names.
     """
     integration = await async_get_integration(hass, DOMAIN)
-    services: dict[str, Any] = await hass.async_add_executor_job(load_yaml_dict, str(integration.file_path / "services.yaml"))
+    services: dict[str, Any] = await hass.async_add_executor_job(
+        load_yaml_dict, str(integration.file_path / "services.yaml")
+    )
     notify: dict[str, Any] = services["notify"]
     fields: dict[str, Any] = notify["fields"]
     if deliveries := list(engine.context.delivery_registry.choosable_deliveries):

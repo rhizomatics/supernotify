@@ -67,6 +67,15 @@ While this is a custom component from the Home Assistant Marketplace (HACS befor
 
 Integration tests use the House class in tests/integrations, and should be used where an end to end flow is required, for target selection, target data building, additional calls like camera PTZ or image capture
 
+### Checking against a running Home Assistant
+
+Check how Supernotify really behaves on a running instance rather than guessing from source, with `ha-repl`
+(the `ha-repl` skill, from the `homeassistant-repl` plugin in the rhizomatics/agent-plugins marketplace). Use the
+preview environment (`mise run preview-start`, Home Assistant at http://localhost:9123 with `ha_repl_server`
+installed; see docs/developer/preview.md). The repo's `.ha-repl` plugin puts `engine`, `deliveries`,
+`scenarios`, `people` and `archive` at the prompt once the user has run `ha-repl trust`
+(docs/developer/ha_repl.md). Use any other instance only when the user asks, and read-only unless told otherwise.
+
 ### Translations
 
 #### Italian

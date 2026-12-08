@@ -88,7 +88,9 @@ async def test_simplify_keeps_currency_and_brackets() -> None:
     await uut.deliver(
         Envelope(
             Delivery("smsify", ctx.delivery_config("smsify"), uut),
-            Notification(ctx, message="\U0001f6a8 Bill £20 + $5 (call 0141 555 1234) <now> https://x.org/a", title=None),
+            Notification(
+                ctx, message="\U0001f6a8 Bill £20 + $5 (call 0141 555 1234) <now> https://x.org/a", title=None
+            ),
             target=Target(["+447979123456"]),
         )
     )

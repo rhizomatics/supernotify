@@ -11,6 +11,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the run it supersedes. Other runs get a group of their own, so
+# they never cancel each other (one release run can call several of these workflows).
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-{0}', github.run_id) }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -78,18 +84,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # oldest supported (hacs.json), the last before pytest-homeassistant, and the locked newest.
+        # Releases before 2026.11 are tested with pytest-homeassistant-custom-component - see
+        # tests/components/supernotify/ha_testing.py
         include:
           - python-version: "3.14"
             ha-version: "2026.6"
             ha-override: "2026.6.*"
           - python-version: "3.14"
             ha-version: "2026.10"
+            ha-override: "2026.10.*"
           - python-version: "3.14"
-            ha-version: "2026.11"
-            ha-override: "2026.11.*"
-            # Home Assistant's own test package, replacing pytest-homeassistant-custom-component
-            # from 2026.11 - see tests/components/supernotify/ha_testing.py
-            ha-test-package: pytest-homeassistant
+            ha-version: "2026.12"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -111,8 +117,8 @@ jobs:
       - name: Pin Home Assistant ${{ matrix.ha-version }}
         if: matrix.ha-override
         run: |
+          uv pip uninstall pytest-homeassistant pytest-homeassistant-custom-component
           if [ "${{ matrix.ha-test-package }}" = "pytest-homeassistant" ]; then
-            uv pip uninstall pytest-homeassistant-custom-component
             uv pip install --no-config "homeassistant==${{ matrix.ha-override }}" "pytest-homeassistant==${{ matrix.ha-override }}"
           else
             uv pip install --no-config "homeassistant==${{ matrix.ha-override }}" pytest-homeassistant-custom-component

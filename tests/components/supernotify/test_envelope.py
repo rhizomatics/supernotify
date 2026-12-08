@@ -189,7 +189,9 @@ async def test_render_scenario_templates_missing_condition_variables_defaults_to
     )
     uut.condition_variables = None  # type: ignore[assignment]  # ty: ignore[invalid-assignment]
     fake_scenario = types.SimpleNamespace(
-        delivery_config=lambda _name: DeliveryCustomization({"data": {"message_template": "{{ notification_message }} EXTRA"}})
+        delivery_config=lambda _name: DeliveryCustomization({
+            "data": {"message_template": "{{ notification_message }} EXTRA"}
+        })
     )
     uut._enabled_scenarios = {"fake": fake_scenario}  # type: ignore[dict-item]  # ty: ignore[invalid-assignment]
 
@@ -365,7 +367,9 @@ async def test_force_resend_defaults_from_notification_and_data_overrides_it() -
     await ctx.test_initialize()
 
     assert Envelope(ctx.delivery("push"), Notification(ctx, "m")).force_resend is False
-    assert Envelope(ctx.delivery("push"), Notification(ctx, "m", action_data={"force_resend": True})).force_resend is True
+    assert (
+        Envelope(ctx.delivery("push"), Notification(ctx, "m", action_data={"force_resend": True})).force_resend is True
+    )
 
     uut = Envelope(ctx.delivery("push"), Notification(ctx, "m"), data={"force_resend": True, "other": 1})
     assert uut.force_resend is True

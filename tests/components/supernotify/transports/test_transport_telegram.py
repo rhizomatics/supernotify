@@ -947,7 +947,9 @@ def test_selects_only_telegram_notify_entities() -> None:
     ctx.hass_api.platform_for_entity = lambda entity_id: {"notify.family_chat": "telegram_bot"}.get(entity_id)  # type: ignore
     delivery = Delivery("telegram_test", {}, uut)
 
-    assert delivery.select_targets(Target(["notify.family_chat", "notify.kitchen_echo"])).entity_ids == ["notify.family_chat"]
+    assert delivery.select_targets(Target(["notify.family_chat", "notify.kitchen_echo"])).entity_ids == [
+        "notify.family_chat"
+    ]
 
 
 async def test_deliver_non_numeric_chat_id() -> None:

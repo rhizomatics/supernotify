@@ -129,7 +129,9 @@ async def test_debug_call_archives_trace_whatever_diagnostics(
             assert "debug_trace" not in reobj
 
         # debug only changes the content archived, not which outcomes generate events
-        events = NotificationArchive({CONF_ENABLED: True, CONF_ARCHIVE_EVENT_SELECTION: OutcomeSelection.ERROR}, mock_hass_api)
+        events = NotificationArchive(
+            {CONF_ENABLED: True, CONF_ARCHIVE_EVENT_SELECTION: OutcomeSelection.ERROR}, mock_hass_api
+        )
         await events.initialize()
         await events.archive(uut.last_notification)
         mock_hass_api.fire_event.assert_not_called()  # type: ignore
@@ -197,7 +199,9 @@ async def test_cleanup_archive(mock_hass_api: HomeAssistantAPI) -> None:
 
 async def test_archive_size(mock_hass_api: HomeAssistantAPI) -> None:
     with tempfile.TemporaryDirectory() as tmp_path:
-        uut = NotificationArchive({CONF_ENABLED: True, CONF_ARCHIVE_PATH: tmp_path, CONF_ARCHIVE_DAYS: "7"}, mock_hass_api)
+        uut = NotificationArchive(
+            {CONF_ENABLED: True, CONF_ARCHIVE_PATH: tmp_path, CONF_ARCHIVE_DAYS: "7"}, mock_hass_api
+        )
         await uut.initialize()
         assert uut.enabled
         assert await uut.size() == 0
@@ -208,7 +212,12 @@ async def test_archive_size(mock_hass_api: HomeAssistantAPI) -> None:
 
 async def test_archive_publish(mock_hass_api: HomeAssistantAPI) -> None:
     uut = NotificationArchive(
-        {CONF_ENABLED: True, CONF_ARCHIVE_MQTT_TOPIC: "test.topic", CONF_ARCHIVE_MQTT_QOS: "3", CONF_ARCHIVE_MQTT_RETAIN: True},
+        {
+            CONF_ENABLED: True,
+            CONF_ARCHIVE_MQTT_TOPIC: "test.topic",
+            CONF_ARCHIVE_MQTT_QOS: "3",
+            CONF_ARCHIVE_MQTT_RETAIN: True,
+        },
         mock_hass_api,
     )
 
@@ -222,7 +231,12 @@ async def test_archive_publish(mock_hass_api: HomeAssistantAPI) -> None:
     mock_hass_api.mqtt_publish.async_publish.reset_mock()  # type: ignore
 
     uut = NotificationArchive(
-        {CONF_ENABLED: True, CONF_ARCHIVE_MQTT_TOPIC: "test.topic", CONF_ARCHIVE_MQTT_QOS: "3", CONF_ARCHIVE_MQTT_RETAIN: True},
+        {
+            CONF_ENABLED: True,
+            CONF_ARCHIVE_MQTT_TOPIC: "test.topic",
+            CONF_ARCHIVE_MQTT_QOS: "3",
+            CONF_ARCHIVE_MQTT_RETAIN: True,
+        },
         mock_hass_api,
     )
 
@@ -317,7 +331,9 @@ async def test_archive_destination_abstract_stub_returns_none() -> None:
     assert result is None
 
 
-def test_event_archiver_no_selection_logs_nothing(mock_hass_api: HomeAssistantAPI, caplog: pytest.LogCaptureFixture) -> None:
+def test_event_archiver_no_selection_logs_nothing(
+    mock_hass_api: HomeAssistantAPI, caplog: pytest.LogCaptureFixture
+) -> None:
     caplog.set_level(logging.INFO)
     EventArchiver(mock_hass_api, "test.event", OutcomeSelection.NONE)
     assert "events" not in caplog.text
@@ -423,7 +439,9 @@ async def test_notification_archive_fires_event_when_selected(mock_hass_api: Hom
 
 
 async def test_relative_archive_path_resolved_in_config_dir(mock_hass: HomeAssistant, tmp_path: Path) -> None:
-    uut = NotificationArchive({CONF_ENABLED: True, CONF_ARCHIVE_PATH: "supernotify/archive"}, RealHomeAssistantAPI(mock_hass))
+    uut = NotificationArchive(
+        {CONF_ENABLED: True, CONF_ARCHIVE_PATH: "supernotify/archive"}, RealHomeAssistantAPI(mock_hass)
+    )
     await uut.initialize()
     assert uut.archive_directory is not None
     assert str(uut.archive_directory.archive_path) == str(tmp_path / "supernotify" / "archive")
@@ -431,7 +449,9 @@ async def test_relative_archive_path_resolved_in_config_dir(mock_hass: HomeAssis
 
 
 async def test_cleanup_with_zero_days_purges_everything(mock_hass_api: HomeAssistantAPI, tmp_path: Path) -> None:
-    uut = NotificationArchive({CONF_ENABLED: True, CONF_ARCHIVE_PATH: str(tmp_path), CONF_ARCHIVE_DAYS: 3}, mock_hass_api)
+    uut = NotificationArchive(
+        {CONF_ENABLED: True, CONF_ARCHIVE_PATH: str(tmp_path), CONF_ARCHIVE_DAYS: 3}, mock_hass_api
+    )
     await uut.initialize()
     (tmp_path / "2026-10-30T05-57_abc.json").write_text("{}")
     assert await uut.cleanup(days=0) == 1

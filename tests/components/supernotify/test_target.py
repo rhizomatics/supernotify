@@ -167,7 +167,12 @@ def test_has_resolved() -> None:
 
 def test_direct() -> None:
     uut: Target = Target(
-        {"label_id": "tag001", "person_id": ["person.cuth_bert"], "telegram": "@bob", "entity_id": ["switch.alarm_bell"]},
+        {
+            "label_id": "tag001",
+            "person_id": ["person.cuth_bert"],
+            "telegram": "@bob",
+            "entity_id": ["switch.alarm_bell"],
+        },
         target_data={"foo": 123, "bar": True},
     )
     assert uut.direct() == Target(
@@ -183,7 +188,8 @@ def test_equality() -> None:
     assert uut != Target()
     assert uut != Target(["me@mctest.org", "switch.lounge", "person.joe_mctest", "+4350404183736"])
     assert uut != Target(
-        ["me@mctest.org", "switch.lounge", "person.joe_mctest", "+4350404183736"], target_data={"foo": 123, "bar": False}
+        ["me@mctest.org", "switch.lounge", "person.joe_mctest", "+4350404183736"],
+        target_data={"foo": 123, "bar": False},
     )
 
 
@@ -224,7 +230,9 @@ def test_split_by_target_data():
         ["me@mctest.org", "switch.lounge", "person.joe_mctest", "+4350404183736"], target_data={"foo": 123, "bar": True}
     )
     uut += Target(
-        ["switch.kitchen", "person.bey_eksin", "switch.lounge"], target_data={"fi": 123, "fum": True}, target_specific_data=True
+        ["switch.kitchen", "person.bey_eksin", "switch.lounge"],
+        target_data={"fi": 123, "fum": True},
+        target_specific_data=True,
     )
     uut += Target(["notify.foo", "notify.api"], target_data={"fi": 912, "widget": False}, target_specific_data=True)
     splits = uut.split_by_target_data()

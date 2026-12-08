@@ -37,7 +37,9 @@ class MediaPlayerTransport(Transport):
 
     @property
     def supported_features(self) -> TransportFeature:
-        return TransportFeature.IMAGES | TransportFeature.VIDEO | TransportFeature.SOUND | TransportFeature.SNAPSHOT_IMAGE
+        return (
+            TransportFeature.IMAGES | TransportFeature.VIDEO | TransportFeature.SOUND | TransportFeature.SNAPSHOT_IMAGE
+        )
 
     @property
     def default_config(self) -> TransportConfig:

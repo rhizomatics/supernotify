@@ -160,6 +160,10 @@
                     "name": "包括闲置设备",
                     "description": "也发送到无人使用的接收者移动设备，例如休眠的 Mac 或未佩戴的手表。"
                 },
+                "tracking": {
+                    "name": "跟踪",
+                    "description": "在发送后跟踪所选的投递，替代其自身的 `tracking`。`confirm_receipt` 请求 Android 手机确认通知已送达，若在 `wait` 秒内未确认则回退到 fallback；`false` 会在本次调用中将其关闭。"
+                },
                 "dry_run": {
                     "name": "演练",
                     "description": "模拟会计算将使用哪些投递方式以及它们会送达给谁，而不实际发送任何内容。正式发送模式是通常的运行模式。"

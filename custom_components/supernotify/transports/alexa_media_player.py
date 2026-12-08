@@ -362,11 +362,15 @@ class AlexaMediaPlayerTransport(Transport):
                 states = await self._snapshot_states(media_players, volume_fallback)
 
             if requested_volume is not None and states:
-                volume_set_failed = await self._pre_announce(states, requested_volume, pause_music, context=envelope.ha_context)
+                volume_set_failed = await self._pre_announce(
+                    states, requested_volume, pause_music, context=envelope.ha_context
+                )
             elif pause_music and states:
                 await asyncio.gather(
                     *(
-                        self._safe_service("media_player", "media_pause", {ATTR_ENTITY_ID: mp}, context=envelope.ha_context)
+                        self._safe_service(
+                            "media_player", "media_pause", {ATTR_ENTITY_ID: mp}, context=envelope.ha_context
+                        )
                         for mp, prev in states.items()
                         if prev["playing"]
                     )

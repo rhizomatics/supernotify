@@ -40,6 +40,10 @@ def async_describe_events(
         message: str = text(key, summary=data.get("summary", ""))
         if data.get("deliveries"):
             message = text("logbook_via", message=message, deliveries=", ".join(data["deliveries"]))
-        return {LOGBOOK_ENTRY_NAME: "Supernotify", LOGBOOK_ENTRY_MESSAGE: message, LOGBOOK_ENTRY_ICON: "mdi:bell-ring-outline"}
+        return {
+            LOGBOOK_ENTRY_NAME: "Supernotify",
+            LOGBOOK_ENTRY_MESSAGE: message,
+            LOGBOOK_ENTRY_ICON: "mdi:bell-ring-outline",
+        }
 
     async_describe_event(DOMAIN, EVENT_NOTIFICATION, async_describe_notification)

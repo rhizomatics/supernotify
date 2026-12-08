@@ -313,7 +313,9 @@ async def test_chime_alias_runs_real_script(hass: HomeAssistant) -> None:
                 "inclusion": ["default"],
                 "data": {"chime_tune": "doorbell"},
                 "options": {
-                    "chime_aliases": {"doorbell": {"script": {"target": "script.doorbell", "data": {"visitor_name": "Guest"}}}}
+                    "chime_aliases": {
+                        "doorbell": {"script": {"target": "script.doorbell", "data": {"visitor_name": "Guest"}}}
+                    }
                 },
             }
         }
@@ -355,7 +357,10 @@ async def test_notify_entity_transport_sends_to_real_notify_entity(hass: HomeAss
     await hass.async_block_till_done()
 
     await hass.services.async_call(
-        DOMAIN, "notify", {"message": "Washing done", "title": "Utility", "target": "notify.hall_display"}, blocking=True
+        DOMAIN,
+        "notify",
+        {"message": "Washing done", "title": "Utility", "target": "notify.hall_display"},
+        blocking=True,
     )
     await hass.async_block_till_done()
 

@@ -71,7 +71,9 @@ async def test_reset_overrides_clears_it(hass: HomeAssistant) -> None:
 
 
 async def test_restored_override_is_overridden_from_startup(hass: HomeAssistant, kind: str) -> None:
-    mock_restore_cache_with_extra_data(hass, [(State(SWITCHES[kind], STATE_OFF), {"enabled": False, "config_enabled": True})])
+    mock_restore_cache_with_extra_data(
+        hass, [(State(SWITCHES[kind], STATE_OFF), {"enabled": False, "config_enabled": True})]
+    )
     await _setup(hass, _config())
 
     assert _overridden(hass, SWITCHES[kind]) is True

@@ -68,7 +68,9 @@ def _make_transport(
     transport.hass_api.call_service = AsyncMock(return_value=None)
     transport.hass_api.internal_url = internal_url
     transport.hass_api.external_url = "https://example.duckdns.org"
-    transport.hass_api.translations = AsyncMock(return_value={"component.supernotify.common.default_title": DEFAULT_TITLE})
+    transport.hass_api.translations = AsyncMock(
+        return_value={"component.supernotify.common.default_title": DEFAULT_TITLE}
+    )
     transport.context = MagicMock()
     if object_url_raises:
         transport.context.media_storage.object_url = AsyncMock(side_effect=OSError("no media path"))

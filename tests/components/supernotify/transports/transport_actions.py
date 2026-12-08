@@ -45,7 +45,9 @@ async def setup_smtp(hass: HomeAssistant, extra_config: dict | None = None) -> N
             stack.enter_context(patch("homeassistant.components.smtp.SMTP.__aexit__", AsyncMock()))
         else:
             # older HA: smtp notify is a legacy discovered notify platform
-            stack.enter_context(patch("homeassistant.components.smtp.notify.MailNotificationService.connection_is_valid"))
+            stack.enter_context(
+                patch("homeassistant.components.smtp.notify.MailNotificationService.connection_is_valid")
+            )
         assert await async_setup_component(hass, "notify", config)
         await hass.async_block_till_done()
     await hass.async_block_till_done()

@@ -66,7 +66,9 @@ async def create_examples() -> None:
             t.write(html)
             t.write("\n")
 
-        nav["configuration", "example", "html_email_template", priority] = f"../reference/html_email_renders/{dest_page}"
+        nav["configuration", "example", "html_email_template", priority] = (
+            f"../reference/html_email_renders/{dest_page}"
+        )
 
     index_page = f"{output_root}/index.md"
     with mkdocs_gen_files.open(index_page, "w") as df:

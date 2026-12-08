@@ -104,7 +104,10 @@ async def test_evaluates_good_false_conditions(hass: HomeAssistant) -> None:
 @pytest.mark.parametrize(argnames="validate", argvalues=[True, False], ids=["validated", "unvalidated"])
 async def test_unstrict_evaluates_ignores_missing_vars(hass: HomeAssistant, validate: bool) -> None:
     hass_api = HomeAssistantAPI(hass)
-    condition = cv.CONDITIONS_SCHEMA({"condition": "template", "value_template": "{{ notification_priority == 'critical' }}"})
+    condition = cv.CONDITIONS_SCHEMA({
+        "condition": "template",
+        "value_template": "{{ notification_priority == 'critical' }}",
+    })
     checker: ConditionsFunc | None = await hass_api.build_conditions(condition, validate=validate)
     assert checker
     assert hass_api.evaluate_conditions(checker, ConditionVariables()) is False
@@ -114,7 +117,10 @@ async def test_unstrict_evaluates_ignores_missing_vars(hass: HomeAssistant, vali
 async def test_strict_evaluates_detects_missing_vars(hass: HomeAssistant, validate: bool) -> None:
     hass_api = HomeAssistantAPI(hass)
 
-    condition = cv.CONDITIONS_SCHEMA({"condition": "template", "value_template": "{{ xotification_priority == 'critical' }}"})
+    condition = cv.CONDITIONS_SCHEMA({
+        "condition": "template",
+        "value_template": "{{ xotification_priority == 'critical' }}",
+    })
     with pytest.raises(HomeAssistantError):
         await hass_api.build_conditions(condition, validate=validate, strict=True)
 
@@ -129,7 +135,10 @@ async def test_strict_evaluates_detects_missing_vars(hass: HomeAssistant, valida
 )
 @pytest.mark.parametrize(
     argnames="bad_template",
-    argvalues=["{{ alarm_control_panel.home_alarm_control == 'armed_night' }}", "{{ xotification_priority == 'critical' }}"],
+    argvalues=[
+        "{{ alarm_control_panel.home_alarm_control == 'armed_night' }}",
+        "{{ xotification_priority == 'critical' }}",
+    ],
     ids=["undefined_attribute", "undefined_var"],
 )
 async def test_strict_detects_bad_template_behind_short_circuit(
@@ -166,7 +175,9 @@ async def test_strict_detects_bad_value_template_behind_short_circuit(hass: Home
         await hass_api.build_conditions(condition, validate=True, strict=True)
 
 
-async def test_strict_logs_unresolved_entities_without_failing(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
+async def test_strict_logs_unresolved_entities_without_failing(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
     """Entities may belong to integrations not loaded yet, so can't be treated as errors"""
     hass_api = HomeAssistantAPI(hass)
     hass.states.async_set("alarm_control_panel.home_alarm_control", "disarmed")
@@ -185,7 +196,9 @@ async def test_strict_logs_unresolved_entities_without_failing(hass: HomeAssista
             },
         ],
     })
-    checker: ConditionsFunc | None = await hass_api.build_conditions(condition, validate=True, strict=True, name="bedtime")
+    checker: ConditionsFunc | None = await hass_api.build_conditions(
+        condition, validate=True, strict=True, name="bedtime"
+    )
     assert checker
     warnings = [r.getMessage() for r in caplog.records if "unknown entity" in r.getMessage()]
     assert len(warnings) == 2
@@ -256,12 +269,20 @@ def test_group_members(hass: HomeAssistant) -> None:
     assert ent_reg is not None
     ent_reg.async_get_or_create("media_player", "group", "all_speakers_uid", suggested_object_id="all_speakers")
     set_state(hass_api, "media_player.kitchen", "off")
-    set_state(hass_api, "media_player.all_speakers", "off", {ATTR_ENTITY_ID: ["media_player.kitchen", "media_player.hall"]})
     set_state(
-        hass_api, "group.downstairs", "on", {ATTR_ENTITY_ID: ["media_player.all_speakers", "switch.bell", "group.upstairs"]}
+        hass_api, "media_player.all_speakers", "off", {ATTR_ENTITY_ID: ["media_player.kitchen", "media_player.hall"]}
     )
     set_state(
-        hass_api, "group.upstairs", "on", {ATTR_ENTITY_ID: ["media_player.kitchen", "group.downstairs", "group.upstairs"]}
+        hass_api,
+        "group.downstairs",
+        "on",
+        {ATTR_ENTITY_ID: ["media_player.all_speakers", "switch.bell", "group.upstairs"]},
+    )
+    set_state(
+        hass_api,
+        "group.upstairs",
+        "on",
+        {ATTR_ENTITY_ID: ["media_player.kitchen", "group.downstairs", "group.upstairs"]},
     )
 
     assert hass_api.group_members("media_player.kitchen") is None
@@ -326,7 +347,11 @@ def test_discover_devices_finds_nothing(hass: HomeAssistant) -> None:
 def test_discover_devices_finds_only_devices_for_domain(hass: HomeAssistant) -> None:
     hass_api = HomeAssistantAPI(hass)
     register_device(
-        hass_api, device_id="00001111222233334444555566667777", domain="unit_testing", domain_id="test_01", title="test fixture"
+        hass_api,
+        device_id="00001111222233334444555566667777",
+        domain="unit_testing",
+        domain_id="test_01",
+        title="test fixture",
     )
     register_device(
         hass_api,
@@ -368,7 +393,11 @@ def test_discover_devices_finds_only_devices_for_domain(hass: HomeAssistant) -> 
 def test_discover_devices_filters_models(hass: HomeAssistant) -> None:
     hass_api = HomeAssistantAPI(hass)
     register_device(
-        hass_api, device_id="00001111222233334444555566667777", domain="testing", domain_id="test_01", title="test fixture"
+        hass_api,
+        device_id="00001111222233334444555566667777",
+        domain="testing",
+        domain_id="test_01",
+        title="test fixture",
     )
     register_device(
         hass_api,
@@ -737,7 +766,9 @@ async def test_trace_conditions_propagates_exception(hass: HomeAssistant) -> Non
 async def test_trace_conditions_returns_trace_without_storing_it(hass: HomeAssistant) -> None:
     """The trace goes back to the caller, not into Home Assistant's store of automation and script traces"""
     hass_api = HomeAssistantAPI(hass)
-    checker = await hass_api.build_conditions(cv.CONDITIONS_SCHEMA({"condition": "template", "value_template": "{{ true }}"}))
+    checker = await hass_api.build_conditions(
+        cv.CONDITIONS_SCHEMA({"condition": "template", "value_template": "{{ true }}"})
+    )
     assert checker
 
     result, trace = await hass_api.trace_conditions(checker, ConditionVariables(), trace_name="scenario_bedtime")
@@ -777,7 +808,9 @@ def test_build_mobile_app_cache_warns_when_no_notify_service(hass: HomeAssistant
 def test_build_mobile_app_cache_handles_device_exception(hass: HomeAssistant) -> None:
     # Lines 522-523: a failure examining one device is logged, not raised
     hass_api = HomeAssistantAPI(hass)
-    register_device(hass_api, device_id="40001111222233334444555566667777", domain="mobile_app", domain_id="broken_device")
+    register_device(
+        hass_api, device_id="40001111222233334444555566667777", domain="mobile_app", domain_id="broken_device"
+    )
     with patch.object(hass_api, "has_service", side_effect=RuntimeError("boom")):
         hass_api.build_mobile_app_cache()  # should not raise
     assert hass_api.mobile_app_by_device_id("40001111222233334444555566667777") is None

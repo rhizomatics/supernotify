@@ -176,7 +176,9 @@ def _ctx(delivery_data: dict | None = None, action: str = "notify.gotify") -> Te
     )
 
 
-def _mock_hass_api(abs_url_base: str = "https://my.home", media_web_path: str | None = "/config/www/supernotify") -> MagicMock:
+def _mock_hass_api(
+    abs_url_base: str = "https://my.home", media_web_path: str | None = "/config/www/supernotify"
+) -> MagicMock:
     """Crea un mock di hass_api con call_service e abs_url.
 
     Usare questo mock invece di ctx.hass.services.async_call (Lezione #7 CLAUDE.md).

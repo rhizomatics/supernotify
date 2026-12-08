@@ -30,7 +30,12 @@ from homeassistant.const import CONF_NAME
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util.yaml import Secrets, load_yaml_dict, save_yaml
 
-from . import DOMAIN, async_add_recipient_subentries, async_add_transport_subentries, async_reload_yaml_config_and_entries
+from . import (
+    DOMAIN,
+    async_add_recipient_subentries,
+    async_add_transport_subentries,
+    async_reload_yaml_config_and_entries,
+)
 from .common import ensure_list
 from .compat import vol
 from .config_flow import extract_legacy_data, extract_legacy_options
@@ -497,7 +502,9 @@ class SupernotifyLegacyYamlRepairFlow(RepairsFlow):
             with open(configuration_yaml_path, "w", encoding="utf-8") as config_file:
                 config_file.write(self._original_configuration_yaml)
 
-    async def _async_finish_migration(self, recipients: list[dict[str, Any]], transports: dict[str, dict[str, Any]]) -> None:
+    async def _async_finish_migration(
+        self, recipients: list[dict[str, Any]], transports: dict[str, dict[str, Any]]
+    ) -> None:
         """Reload the migrated YAML immediately (no restart needed), and make sure an entry
         exists to own it - preserving a custom `name:` (-> notify.<name>) from the legacy
         config, since that's what determines the actual registered action name, along with any
@@ -506,7 +513,9 @@ class SupernotifyLegacyYamlRepairFlow(RepairsFlow):
         if not self.hass.config_entries.async_entries(DOMAIN):
             from homeassistant.config_entries import SOURCE_IMPORT
 
-            await self.hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_IMPORT}, data=self._legacy_config)
+            await self.hass.config_entries.flow.async_init(
+                DOMAIN, context={"source": SOURCE_IMPORT}, data=self._legacy_config
+            )
         else:
             async_sync_entry_from_legacy_config(self.hass, self._legacy_config)
         entry = self.hass.config_entries.async_entries(DOMAIN)[0]

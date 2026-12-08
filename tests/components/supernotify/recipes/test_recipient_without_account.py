@@ -36,7 +36,9 @@ async def granny_house(hass: HomeAssistant, config: str = CONFIG, delivery: dict
         domain, service = action.split(".", 1)
         hass.services.async_register(domain, service, AsyncMock())
     # the real notify.send_message, to reach the recipient's notify entity
-    house = House(users={"Bob": "bob"}, config=config, stub_actions=STUB_ACTIONS, alexa_per_area=False, stub_send_message=False)
+    house = House(
+        users={"Bob": "bob"}, config=config, stub_actions=STUB_ACTIONS, alexa_per_area=False, stub_send_message=False
+    )
     await house.setup(hass)
 
     # Settings -> Devices & services -> Supernotify -> Add recipient
@@ -90,7 +92,9 @@ async def test_recipient_by_id_gets_email_and_telegram(hass: HomeAssistant) -> N
         ("recipient_granny_smith", {}),
     ],
 )
-async def test_recipient_notify_entity_gets_email_and_telegram(hass: HomeAssistant, service: str, data: dict[str, str]) -> None:
+async def test_recipient_notify_entity_gets_email_and_telegram(
+    hass: HomeAssistant, service: str, data: dict[str, str]
+) -> None:
     house = await granny_house(hass)
     try:
         await hass.services.async_call(

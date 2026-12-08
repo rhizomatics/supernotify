@@ -60,7 +60,9 @@ async def native_house(hass: HomeAssistant) -> House:
     hass.states.async_set(topic.entity_id, "unknown")
     lametric_entry = MockConfigEntry(domain="lametric", data={})
     lametric_entry.add_to_hass(hass)
-    display = dr.async_get(hass).async_get_or_create(config_entry_id=lametric_entry.entry_id, identifiers={("lametric", "sn1")})
+    display = dr.async_get(hass).async_get_or_create(
+        config_entry_id=lametric_entry.entry_id, identifiers={("lametric", "sn1")}
+    )
     clock = entity_registry.async_get_or_create(
         "notify", "lametric", "sn1-message", suggested_object_id="lametric_kitchen", device_id=display.id
     )

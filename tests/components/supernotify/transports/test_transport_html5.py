@@ -65,7 +65,9 @@ def _make_transport(call_action_result: bool = True) -> Any:  # ruff: ignore[any
     transport.hass_api = MagicMock()
     transport.hass_api.call_service = AsyncMock(return_value=None)
     transport.hass_api.abs_url = MagicMock(return_value=SNAPSHOT_ABS_URL)
-    transport.hass_api.translations = AsyncMock(return_value={"component.supernotify.common.default_title": DEFAULT_TITLE})
+    transport.hass_api.translations = AsyncMock(
+        return_value={"component.supernotify.common.default_title": DEFAULT_TITLE}
+    )
     transport.context = MagicMock()
     transport.context.media_storage.object_url = AsyncMock(return_value=OBJECT_URL)
     transport.call_action = AsyncMock(return_value=call_action_result)

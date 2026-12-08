@@ -108,7 +108,12 @@ class GotifyTransport(Transport):
 
     @property
     def supported_features(self) -> TransportFeature:
-        return TransportFeature.MESSAGE | TransportFeature.TITLE | TransportFeature.IMAGES | TransportFeature.SNAPSHOT_IMAGE
+        return (
+            TransportFeature.MESSAGE
+            | TransportFeature.TITLE
+            | TransportFeature.IMAGES
+            | TransportFeature.SNAPSHOT_IMAGE
+        )
 
     @property
     def default_config(self) -> TransportConfig:
@@ -144,10 +149,14 @@ class GotifyTransport(Transport):
                     )
                     priority_ovr = max(0, min(10, priority_ovr))
             except (TypeError, ValueError) as e:  # py3.13 compat
-                _LOGGER.warning("SUPERNOTIFY gotify: invalid gotify_priority %r, using auto mapping: %s", priority_ovr_raw, e)
+                _LOGGER.warning(
+                    "SUPERNOTIFY gotify: invalid gotify_priority %r, using auto mapping: %s", priority_ovr_raw, e
+                )
                 priority_ovr = None
 
-        gotify_priority: int = priority_ovr if priority_ovr is not None else _PRIORITY_MAP.get(envelope.priority or "medium", 5)
+        gotify_priority: int = (
+            priority_ovr if priority_ovr is not None else _PRIORITY_MAP.get(envelope.priority or "medium", 5)
+        )
 
         # --- Base action data ---
         action_data = envelope.core_action_data()

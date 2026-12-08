@@ -131,7 +131,11 @@ class OverrideStoredData(ExtraStoredData):
     @classmethod
     def from_dict(cls, data: object) -> OverrideStoredData | None:
         """None unless data holds both values, as real booleans."""
-        if isinstance(data, dict) and isinstance(data.get("enabled"), bool) and isinstance(data.get("config_enabled"), bool):
+        if (
+            isinstance(data, dict)
+            and isinstance(data.get("enabled"), bool)
+            and isinstance(data.get("config_enabled"), bool)
+        ):
             return cls(enabled=data["enabled"], config_enabled=data["config_enabled"])
         return None
 

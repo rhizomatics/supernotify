@@ -294,6 +294,112 @@ async def test_delivery_skipped_without_envelope_gives_its_reason() -> None:
     assert SuppressionReason.NO_TARGET in uut._skip_reasons
 
 
+NOTHING_SELECTED_DELIVERIES = """
+chat:
+    transport: generic
+    action: notify.chat
+    target_required: never
+    inclusion: [scenario]
+"""
+NOTHING_SELECTED_SCENARIOS = """
+xmas:
+    conditions: "{{ true }}"
+    delivery:
+        chat:
+            enabled:
+            data:
+                tune: jingle
+"""
+
+
+async def test_nothing_selected_gives_its_reason() -> None:
+    """Every delivery only selected by a scenario or by name, and the one active scenario only
+    changes a delivery, so nothing is selected - the reason is given, rather than left blank"""
+    ctx = TestingContext(
+        deliveries=NOTHING_SELECTED_DELIVERIES,
+        scenarios=NOTHING_SELECTED_SCENARIOS,
+        transport_types=[GenericTransport],
+        services={"notify": ["chat"]},
+    )
+    await ctx.test_initialize()
+
+    uut = Notification(ctx, "Alarm now Disarmed", action_data={ATTR_SCENARIOS_APPLY: ["autoarm-disarmed"]})
+    await uut.initialize()
+    await uut.deliver()
+
+    assert uut.delivered == 0
+    assert uut.outcome() == DeliveryOutcome.NO_DELIVERY
+    assert uut._skip_reasons == [SuppressionReason.NO_DELIVERY_SELECTED]
+    expected = "no delivery is selected by default; the call named none; active scenarios (xmas) switched none on"
+    assert uut.no_delivery_reason == expected
+    assert uut.contents()["no_delivery_reason"] == expected
+
+
+async def test_nothing_selected_still_falls_back() -> None:
+    ctx = TestingContext(
+        deliveries=NOTHING_SELECTED_DELIVERIES
+        + """
+backup:
+    transport: generic
+    action: notify.backup
+    target_required: never
+    inclusion: [fallback]
+""",
+        scenarios=NOTHING_SELECTED_SCENARIOS,
+        transport_types=[GenericTransport],
+        services={"notify": ["chat", "backup"]},
+    )
+    await ctx.test_initialize()
+
+    uut = Notification(ctx, "Alarm now Disarmed")
+    await uut.initialize()
+    await uut.deliver()
+
+    assert uut.fallback == 1
+    assert list(uut.deliveries) == ["backup"]
+
+
+async def test_reason_when_selected_deliveries_all_switched_off() -> None:
+    ctx = TestingContext(
+        deliveries=NOTHING_SELECTED_DELIVERIES,
+        transport_types=[GenericTransport],
+        services={"notify": ["chat"]},
+    )
+    await ctx.test_initialize()
+
+    uut = Notification(ctx, "testing", action_data={CONF_DELIVERY: {"chat": {CONF_ENABLED: False}}})
+    await uut.initialize()
+
+    assert (
+        uut.no_delivery_reason
+        == "no delivery is selected by default; the call named none it could use; no scenario was active"
+    )
+
+    ctx.delivery_registry.deliveries["chat"].transport.enabled = False
+    uut = Notification(ctx, "testing", action_data={CONF_DELIVERY: "chat"})
+    await uut.initialize()
+
+    assert uut.no_delivery_reason is not None
+    assert uut.no_delivery_reason.startswith("every delivery switched on was switched off")
+
+
+async def test_no_reason_when_a_delivery_is_selected() -> None:
+    ctx = TestingContext(
+        deliveries=NOTHING_SELECTED_DELIVERIES,
+        transport_types=[GenericTransport],
+        services={"notify": ["chat"]},
+    )
+    await ctx.test_initialize()
+
+    uut = Notification(ctx, "testing", action_data={CONF_DELIVERY: "chat"})
+    await uut.initialize()
+
+    assert list(uut.selected_deliveries) == ["chat"]
+    assert uut.no_delivery_reason is None
+    assert SuppressionReason.NO_DELIVERY_SELECTED not in uut._skip_reasons
+    assert "no_delivery_reason" not in uut.contents()
+
+
 async def test_call_transport_records_delivery_exception() -> None:
     ctx = TestingContext(deliveries=DELIVERIES, transports=TRANSPORTS, transport_types=ALL_TRANSPORT_TYPES)
     await ctx.test_initialize()
@@ -601,7 +707,9 @@ async def test_action_data_disable_delivery() -> None:
     await ctx.test_initialize()
 
     uut = Notification(
-        ctx, "testing 123", action_data={"delivery": {"mobile_push": {"enabled": False}}, ATTR_SCENARIOS_APPLY: "mockery"}
+        ctx,
+        "testing 123",
+        action_data={"delivery": {"mobile_push": {"enabled": False}}, ATTR_SCENARIOS_APPLY: "mockery"},
     )
     await uut.initialize()
     assert list(uut.selected_deliveries) == unordered("email", "chime")
@@ -790,7 +898,9 @@ async def test_snapshot_url() -> None:
     )
     await uut.initialize()
     original_image_path: Path = Path(tempfile.gettempdir()) / "image_a.jpg"
-    with patch("custom_components.supernotify.media_grab.snapshot_from_url", return_value=original_image_path) as mock_snapshot:
+    with patch(
+        "custom_components.supernotify.media_grab.snapshot_from_url", return_value=original_image_path
+    ) as mock_snapshot:
         retrieved = await snap_notification_image(uut, uut.context)
         assert retrieved == original_image_path
         assert mock_snapshot.called
@@ -811,7 +921,9 @@ async def test_camera_entity() -> None:
     )
     await uut.initialize()
     original_image_path: Path = Path(tempfile.gettempdir()) / "image_b.jpg"
-    with patch("custom_components.supernotify.media_grab.snap_camera", return_value=original_image_path) as mock_snap_cam:
+    with patch(
+        "custom_components.supernotify.media_grab.snap_camera", return_value=original_image_path
+    ) as mock_snap_cam:
         retrieved = await snap_notification_image(uut, uut.context)
         assert retrieved == original_image_path
         assert mock_snap_cam.called
@@ -837,7 +949,9 @@ async def test_deliver_skips_image_grab_when_no_delivery_uses_camera() -> None:
         },
     )
     await uut.initialize()
-    with patch("custom_components.supernotify.notification._snap_notification_image", new_callable=AsyncMock) as mock_snap:
+    with patch(
+        "custom_components.supernotify.notification._snap_notification_image", new_callable=AsyncMock
+    ) as mock_snap:
         await uut.deliver()
     mock_snap.assert_not_called()
 
@@ -1070,7 +1184,9 @@ async def personal_delivery_context() -> TestingContext:
     return ctx
 
 
-async def test_record_result_notifies_recipient_notify_entity_on_delivery(personal_delivery_context: TestingContext) -> None:
+async def test_record_result_notifies_recipient_notify_entity_on_delivery(
+    personal_delivery_context: TestingContext,
+) -> None:
     """A successful envelope delivery updates the involved recipient's notify.recipient_<name>
     entity (record_notification()), regardless of what target form got it there - a plain
     person_id, an email/phone/mobile override, or notify.recipient_<name> itself (converted to
@@ -1082,9 +1198,13 @@ async def test_record_result_notifies_recipient_notify_entity_on_delivery(person
     await uut.initialize()
     await uut.deliver()
 
-    personal_delivery_context.people_registry.people["person.alice"].notify_entity.record_notification.assert_called_once()  # type: ignore[attr-defined,union-attr]
+    personal_delivery_context.people_registry.people[
+        "person.alice"
+    ].notify_entity.record_notification.assert_called_once()  # type: ignore[attr-defined,union-attr]
     personal_delivery_context.people_registry.people["person.bob"].notify_entity.record_notification.assert_not_called()  # type: ignore[attr-defined,union-attr]
-    personal_delivery_context.people_registry.people["person.carol"].notify_entity.record_notification.assert_not_called()  # type: ignore[attr-defined,union-attr]
+    personal_delivery_context.people_registry.people[
+        "person.carol"
+    ].notify_entity.record_notification.assert_not_called()  # type: ignore[attr-defined,union-attr]
 
 
 async def test_record_result_notifies_recipient_notify_entity_once_however_many_deliveries_reach_them() -> None:
@@ -1123,12 +1243,16 @@ async def test_record_result_passes_calling_context_to_recipient_notify_entity(
     await uut.initialize()
     await uut.deliver()
 
-    personal_delivery_context.people_registry.people["person.alice"].notify_entity.record_notification.assert_called_once_with(  # type: ignore[attr-defined,union-attr]
+    personal_delivery_context.people_registry.people[
+        "person.alice"
+    ].notify_entity.record_notification.assert_called_once_with(  # type: ignore[attr-defined,union-attr]
         calling_context
     )
 
 
-async def test_record_result_skips_recipients_without_a_notify_entity(personal_delivery_context: TestingContext) -> None:
+async def test_record_result_skips_recipients_without_a_notify_entity(
+    personal_delivery_context: TestingContext,
+) -> None:
     """A recipient with no notify_entity set (e.g. the notify platform hasn't loaded yet, or
     tests building SupernotifyAction directly without a config entry) is silently skipped -
     same tolerant fallback pattern used elsewhere for entity-less operation."""
@@ -1174,7 +1298,12 @@ async def test_contents_places_populated_exposed_fields_by_preferred_order() -> 
 
     keys = list(uut.contents())
 
-    assert keys[keys.index("message") : keys.index("message") + 4] == ["message", "spoken_message", "message_html", "priority"]
+    assert keys[keys.index("message") : keys.index("message") + 4] == [
+        "message",
+        "spoken_message",
+        "message_html",
+        "priority",
+    ]
     assert "extra_data" in keys  # populated but not in preferred_order, so still exposed, after the ordered fields
     assert keys.index("extra_data") > keys.index("priority")
 
@@ -1196,7 +1325,9 @@ async def test_delivery_provenance_records_each_source() -> None:
     """The trace says which scenario, recipient, default inclusion or the call itself switched each
     delivery on or off - the per-stage delivery_selection lists only have the combined result"""
     ctx = TestingContext(
-        recipients=[{CONF_PERSON: "person.joe", CONF_EMAIL: "joe@mctest.org", CONF_DELIVERY: {"chatty": {CONF_ENABLED: True}}}],
+        recipients=[
+            {CONF_PERSON: "person.joe", CONF_EMAIL: "joe@mctest.org", CONF_DELIVERY: {"chatty": {CONF_ENABLED: True}}}
+        ],
         deliveries={
             "chime": {CONF_TRANSPORT: "chime", CONF_INCLUSION: ["default"]},
             "chatty": {CONF_TRANSPORT: "email", CONF_ACTION: "notify.smtp", CONF_INCLUSION: ["explicit"]},

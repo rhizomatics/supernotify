@@ -103,7 +103,10 @@ async def test_add_recipient(hass: HomeAssistant) -> None:
     assert result["step_id"] == "user"
     result = await _configure(hass, result, {"person": "person.bob"})
     assert result["step_id"] == "details"
-    assert {o["value"] for o in result["data_schema"].schema["mobile_devices"].config["options"]} == {PHONE_APP, TABLET_APP}
+    assert {o["value"] for o in result["data_schema"].schema["mobile_devices"].config["options"]} == {
+        PHONE_APP,
+        TABLET_APP,
+    }
 
     details = {
         "email": "bob@example.com",
@@ -191,7 +194,10 @@ async def test_already_a_recipient(hass: HomeAssistant) -> None:
         hass,
         subentries_data=[
             ConfigSubentryData(
-                data={"person": "person.bob"}, subentry_type=SUBENTRY_TYPE_RECIPIENT, title="Bob", unique_id="person.bob"
+                data={"person": "person.bob"},
+                subentry_type=SUBENTRY_TYPE_RECIPIENT,
+                title="Bob",
+                unique_id="person.bob",
             )
         ],
     )
@@ -373,7 +379,10 @@ async def test_add_recipient_who_isnt_a_user(hass: HomeAssistant) -> None:
 
 def _user_recipient(user_id: str, **data: Any) -> ConfigSubentryData:
     return ConfigSubentryData(
-        data={"user_id": user_id, "alias": "bob", **data}, subentry_type=SUBENTRY_TYPE_RECIPIENT, title="bob", unique_id=user_id
+        data={"user_id": user_id, "alias": "bob", **data},
+        subentry_type=SUBENTRY_TYPE_RECIPIENT,
+        title="bob",
+        unique_id=user_id,
     )
 
 
@@ -384,7 +393,12 @@ async def test_user_recipient_becomes_their_persons(hass: HomeAssistant) -> None
 
     (subentry,) = _recipients(entry)
     assert subentry.unique_id == "person.bob"
-    assert dict(subentry.data) == {"user_id": "bob-user", "alias": "bob", "email": "bob@example.com", "person": "person.bob"}
+    assert dict(subentry.data) == {
+        "user_id": "bob-user",
+        "alias": "bob",
+        "email": "bob@example.com",
+        "person": "person.bob",
+    }
     assert list(entry.runtime_data.context.people_registry.people) == ["person.bob"]
 
 

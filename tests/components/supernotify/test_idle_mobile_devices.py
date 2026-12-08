@@ -50,7 +50,11 @@ def test_companion_sensor_id() -> None:
 
 
 def test_schema_takes_in_use_entity_and_send_when_idle() -> None:
-    device = MOBILE_DEVICE_SCHEMA({CONF_MOBILE_APP_ID: LAPTOP, CONF_IN_USE_ENTITY: LAPTOP_SENSOR, CONF_SEND_WHEN_IDLE: "yes"})
+    device = MOBILE_DEVICE_SCHEMA({
+        CONF_MOBILE_APP_ID: LAPTOP,
+        CONF_IN_USE_ENTITY: LAPTOP_SENSOR,
+        CONF_SEND_WHEN_IDLE: "yes",
+    })
     assert device[CONF_IN_USE_ENTITY] == LAPTOP_SENSOR
     assert device[CONF_SEND_WHEN_IDLE] is True
 
@@ -153,7 +157,9 @@ def test_all_idle_means_none_left_out(hass: HomeAssistant) -> None:
 def _add_sensor(hass_api: HomeAssistantAPI, device_name: str, sensor_id: str, **kwargs: Any) -> str:
     hass = hass_api._hass
     slug = device_name.lower().replace(" ", "_")
-    device = next(d for d in hass_api.mobile_app_by_user_id(_user_id(hass)) or [] if d.mobile_app_id == f"mobile_app_{slug}")
+    device = next(
+        d for d in hass_api.mobile_app_by_user_id(_user_id(hass)) or [] if d.mobile_app_id == f"mobile_app_{slug}"
+    )
     entry = er.async_get(hass).async_get_or_create(
         "binary_sensor",
         "mobile_app",
@@ -195,7 +201,9 @@ async def test_in_use_sensor_discovered(hass: HomeAssistant) -> None:
     set_state(ctx.hass_api, laptop_sensor, STATE_OFF)
     set_state(ctx.hass_api, watch_sensor, STATE_ON)
     bob: Recipient = ctx.people_registry.people["person.test_user"]
-    assert bob.idle_mobile_app_ids(list(bob.enabled_mobile_devices), ctx.hass_api) == {"mobile_app_bobs_laptop": laptop_sensor}
+    assert bob.idle_mobile_app_ids(list(bob.enabled_mobile_devices), ctx.hass_api) == {
+        "mobile_app_bobs_laptop": laptop_sensor
+    }
 
 
 async def test_configured_in_use_entity_wins_over_discovered(hass: HomeAssistant) -> None:
@@ -217,7 +225,9 @@ async def test_configured_in_use_entity_wins_over_discovered(hass: HomeAssistant
     await ctx.test_initialize()
 
     bob: Recipient = ctx.people_registry.people["person.test_user"]
-    assert bob.mobile_devices["mobile_app_bobs_tablet"][CONF_IN_USE_ENTITY] == "binary_sensor.bobs_tablet_is_interactive"
+    assert (
+        bob.mobile_devices["mobile_app_bobs_tablet"][CONF_IN_USE_ENTITY] == "binary_sensor.bobs_tablet_is_interactive"
+    )
     set_state(ctx.hass_api, "binary_sensor.bobs_tablet_is_interactive", STATE_OFF)
     assert bob.idle_mobile_app_ids(list(bob.enabled_mobile_devices), ctx.hass_api) == {
         "mobile_app_bobs_tablet": "binary_sensor.bobs_tablet_is_interactive"
@@ -243,7 +253,12 @@ async def test_recipient_form_keeps_device_settings_and_sets_send_when_idle(hass
                 data={
                     "person": "person.bob",
                     "mobile_devices": [
-                        {"mobile_app_id": LAPTOP, "enabled": True, "in_use_entity": LAPTOP_SENSOR, "send_when_idle": True}
+                        {
+                            "mobile_app_id": LAPTOP,
+                            "enabled": True,
+                            "in_use_entity": LAPTOP_SENSOR,
+                            "send_when_idle": True,
+                        }
                     ],
                 },
                 subentry_type=SUBENTRY_TYPE_RECIPIENT,
@@ -260,7 +275,8 @@ async def test_recipient_form_keeps_device_settings_and_sets_send_when_idle(hass
     (subentry,) = [s for s in entry.subentries.values() if s.subentry_type == SUBENTRY_TYPE_RECIPIENT]
 
     result = await hass.config_entries.subentries.async_init(
-        (entry.entry_id, SUBENTRY_TYPE_RECIPIENT), context={"source": SOURCE_RECONFIGURE, "subentry_id": subentry.subentry_id}
+        (entry.entry_id, SUBENTRY_TYPE_RECIPIENT),
+        context={"source": SOURCE_RECONFIGURE, "subentry_id": subentry.subentry_id},
     )
     suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
     assert suggested["send_when_idle"] == [LAPTOP]

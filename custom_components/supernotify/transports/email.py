@@ -229,7 +229,9 @@ class EmailTransport(Transport):
 
     def __init__(self, context: Context, transport_config: ConfigType | None = None) -> None:
         super().__init__(context, transport_config)
-        self.default_template_path: Path = Path(os.path.join(custom_components.supernotify.__path__[0], "default_templates"))
+        self.default_template_path: Path = Path(
+            os.path.join(custom_components.supernotify.__path__[0], "default_templates")
+        )
         self.custom_template_path: Path | None = context.custom_template_path
         self.custom_email_template_path: Path | None = None
         self.template_cache: dict[str, str] = {}
@@ -290,12 +292,16 @@ class EmailTransport(Transport):
             if self.custom_template_path is not None:
                 if await self.custom_template_path.exists():
                     if await (self.custom_template_path / "email").exists():
-                        _LOGGER.debug("SUPERNOTIFY Using email specific custom templates at %s", self.custom_template_path)
+                        _LOGGER.debug(
+                            "SUPERNOTIFY Using email specific custom templates at %s", self.custom_template_path
+                        )
                         self.custom_email_template_path = Path(self.custom_template_path / "email")
                     else:
                         _LOGGER.debug("SUPERNOTIFY Email specific custom templates not configured")
                 else:
-                    _LOGGER.info("SUPERNOTIFY Custom email template directory not present at %s", self.custom_template_path)
+                    _LOGGER.info(
+                        "SUPERNOTIFY Custom email template directory not present at %s", self.custom_template_path
+                    )
                     self.custom_template_path = None
             else:
                 _LOGGER.info("SUPERNOTIFY Custom email templates not configured")
@@ -479,7 +485,10 @@ class EmailTransport(Transport):
         if envelope.delivery.action:
             # explicit action, use that
             return await self.call_action(envelope, action_data=await self._without_missing_images(action_data))
-        if envelope.delivery.options.get(OPTION_MODE, EMAIL_OPTION_MODE_DIRECT) == EMAIL_OPTION_MODE_DIRECT and self.local_smtp:
+        if (
+            envelope.delivery.options.get(OPTION_MODE, EMAIL_OPTION_MODE_DIRECT) == EMAIL_OPTION_MODE_DIRECT
+            and self.local_smtp
+        ):
             return await self._send_direct_smtp(envelope, action_data)
         return await self._send_ha_smtp(envelope, await self._without_missing_images(action_data))
 
@@ -564,7 +573,9 @@ class EmailTransport(Transport):
         if media_content_id is None and camera_entity_id:
             media_content_id = f"media-source://camera/{camera_entity_id}"
         if media_content_id is None:
-            _LOGGER.warning("SUPERNOTIFY Leaving %s out of the email, as it's not in one of Home Assistant's media_dirs", image)
+            _LOGGER.warning(
+                "SUPERNOTIFY Leaving %s out of the email, as it's not in one of Home Assistant's media_dirs", image
+            )
             return None
         return {
             ATTR_MEDIA_SOURCE: {
@@ -581,7 +592,9 @@ class EmailTransport(Transport):
         timestamp = dt.datetime.now(tz=dt_util.get_default_time_zone())
         sender: str | None = envelope.delivery.options.get(OPTION_SENDER) or self.sender
         if not self.host or not sender:
-            _LOGGER.warning("SUPERNOTIFY Skipping direct smtp delivery %s, no sender configured", envelope.delivery.name)
+            _LOGGER.warning(
+                "SUPERNOTIFY Skipping direct smtp delivery %s, no sender configured", envelope.delivery.name
+            )
             envelope.skipped = 1
             envelope.skip_reason = SuppressionReason.NO_ACTION
             return False
@@ -592,7 +605,9 @@ class EmailTransport(Transport):
             return False
 
         try:
-            msg = await self._build_message(action_data, addresses, envelope.priority, envelope.id, envelope.delivery.options)
+            msg = await self._build_message(
+                action_data, addresses, envelope.priority, envelope.id, envelope.delivery.options
+            )
             await self.hass_api.create_job(self._send_smtp, msg, addresses, sender)
             envelope.calls.append(
                 CallRecord(
@@ -661,7 +676,10 @@ class EmailTransport(Transport):
             msg = MIMEText(message)
 
         msg["Subject"] = (
-            title or options.get(OPTION_DEFAULT_TITLE) or self.default_title or await self.common_string("email_heading")
+            title
+            or options.get(OPTION_DEFAULT_TITLE)
+            or self.default_title
+            or await self.common_string("email_heading")
         )
         msg["To"] = ", ".join(addresses)
         if sender_name or sender:
@@ -694,7 +712,8 @@ class EmailTransport(Transport):
     async def _attach_file(self, image_path: str) -> MIMEImage | MIMEApplication | None:
         if not await self.hass_api.create_job(self._attachable, image_path):
             _LOGGER.warning(
-                "SUPERNOTIFY SMTP attachment %s is outside the media path and allowlist_external_dirs, skipping", image_path
+                "SUPERNOTIFY SMTP attachment %s is outside the media path and allowlist_external_dirs, skipping",
+                image_path,
             )
             return None
         try:
@@ -796,13 +815,17 @@ class EmailTransport(Transport):
                 ),
                 preformatted_html=envelope.message_html,
                 img=None,
-                extra_images=[AlertImage(url=f"cid:{extra.path.name}", desc=extra.desc or "") for extra in extra_images or []],
+                extra_images=[
+                    AlertImage(url=f"cid:{extra.path.name}", desc=extra.desc or "") for extra in extra_images or []
+                ],
             )
 
             desc: str | None = (envelope.media or {}).get(ATTR_MEDIA_DESC)
             # a cropped image is the attachment, the snapshot_url being all of it
             if snapshot_url and not (image_path and (envelope.media or {}).get(ATTR_MEDIA_CROP)):
-                alert["img"] = AlertImage(url=snapshot_url, desc=desc or await self.common_string("email_snapshot_desc"))
+                alert["img"] = AlertImage(
+                    url=snapshot_url, desc=desc or await self.common_string("email_snapshot_desc")
+                )
             elif image_path:
                 alert["img"] = AlertImage(url=f"cid:{image_path.name}", desc=desc or image_path.name)
 
@@ -818,7 +841,9 @@ class EmailTransport(Transport):
             if debug_trace:
                 debug_trace.record_delivery_artefact(envelope.delivery.name, "alert", alert)
 
-            html: str = template_obj.async_render(variables={"alert": alert}, parse_result=False, strict=strict_template)
+            html: str = template_obj.async_render(
+                variables={"alert": alert}, parse_result=False, strict=strict_template
+            )
             if not html:
                 _LOGGER.error("SUPERNOTIFY Empty result from template %s", template_name)
             else:

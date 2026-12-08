@@ -17,6 +17,7 @@ from .common import ensure_list
 from .const import (
     CONF_CAMERA,
 )
+from .tracking import ReceiptTracker
 
 if TYPE_CHECKING:
     from .delivery import DeliveryRegistry
@@ -54,6 +55,8 @@ class Context:
         self.archive: NotificationArchive = archive
         self.hass_api: HomeAssistantAPI = hass_api
         self.media_storage: MediaStorage = media_storage
+        # deliveries waiting to hear they arrived, see tracking.py
+        self.receipts: ReceiptTracker = ReceiptTracker(hass_api)
 
         self._recipients: list[dict[str, Any]] = ensure_list(recipients)
         self.mobile_actions: ConfigType = mobile_actions or {}

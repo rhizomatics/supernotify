@@ -98,7 +98,10 @@ def test_recipient_schema_accepts_alias_alone_for_someone_not_a_user() -> None:
 
 def test_target_exclude_only_accepted_by_notify_action() -> None:
     target = {"floor_id": "ground", "exclude": {"area_id": "kitchen"}}
-    assert NOTIFY_ACTION_SCHEMA({"target": target})["target"] == {"floor_id": ["ground"], "exclude": {"area_id": ["kitchen"]}}
+    assert NOTIFY_ACTION_SCHEMA({"target": target})["target"] == {
+        "floor_id": ["ground"],
+        "exclude": {"area_id": ["kitchen"]},
+    }
     # not a target category in delivery, recipient or scenario config
     with pytest.raises(vol.Invalid):
         TARGET_SCHEMA(target)

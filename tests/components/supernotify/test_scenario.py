@@ -85,8 +85,12 @@ async def test_validate(mock_hass_api: HomeAssistantAPI, mock_delivery_registry)
     )
 
 
-async def test_validate_logs_deliveries_switched_on(mock_hass_api: HomeAssistantAPI, mock_delivery_registry, caplog) -> None:
-    mock_delivery_registry.deliveries = {name: Delivery(name, {}, Mock()) for name in ("chime_person", "email", "alexa")}
+async def test_validate_logs_deliveries_switched_on(
+    mock_hass_api: HomeAssistantAPI, mock_delivery_registry, caplog
+) -> None:
+    mock_delivery_registry.deliveries = {
+        name: Delivery(name, {}, Mock()) for name in ("chime_person", "email", "alexa")
+    }
     uut = Scenario(
         "xmas",
         {
@@ -107,7 +111,9 @@ async def test_validate_logs_deliveries_switched_on(mock_hass_api: HomeAssistant
     assert "Scenario xmas switches on chime_person, email for every notification" in switched_on[0]
 
 
-async def test_validate_no_log_when_only_overriding(mock_hass_api: HomeAssistantAPI, mock_delivery_registry, caplog) -> None:
+async def test_validate_no_log_when_only_overriding(
+    mock_hass_api: HomeAssistantAPI, mock_delivery_registry, caplog
+) -> None:
     mock_delivery_registry.deliveries = {"chime_person": Delivery("chime_person", {}, Mock())}
     uut = Scenario("xmas", {"delivery": {"chime_person": {CONF_ENABLED: None}}}, mock_delivery_registry, mock_hass_api)
     with caplog.at_level(logging.INFO, logger="custom_components.supernotify.scenario"):
@@ -242,7 +248,10 @@ async def test_scenario_templating(hass: HomeAssistant) -> None:
                 },
             },
         },
-        deliveries={"smtp": {CONF_TRANSPORT: "email", CONF_ACTION: "notify.smtp"}, "alexa": {CONF_TRANSPORT: "alexa_devices"}},
+        deliveries={
+            "smtp": {CONF_TRANSPORT: "email", CONF_ACTION: "notify.smtp"},
+            "alexa": {CONF_TRANSPORT: "alexa_devices"},
+        },
         transport_types=TRANSPORTS,
         viable_transport_types=[AlexaDevicesTransport],
     )
@@ -263,7 +272,9 @@ async def test_scenario_templating(hass: HomeAssistant) -> None:
     assert alexa_envelope._compute_message() == '<amazon:effect name="whispered">Hello from Home</amazon:effect>'
     assert alexa_envelope._compute_title() is None
 
-    notification = Notification(ctx, message="Please Sir", action_data={"apply_scenarios": ["softly_softly", "emotional"]})
+    notification = Notification(
+        ctx, message="Please Sir", action_data={"apply_scenarios": ["softly_softly", "emotional"]}
+    )
     await notification.initialize()
     smtp_envelope = Envelope(ctx.delivery("smtp"), notification, context=ctx)
     assert smtp_envelope._compute_message() == "Please Sir"
@@ -273,7 +284,9 @@ async def test_scenario_templating(hass: HomeAssistant) -> None:
         == '<amazon:emotion name="excited" intensity="medium"><amazon:effect name="whispered">Please Sir</amazon:effect></amazon:emotion>'
     )
 
-    notification = Notification(ctx, message="Please Sir", action_data={"apply_scenarios": ["emotional", "softly_softly"]})
+    notification = Notification(
+        ctx, message="Please Sir", action_data={"apply_scenarios": ["emotional", "softly_softly"]}
+    )
     await notification.initialize()
     alexa_envelope = Envelope(ctx.delivery("alexa"), notification, context=ctx)
     assert (
@@ -561,7 +574,10 @@ async def test_secondary_scenario(hass: HomeAssistant, mock_delivery_registry) -
     uut = Scenario(
         "testing",
         SCENARIO_SCHEMA({
-            CONF_CONDITIONS: {"condition": "template", "value_template": '{{"scenario-possible-danger" in applied_scenarios}}'}
+            CONF_CONDITIONS: {
+                "condition": "template",
+                "value_template": '{{"scenario-possible-danger" in applied_scenarios}}',
+            }
         }),
         mock_delivery_registry,
         hass_api,
@@ -651,7 +667,9 @@ async def test_trace(hass: HomeAssistant, mock_delivery_registry) -> None:
         hass_api,
     )
     assert await uut.validate()
-    assert await uut.trace(ConditionVariables(["scenario-alert"], [], [], PRIORITY_MEDIUM, {"AT_HOME": [{"name": "bob"}]}))
+    assert await uut.trace(
+        ConditionVariables(["scenario-alert"], [], [], PRIORITY_MEDIUM, {"AT_HOME": [{"name": "bob"}]})
+    )
     assert uut.last_trace is not None
     _LOGGER.info("trace: %s", uut.last_trace.as_dict())
 
@@ -869,7 +887,9 @@ async def test_scenario_action_groups_not_in_condition_variables(hass: HomeAssis
     )
     await ctx.test_initialize()
 
-    uut = Notification(ctx, "with action groups", action_data={"action_groups": ["lights"], ATTR_SCENARIOS_APPLY: ["garage"]})
+    uut = Notification(
+        ctx, "with action groups", action_data={"action_groups": ["lights"], ATTR_SCENARIOS_APPLY: ["garage"]}
+    )
     await uut.initialize()
     assert uut.action_groups == ["lights", "garage_doors"]
     assert uut.condition_variables.notification_action_groups == ["lights"]

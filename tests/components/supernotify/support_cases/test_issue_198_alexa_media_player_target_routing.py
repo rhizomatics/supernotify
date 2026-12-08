@@ -101,7 +101,9 @@ async def support_case_fixture(hass: HomeAssistant):
     return ctx
 
 
-async def test_kitchen_delivery_calls_generic_service_with_kitchen_target(support_case_fixture, hass: HomeAssistant) -> None:
+async def test_kitchen_delivery_calls_generic_service_with_kitchen_target(
+    support_case_fixture, hass: HomeAssistant
+) -> None:
     uut = Notification(support_case_fixture, "Kitchen test", action_data={"delivery": "tts_kitchen_echo"})
     await uut.initialize()
     await uut.deliver()
@@ -110,7 +112,9 @@ async def test_kitchen_delivery_calls_generic_service_with_kitchen_target(suppor
     envelope = uut.deliveries["tts_kitchen_echo"][EnvelopeOutcome.SUCCESS][0]  # type: ignore
     call = envelope.calls[0]  # type: ignore
     assert call.domain == "notify"
-    assert call.action == "alexa_media", "should resolve to the generic, target-respecting service, not a per-device alias"
+    assert call.action == "alexa_media", (
+        "should resolve to the generic, target-respecting service, not a per-device alias"
+    )
     assert call.action_data["target"] == ["media_player.kitchen_echo"]  # type: ignore[index]
 
     assert support_case_fixture.fake_alexa_service.calls == [
@@ -118,7 +122,9 @@ async def test_kitchen_delivery_calls_generic_service_with_kitchen_target(suppor
     ]
 
 
-async def test_bedroom_and_office_deliveries_route_to_their_own_targets(support_case_fixture, hass: HomeAssistant) -> None:
+async def test_bedroom_and_office_deliveries_route_to_their_own_targets(
+    support_case_fixture, hass: HomeAssistant
+) -> None:
     """Reproduces the reported symptom: kitchen, bedroom and office deliveries all ended up
     calling notify.alexa_media_office_echo regardless of their own target."""
     for delivery, entity_id in (

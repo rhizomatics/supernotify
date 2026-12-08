@@ -105,7 +105,9 @@ async def test_email_gets_every_image_mobile_push_only_the_first(hass: HomeAssis
         assert mail.data["target"] == ["alice@house.org"]
         images: list[str] = mail.data["data"]["images"]
         assert len(images) == 4
-        assert [close_to(colour_of(image), colour) for image, colour in zip(images, (RED, GREEN, BLUE), strict=False)] == [
+        assert [
+            close_to(colour_of(image), colour) for image, colour in zip(images, (RED, GREEN, BLUE), strict=False)
+        ] == [
             True,
             True,
             True,

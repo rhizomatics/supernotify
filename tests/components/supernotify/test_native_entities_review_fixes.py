@@ -180,7 +180,9 @@ async def test_manual_scenario_ignores_unusable_states_and_disabled_scenarios(ha
     assert scenario.manual_active is True
 
     # disabling the scenario stops it applying without losing the manual state
-    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.supernotify_scenario_manual"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.supernotify_scenario_manual"}, blocking=True
+    )
     await hass.async_block_till_done()
     assert scenario.manual_active is True
     assert scenario.evaluate(MagicMock()) is False
@@ -217,14 +219,18 @@ async def test_scenario_switch_enables_and_disables_scenario(hass: HomeAssistant
     assert switch is not None
     assert switch.state == STATE_ON
 
-    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.supernotify_scenario_sera"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.supernotify_scenario_sera"}, blocking=True
+    )
     await hass.async_block_till_done()
     assert scenario.enabled is False
     assert hass.states.get("switch.supernotify_scenario_sera").state == STATE_OFF  # type: ignore[union-attr]
     # a disabled scenario's conditions can't apply, and the binary_sensor follows straight away
     assert hass.states.get("binary_sensor.supernotify_scenario_sera").state == STATE_OFF  # type: ignore[union-attr]
 
-    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.supernotify_scenario_sera"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": "switch.supernotify_scenario_sera"}, blocking=True
+    )
     await hass.async_block_till_done()
     assert scenario.enabled is True
     assert hass.states.get("switch.supernotify_scenario_sera").state == STATE_ON  # type: ignore[union-attr]
@@ -237,9 +243,14 @@ async def test_scenario_switch_exposes_scenario_attributes(hass: HomeAssistant) 
     assert switch is not None
     assert switch.attributes["enabled"] is True
     assert switch.attributes["name"] == "sera"
-    assert switch.attributes["delivery"] == hass.states.get("binary_sensor.supernotify_scenario_sera").attributes["delivery"]  # type: ignore[union-attr]
+    assert (
+        switch.attributes["delivery"]
+        == hass.states.get("binary_sensor.supernotify_scenario_sera").attributes["delivery"]
+    )  # type: ignore[union-attr]
 
-    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.supernotify_scenario_sera"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.supernotify_scenario_sera"}, blocking=True
+    )
     assert hass.states.get("switch.supernotify_scenario_sera").attributes["enabled"] is False  # type: ignore[union-attr]
 
 
@@ -310,14 +321,18 @@ async def test_recipient_switch_enables_and_disables_recipient(hass: HomeAssista
     assert hass.states.get("switch.supernotify_recipient_joe").state == STATE_ON  # type: ignore[union-attr]
     assert hass.states.get("binary_sensor.supernotify_recipient_joe").state == STATE_ON  # type: ignore[union-attr]
 
-    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.supernotify_recipient_joe"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.supernotify_recipient_joe"}, blocking=True
+    )
     await hass.async_block_till_done()
     assert recipient.enabled is False
     assert hass.states.get("switch.supernotify_recipient_joe").state == STATE_OFF  # type: ignore[union-attr]
     # the deprecated binary_sensor mirrors enabled
     assert hass.states.get("binary_sensor.supernotify_recipient_joe").state == STATE_OFF  # type: ignore[union-attr]
 
-    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.supernotify_recipient_joe"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": "switch.supernotify_recipient_joe"}, blocking=True
+    )
     await hass.async_block_till_done()
     assert recipient.enabled is True
     assert hass.states.get("binary_sensor.supernotify_recipient_joe").state == STATE_ON  # type: ignore[union-attr]
@@ -332,7 +347,9 @@ async def test_recipient_switch_exposes_recipient_attributes(hass: HomeAssistant
     assert switch.attributes["enabled"] is True
     assert switch.attributes["mobile_discovery"] is True
 
-    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.supernotify_recipient_joe"}, blocking=True)
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.supernotify_recipient_joe"}, blocking=True
+    )
     assert hass.states.get("switch.supernotify_recipient_joe").attributes["enabled"] is False  # type: ignore[union-attr]
 
 
@@ -428,7 +445,9 @@ async def test_recipient_binary_sensor_is_not_added_for_a_recipient_new_to_an_ex
 
 async def test_no_repair_if_the_user_disabled_the_recipient_binary_sensor(hass: HomeAssistant) -> None:
     _preexisting_binary_sensors(hass, "recipient_joe")
-    er.async_get(hass).async_update_entity("binary_sensor.supernotify_recipient_joe", disabled_by=er.RegistryEntryDisabler.USER)
+    er.async_get(hass).async_update_entity(
+        "binary_sensor.supernotify_recipient_joe", disabled_by=er.RegistryEntryDisabler.USER
+    )
     hass.states.async_set("person.joe", "home")
     await _setup_supernotify(hass, _recipient_config())
     assert ir.async_get(hass).async_get_issue(DOMAIN, RECIPIENT_BINARY_SENSOR_DEPRECATED_ISSUE_ID) is None

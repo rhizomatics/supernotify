@@ -116,7 +116,9 @@ def schema_doc() -> None:
 
             lines = generate_from_schema(schema_path, config=config)
             doc_filename = f"developer/reference/schemas/{schema_link_name}.md"
-            json_link = f"JSON Schema: [{schema_link_name}.schema.json](../../schemas/json/{schema_link_name}.schema.json)"
+            json_link = (
+                f"JSON Schema: [{schema_link_name}.schema.json](../../schemas/json/{schema_link_name}.schema.json)"
+            )
             with mkdocs_gen_files.open(doc_filename, "w") as df:
                 df.write(_add_json_link(_unlink_missing_anchors(lines), json_link))
             mkdocs_gen_files.set_edit_path(

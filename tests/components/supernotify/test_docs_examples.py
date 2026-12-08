@@ -169,7 +169,9 @@ def _allowed_keys(example_id: str) -> set[str]:
     }
 
 
-@pytest.mark.parametrize(("payload", "allowed"), [pytest.param(p.values[0], _allowed_keys(p.id), id=p.id) for p in EXAMPLES])
+@pytest.mark.parametrize(
+    ("payload", "allowed"), [pytest.param(p.values[0], _allowed_keys(p.id), id=p.id) for p in EXAMPLES]
+)
 def test_docs_example_has_no_unknown_keys(payload: dict[str, Any], allowed: set[str]) -> None:
     """The action lets unknown keys through, so a misspelt one in an example is silently ignored by anyone copying it"""
     unknown = sorted(set(payload) - NOTIFY_FIELDS - allowed)

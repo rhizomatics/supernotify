@@ -122,7 +122,11 @@ async def test_deliver_with_template(hass: HomeAssistant) -> None:
         homeassistant=hass,
         recipients=[{CONF_PERSON: "person.tester1", CONF_EMAIL: "tester1@assert.com"}],
         deliveries={
-            "test_email": {CONF_TRANSPORT: TRANSPORT_EMAIL, CONF_ACTION: "notify.smtp", CONF_TEMPLATE: "minimal_test.html.j2"}
+            "test_email": {
+                CONF_TRANSPORT: TRANSPORT_EMAIL,
+                CONF_ACTION: "notify.smtp",
+                CONF_TEMPLATE: "minimal_test.html.j2",
+            }
         },
         template_path=Path("tests/components/supernotify/fixtures/templates"),
         services={"notify": ["smtp"]},
@@ -168,7 +172,9 @@ async def test_deliver_with_preformatted_html() -> None:
     await notification.initialize()
     await uut.deliver(
         Envelope(
-            Delivery("default", context.delivery_config("default"), uut), notification, target=Target(["tester9@assert.com"])
+            Delivery("default", context.delivery_config("default"), uut),
+            notification,
+            target=Target(["tester9@assert.com"]),
         )
     )
     context.hass.services.async_call.assert_called_with(  # type: ignore
@@ -214,7 +220,9 @@ async def test_deliver_with_preformatted_html_and_image(tmp_path: pathlib.Path) 
     await notification.initialize()
     notification.media[ATTR_MEDIA_SNAPSHOT_PATH] = Path(picture)
     await uut.deliver(
-        Envelope(Delivery("default", context.delivery_config("default"), uut), notification, target=notification._target)
+        Envelope(
+            Delivery("default", context.delivery_config("default"), uut), notification, target=notification._target
+        )
     )
     context.hass.services.async_call.assert_called_with(  # type:ignore
         "notify",
@@ -722,7 +730,9 @@ async def test_build_message_plain() -> None:
             }
         },
     })
-    msg = await uut._build_message({ATTR_TITLE: "testing", ATTR_MESSAGE: "hello there"}, ["tester1@assert.com"], None, "001")
+    msg = await uut._build_message(
+        {ATTR_TITLE: "testing", ATTR_MESSAGE: "hello there"}, ["tester1@assert.com"], None, "001"
+    )
     assert isinstance(msg, MIMEText)
     assert msg["Subject"] == "testing"
     assert msg["To"] == "tester1@assert.com"
@@ -741,7 +751,9 @@ async def test_build_message_default_title() -> None:
 
 async def test_build_message_explicit_title_overrides_default() -> None:
     uut = _direct_smtp_uut()
-    msg = await uut._build_message({ATTR_TITLE: "testing", ATTR_MESSAGE: "hello there"}, ["tester1@assert.com"], None, "004")
+    msg = await uut._build_message(
+        {ATTR_TITLE: "testing", ATTR_MESSAGE: "hello there"}, ["tester1@assert.com"], None, "004"
+    )
     assert msg["Subject"] == "testing"
 
 
@@ -811,7 +823,12 @@ async def test_build_message_importance_low() -> None:
 def test_send_smtp_starttls() -> None:
     uut = _direct_smtp_uut({
         **SMTP_TRANSPORT_CONFIG,
-        CONF_CONNECTION: {**SMTP_CONNECTION, CONF_USERNAME: "bob", CONF_PASSWORD: "secret", CONF_ENCRYPTION: "starttls"},
+        CONF_CONNECTION: {
+            **SMTP_CONNECTION,
+            CONF_USERNAME: "bob",
+            CONF_PASSWORD: "secret",
+            CONF_ENCRYPTION: "starttls",
+        },
     })
     with (
         patch("custom_components.supernotify.transports.email.smtplib.SMTP") as mock_smtp_cls,
@@ -854,7 +871,9 @@ def test_send_smtp_tls() -> None:
 async def test_deliver_direct_smtp_skips_without_connection() -> None:
     context = TestingContext(
         recipients=[{CONF_PERSON: "person.tester1", CONF_EMAIL: "tester1@assert.com"}],
-        deliveries={"direct_smtp": {CONF_TRANSPORT: TRANSPORT_EMAIL, CONF_OPTIONS: {OPTION_MODE: EMAIL_OPTION_MODE_DIRECT}}},
+        deliveries={
+            "direct_smtp": {CONF_TRANSPORT: TRANSPORT_EMAIL, CONF_OPTIONS: {OPTION_MODE: EMAIL_OPTION_MODE_DIRECT}}
+        },
         transports={TRANSPORT_EMAIL: {}},
     )
     await context.test_initialize()
@@ -878,7 +897,9 @@ async def test_deliver_direct_smtp_skips_without_connection() -> None:
 async def test_deliver_direct_smtp_skips_without_target() -> None:
     context = TestingContext(
         recipients=[{CONF_PERSON: "person.tester1", CONF_EMAIL: "tester1@assert.com"}],
-        deliveries={"direct_smtp": {CONF_TRANSPORT: TRANSPORT_EMAIL, CONF_OPTIONS: {OPTION_MODE: EMAIL_OPTION_MODE_DIRECT}}},
+        deliveries={
+            "direct_smtp": {CONF_TRANSPORT: TRANSPORT_EMAIL, CONF_OPTIONS: {OPTION_MODE: EMAIL_OPTION_MODE_DIRECT}}
+        },
         transports={TRANSPORT_EMAIL: SMTP_TRANSPORT_CONFIG},
     )
     await context.test_initialize()
@@ -901,7 +922,9 @@ async def test_deliver_direct_smtp(hass: HomeAssistant) -> None:
     context = TestingContext(
         homeassistant=hass,
         recipients=[{CONF_PERSON: "person.tester1", CONF_EMAIL: "tester1@assert.com"}],
-        deliveries={"direct_smtp": {CONF_TRANSPORT: TRANSPORT_EMAIL, CONF_OPTIONS: {OPTION_MODE: EMAIL_OPTION_MODE_DIRECT}}},
+        deliveries={
+            "direct_smtp": {CONF_TRANSPORT: TRANSPORT_EMAIL, CONF_OPTIONS: {OPTION_MODE: EMAIL_OPTION_MODE_DIRECT}}
+        },
         transports={TRANSPORT_EMAIL: SMTP_TRANSPORT_CONFIG},
     )
     await context.test_initialize()
@@ -1052,7 +1075,9 @@ async def test_smtp_keys_in_data_are_passed_on(tmp_path: pathlib.Path) -> None:
     """Regression: smtp's own `html` and `images` were only passed on from a nested `data`"""
     image = tmp_path / "a.jpg"
     image.write_bytes(b"jpeg")
-    sent = await _sent_by_notify_smtp({"data": {"html": "<b>hi</b>", "images": [str(image)]}}, {"data": {"cc": "c@d.com"}})
+    sent = await _sent_by_notify_smtp(
+        {"data": {"html": "<b>hi</b>", "images": [str(image)]}}, {"data": {"cc": "c@d.com"}}
+    )
 
     assert sent["data"] == {"html": "<b>hi</b>", "images": [str(image)], "cc": "c@d.com"}
 
@@ -1121,16 +1146,22 @@ async def test_template_gets_notification_snapshot_url(hass: HomeAssistant, tmp_
     await (template_dir / "img.html.j2").write_text("{{ alert.img.url }}|{{ alert.img.desc }}")
     ctx = TestingContext(
         homeassistant=hass,
-        deliveries={"mail": {CONF_TRANSPORT: TRANSPORT_EMAIL, CONF_ACTION: "notify.smtp", CONF_TEMPLATE: "img.html.j2"}},
+        deliveries={
+            "mail": {CONF_TRANSPORT: TRANSPORT_EMAIL, CONF_ACTION: "notify.smtp", CONF_TEMPLATE: "img.html.j2"}
+        },
         template_path=tmp_aiopath,
         services={"notify": ["smtp"]},
     )
     await ctx.test_initialize()
     uut = cast("EmailTransport", ctx.transport(TRANSPORT_EMAIL))
-    notification = Notification(ctx, message="hello there", action_data={"media": {"snapshot_url": "http://mycamera.thing"}})
+    notification = Notification(
+        ctx, message="hello there", action_data={"media": {"snapshot_url": "http://mycamera.thing"}}
+    )
     await notification.initialize()
     notification.media[ATTR_MEDIA_SNAPSHOT_PATH] = Path("/local/picture.jpg")
-    await uut.deliver(Envelope(Delivery("mail", ctx.delivery_config("mail"), uut), notification, target=Target(["a@b.com"])))
+    await uut.deliver(
+        Envelope(Delivery("mail", ctx.delivery_config("mail"), uut), notification, target=Target(["a@b.com"]))
+    )
     await ctx.hass.async_block_till_done()
 
     assert ctx.services["notify"]["smtp"].calls[0].data["data"]["html"] == "http://mycamera.thing|Snapshot Image"
@@ -1197,7 +1228,9 @@ async def test_no_default_delivery_without_sender(hass: HomeAssistant, caplog: p
 async def test_deliver_direct_smtp_failure_is_recorded(hass: HomeAssistant) -> None:
     context = TestingContext(
         homeassistant=hass,
-        deliveries={"direct_smtp": {CONF_TRANSPORT: TRANSPORT_EMAIL, CONF_OPTIONS: {OPTION_MODE: EMAIL_OPTION_MODE_DIRECT}}},
+        deliveries={
+            "direct_smtp": {CONF_TRANSPORT: TRANSPORT_EMAIL, CONF_OPTIONS: {OPTION_MODE: EMAIL_OPTION_MODE_DIRECT}}
+        },
         transports={TRANSPORT_EMAIL: SMTP_TRANSPORT_CONFIG},
     )
     await context.test_initialize()
@@ -1286,7 +1319,10 @@ async def test_smtp_send_message_attaches_camera_when_snapshot_not_in_media_dirs
 
     assert calls[0].data["attachments"] == [
         {
-            "media_source": {"media_content_id": "media-source://camera/camera.porch", "media_content_type": "image/jpeg"},
+            "media_source": {
+                "media_content_id": "media-source://camera/camera.porch",
+                "media_content_type": "image/jpeg",
+            },
             "filename": "snap.jpg",
             "content_id": "snap.jpg",
         }
@@ -1307,7 +1343,9 @@ async def test_smtp_send_message_attaches_snapshot_from_media_dirs(hass: HomeAss
 
 
 async def test_smtp_send_message_others_go_by_legacy_action(hass: HomeAssistant) -> None:
-    calls, envelope = await _sent_by_smtp_send_message(hass, ["alice@example.com", "bob@example.com"], legacy_action=True)
+    calls, envelope = await _sent_by_smtp_send_message(
+        hass, ["alice@example.com", "bob@example.com"], legacy_action=True
+    )
 
     assert len(calls) == 1
     assert [c.action for c in envelope.calls] == ["send_message", "smtp"]

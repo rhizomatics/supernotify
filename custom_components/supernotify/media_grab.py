@@ -284,7 +284,9 @@ def camera_available(hass_api: HomeAssistantAPI, camera_config: dict[str, Any], 
             state = hass_api.get_state(camera_config[CONF_DEVICE_TRACKER])
             if state and state.state == STATE_HOME:
                 return True
-            _LOGGER.debug("SUPERNOTIFY Skipping camera %s tracker %s state %s", camera_entity_id, tracker_entity_id, state)
+            _LOGGER.debug(
+                "SUPERNOTIFY Skipping camera %s tracker %s state %s", camera_entity_id, tracker_entity_id, state
+            )
         else:
             tracker_entity_id = camera_entity_id
             state = hass_api.get_state(camera_entity_id)
@@ -346,7 +348,9 @@ def select_avail_camera(
     )
     for alt_cam in alt_cams:
         if camera_available(hass_api, alt_cam):
-            _LOGGER.info("SUPERNOTIFY Selecting available camera %s rather than %s", alt_cam[CONF_CAMERA], camera_entity_id)
+            _LOGGER.info(
+                "SUPERNOTIFY Selecting available camera %s rather than %s", alt_cam[CONF_CAMERA], camera_entity_id
+            )
             selected: str = alt_cam[CONF_CAMERA]
             return selected
 
@@ -358,7 +362,9 @@ def select_avail_camera(
         for alt_cam in alt_cams:
             if camera_available(hass_api, alt_cam, non_entity=True):
                 _LOGGER.info(
-                    "SUPERNOTIFY Selecting alt camera %s with no known entity for %s", alt_cam[CONF_CAMERA], camera_entity_id
+                    "SUPERNOTIFY Selecting alt camera %s with no known entity for %s",
+                    alt_cam[CONF_CAMERA],
+                    camera_entity_id,
                 )
                 alt_selected: str = alt_cam[CONF_CAMERA]
                 return alt_selected
@@ -394,7 +400,9 @@ def report_snapshot_failures(
     if raw_path is not None:
         hass_api.delete_issue(issue_id)
     else:
-        hass_api.raise_issue(issue_id, "snapshot_unavailable", {"failures": "\n".join(failures)}, learn_more_url=help_url)
+        hass_api.raise_issue(
+            issue_id, "snapshot_unavailable", {"failures": "\n".join(failures)}, learn_more_url=help_url
+        )
 
 
 @dataclass(frozen=True)
@@ -440,7 +448,9 @@ def crop_image(raw_path: str, crop: list[float], output_path: str) -> bool:
         longest: int = max(cropped.size)
         if longest < CROP_MIN_SIZE:
             scale: float = CROP_MIN_SIZE / longest
-            cropped = cropped.resize((round(cropped.width * scale), round(cropped.height * scale)), Image.Resampling.LANCZOS)
+            cropped = cropped.resize(
+                (round(cropped.width * scale), round(cropped.height * scale)), Image.Resampling.LANCZOS
+            )
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         cropped.save(output_path, format=img.format)
     return True
@@ -545,7 +555,9 @@ async def snap_media_image(
 
                 if camera_ptz_preset:
                     camera_delay = (
-                        camera_delay if camera_delay is not None else camera_config.get(CONF_PTZ_DELAY, PTZ_DELAY_DEFAULT)
+                        camera_delay
+                        if camera_delay is not None
+                        else camera_config.get(CONF_PTZ_DELAY, PTZ_DELAY_DEFAULT)
                     )
                     _LOGGER.debug(
                         "SUPERNOTIFY Moving camera %s, ptz %s->%s (%s), delay %s secs",
@@ -569,7 +581,10 @@ async def snap_media_image(
 
                 max_camera_wait: int = camera_config.get(CONF_SNAP_WAIT, SNAP_WAIT_DEFAULT)
                 _LOGGER.debug(
-                    "SUPERNOTIFY Snapping camera %s, max_wait: %s, to: %s", active_camera_entity_id, max_camera_wait, media_path
+                    "SUPERNOTIFY Snapping camera %s, max_wait: %s, to: %s",
+                    active_camera_entity_id,
+                    max_camera_wait,
+                    media_path,
                 )
                 raw_path = await snap_camera(
                     context.hass_api,
@@ -794,7 +809,9 @@ class MediaStorage:
         if self.media_path is not None:
             # a relative path is within the Home Assistant config directory
             self.media_path = Path(hass_api.config_path(str(self.media_path)))
-            unsafe: str | None = await to_thread.run_sync(unsafe_media_path, str(self.media_path), hass_api.config_path(""))
+            unsafe: str | None = await to_thread.run_sync(
+                unsafe_media_path, str(self.media_path), hass_api.config_path("")
+            )
             if unsafe:
                 _LOGGER.error("SUPERNOTIFY Media path %s %s, so is not used", self.media_path, unsafe)
                 hass_api.raise_issue(
@@ -822,7 +839,9 @@ class MediaStorage:
 
         if self.media_url_prefix is not None and self.media_path is not None:
             if await hass_api.register_web_path(self.media_path, self.media_url_prefix):
-                _LOGGER.info("SUPERNOTIFY Media at %s available with prefixed URL %s", self.media_path, self.media_url_prefix)
+                _LOGGER.info(
+                    "SUPERNOTIFY Media at %s available with prefixed URL %s", self.media_path, self.media_url_prefix
+                )
         else:
             self.media_url_prefix = None
 
@@ -899,7 +918,9 @@ class MediaStorage:
                         else:
                             skipped += 1
             except Exception as e:
-                _LOGGER.warning("SUPERNOTIFY Unable to clean up media storage at %s: %s", self.media_path, e, exc_info=True)
+                _LOGGER.warning(
+                    "SUPERNOTIFY Unable to clean up media storage at %s: %s", self.media_path, e, exc_info=True
+                )
             _LOGGER.info("SUPERNOTIFY Purged %s media storage for cutoff %s, skipped %s", purged, cutoff, skipped)
             self.last_purge = dt.datetime.now(dt.UTC)
         else:

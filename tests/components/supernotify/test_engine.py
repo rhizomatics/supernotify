@@ -1,3 +1,4 @@
+import logging
 from typing import Any, cast
 from unittest.mock import ANY, AsyncMock, Mock
 
@@ -46,7 +47,7 @@ from custom_components.supernotify.const import (
 )
 from custom_components.supernotify.engine import SupernotifyEngine
 from custom_components.supernotify.exceptions import UncategorizedTargetError
-from custom_components.supernotify.model import TargetRequired
+from custom_components.supernotify.model import SuppressionReason, TargetRequired
 from custom_components.supernotify.notification import Notification
 from custom_components.supernotify.notify import SuperNotificationService
 from custom_components.supernotify.schema import DELIVERY_SCHEMA, DeliveryOutcome
@@ -65,7 +66,11 @@ DELIVERY: dict[str, dict] = {
         CONF_ACTION: "notify.alexa_media_player",
         CONF_INCLUSION: [INCLUSION_DEFAULT],
     },
-    "chat": {CONF_TRANSPORT: TRANSPORT_GENERIC, CONF_ACTION: "notify.my_chat_server", CONF_INCLUSION: [INCLUSION_DEFAULT]},
+    "chat": {
+        CONF_TRANSPORT: TRANSPORT_GENERIC,
+        CONF_ACTION: "notify.my_chat_server",
+        CONF_INCLUSION: [INCLUSION_DEFAULT],
+    },
     "persistent": {CONF_TRANSPORT: TRANSPORT_PERSISTENT, CONF_INCLUSION: [INCLUSION_BY_SCENARIO]},
     "dummy": {CONF_TRANSPORT: "dummy", CONF_INCLUSION: [INCLUSION_DEFAULT]},
 }
@@ -82,11 +87,17 @@ RECIPIENTS: list[dict] = [
         "mobile_devices": [{"mobile_app_id": "mobile_app_new_iphone"}],
         CONF_DELIVERY: {"dummy": {CONF_DATA: {"emoji_id": 912393}, CONF_TARGET: ["xyz123"]}},
     },
-    {"person": "person.bidey_in", CONF_PHONE_NUMBER: "+4489393013834", CONF_DELIVERY: {"dummy": {CONF_TARGET: ["abc789"]}}},
+    {
+        "person": "person.bidey_in",
+        CONF_PHONE_NUMBER: "+4489393013834",
+        CONF_DELIVERY: {"dummy": {CONF_TARGET: ["abc789"]}},
+    },
 ]
 
 TRANSPORT_DEFAULTS: dict[str, dict] = {
-    TRANSPORT_GENERIC: {"delivery_defaults": {CONF_ACTION: "notify.slackity", CONF_ENTITY_ID: ["entity.1", "entity.2"]}},
+    TRANSPORT_GENERIC: {
+        "delivery_defaults": {CONF_ACTION: "notify.slackity", CONF_ENTITY_ID: ["entity.1", "entity.2"]}
+    },
     TRANSPORT_EMAIL: {"delivery_defaults": {CONF_OPTIONS: {"jpeg_opts": {"progressive": True}}}},
     "dummy": {"delivery_defaults": {CONF_TARGET_REQUIRED: False}},
 }
@@ -403,9 +414,13 @@ async def test_default_person_ids_excludes_recipients_who_disabled_the_delivery(
 
 async def test_delivery_to_broken_service(mock_hass: HomeAssistant) -> None:
     delivery_config = {"broken": {CONF_TRANSPORT: "dummy"}}
-    uut = SupernotifyEngine(mock_hass, deliveries=delivery_config, transport_configs=TRANSPORT_DEFAULTS, recipients=RECIPIENTS)
+    uut = SupernotifyEngine(
+        mock_hass, deliveries=delivery_config, transport_configs=TRANSPORT_DEFAULTS, recipients=RECIPIENTS
+    )
     broken = DummyTransport(
-        uut.context, target_required=TargetRequired.OPTIONAL, service_exception=OSError("a self-inflicted error has occurred")
+        uut.context,
+        target_required=TargetRequired.OPTIONAL,
+        service_exception=OSError("a self-inflicted error has occurred"),
     )
     uut.context.configure_for_tests(transport_instances=[broken])
     await uut.initialize()
@@ -431,7 +446,9 @@ async def test_delivery_to_broken_service(mock_hass: HomeAssistant) -> None:
 
 async def test_delivery_to_broken_transport(mock_hass: HomeAssistant) -> None:
     delivery_config = {"broken": {CONF_TRANSPORT: "dummy"}}
-    uut = SupernotifyEngine(mock_hass, deliveries=delivery_config, transport_configs=TRANSPORT_DEFAULTS, recipients=RECIPIENTS)
+    uut = SupernotifyEngine(
+        mock_hass, deliveries=delivery_config, transport_configs=TRANSPORT_DEFAULTS, recipients=RECIPIENTS
+    )
     broken = DummyTransport(
         uut.context,
         target_required=TargetRequired.OPTIONAL,
@@ -502,8 +519,16 @@ async def test_fallback_delivery_by_default(mock_hass: HomeAssistant) -> None:
     uut = SupernotifyEngine(
         mock_hass,
         deliveries={
-            "generic": {CONF_TRANSPORT: TRANSPORT_GENERIC, CONF_INCLUSION: [INCLUSION_FALLBACK], CONF_ACTION: "notify.dummy"},
-            "failing": {CONF_TRANSPORT: TRANSPORT_GENERIC, CONF_ACTION: "notify.make_fail", CONF_PRIORITY: PRIORITY_CRITICAL},
+            "generic": {
+                CONF_TRANSPORT: TRANSPORT_GENERIC,
+                CONF_INCLUSION: [INCLUSION_FALLBACK],
+                CONF_ACTION: "notify.dummy",
+            },
+            "failing": {
+                CONF_TRANSPORT: TRANSPORT_GENERIC,
+                CONF_ACTION: "notify.make_fail",
+                CONF_PRIORITY: PRIORITY_CRITICAL,
+            },
         },
         transport_configs=TRANSPORT_DEFAULTS,
     )
@@ -585,6 +610,74 @@ async def test_dupe_outcome_only_when_nothing_sent(mock_hass: HomeAssistant) -> 
     assert partly.dupe
     assert partly.outcome() == DeliveryOutcome.SUCCESS
     assert (await notify()).outcome() == DeliveryOutcome.DUPE
+
+
+def _no_delivery_logs(caplog: pytest.LogCaptureFixture) -> list[tuple[int, str]]:
+    return [
+        (r.levelno, r.getMessage())
+        for r in caplog.records
+        if "No deliveries made" in r.getMessage() or "Deliveries suppressed" in r.getMessage()
+    ]
+
+
+async def test_nothing_selected_logged_at_info_with_reason(mock_hass: HomeAssistant, caplog) -> None:
+    uut = SupernotifyEngine(
+        mock_hass,
+        deliveries={
+            "chat": {
+                CONF_TRANSPORT: TRANSPORT_GENERIC,
+                CONF_ACTION: "notify.chat",
+                CONF_INCLUSION: [INCLUSION_BY_SCENARIO],
+            }
+        },
+        transport_configs=TRANSPORT_DEFAULTS,
+    )
+    await uut.initialize()
+
+    with caplog.at_level(logging.INFO, logger="custom_components.supernotify.engine"):
+        notification = await uut.async_send_message("Alarm now Disarmed")
+
+    assert notification is not None
+    expected = (
+        f"SUPERNOTIFY Deliveries suppressed for {notification.id}: NO_DELIVERY_SELECTED"
+        " (no default delivery had a target for it; the call named none; no scenario was active)"
+    )
+    assert _no_delivery_logs(caplog) == [(logging.INFO, expected)]
+
+
+async def test_dupe_logged_at_info(mock_hass: HomeAssistant, caplog) -> None:
+    uut = SupernotifyEngine(mock_hass, deliveries=DELIVERY, transport_configs=TRANSPORT_DEFAULTS, recipients=RECIPIENTS)
+    dummy = DummyTransport(uut.context)
+    uut.context.configure_for_tests(transport_instances=[dummy])
+    await uut.initialize()
+    await uut.async_send_message(message="door still open!", data={"delivery": "dummy"})
+
+    with caplog.at_level(logging.INFO, logger="custom_components.supernotify.engine"):
+        await uut.async_send_message(message="door still open!", data={"delivery": "dummy"})
+
+    assert [level for level, _ in _no_delivery_logs(caplog)] == [logging.INFO]
+
+
+async def test_unexpected_skip_still_logged_as_warning(mock_hass: HomeAssistant, caplog) -> None:
+    uut = SupernotifyEngine(
+        mock_hass,
+        deliveries={
+            "chat": {
+                CONF_TRANSPORT: TRANSPORT_GENERIC,
+                CONF_ACTION: "notify.chat",
+                CONF_TARGET_REQUIRED: "always",
+                CONF_INCLUSION: [INCLUSION_BY_SCENARIO],
+            }
+        },
+    )
+    await uut.initialize()
+
+    with caplog.at_level(logging.INFO, logger="custom_components.supernotify.engine"):
+        notification = await uut.async_send_message("testing", data={"delivery": "chat"})
+
+    assert notification is not None
+    assert notification._skip_reasons == [SuppressionReason.NO_TARGET]
+    assert [level for level, _ in _no_delivery_logs(caplog)] == [logging.WARNING]
 
 
 async def test_send_message_with_conditions(hass: HomeAssistant) -> None:

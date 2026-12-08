@@ -21,6 +21,4 @@ data:
   content_prompt: Create a detailed description of what happened to trigger this, and a separate concise spoken description
 ```
 
-## Scenarios
-
-See [RFC0013 - Rules](./0013-rules.md) for an equivalent to scenarios for prompted control.
+Implementation requires a set of inputs, outputs and guard rails defined in [RFC0013 - Rules](./0013-rules.md).

@@ -347,7 +347,9 @@ async def test_deliver_priority_prefix_none_priority_defaults_medium() -> None:
 @pytest.mark.asyncio
 async def test_deliver_priority_prefix_applied_before_markdown_title() -> None:
     uut = _make_transport()
-    envelope = _make_envelope(message="body", title="Title", priority="critical", data={"discord_priority_prefix": True})
+    envelope = _make_envelope(
+        message="body", title="Title", priority="critical", data={"discord_priority_prefix": True}
+    )
 
     await uut.deliver(envelope)
 

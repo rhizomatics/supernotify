@@ -253,7 +253,11 @@ class ScenarioRegistry:
 
 class Scenario:
     def __init__(
-        self, name: str, scenario_definition: dict[str, Any], delivery_registry: DeliveryRegistry, hass_api: HomeAssistantAPI
+        self,
+        name: str,
+        scenario_definition: dict[str, Any],
+        delivery_registry: DeliveryRegistry,
+        hass_api: HomeAssistantAPI,
     ) -> None:
         self.hass_api: HomeAssistantAPI = hass_api
         self.delivery_registry = delivery_registry
@@ -328,7 +332,10 @@ class Scenario:
                 error = str(vi)
             except Exception as e:
                 _LOGGER.error(
-                    "SUPERNOTIFY Disabling scenario %s with error validating %s: %s", self.name, self.conditions_config, e
+                    "SUPERNOTIFY Disabling scenario %s with error validating %s: %s",
+                    self.name,
+                    self.conditions_config,
+                    e,
                 )
                 error = str(e)
             if error is not None:
@@ -393,7 +400,9 @@ class Scenario:
             invalid_action_groups: list[str] = []
             for action_group_name in self.action_groups:
                 if action_group_name not in valid_action_group_names:
-                    _LOGGER.error(f"SUPERNOTIFY Unknown action group {action_group_name} removed from scenario {self.name}")
+                    _LOGGER.error(
+                        f"SUPERNOTIFY Unknown action group {action_group_name} removed from scenario {self.name}"
+                    )
                     invalid_action_groups.append(action_group_name)
                     self.startup_issue_count += 1
                     self.hass_api.raise_issue(

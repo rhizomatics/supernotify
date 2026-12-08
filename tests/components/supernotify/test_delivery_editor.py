@@ -82,7 +82,12 @@ def _lines(text: str) -> dict[str, int]:
     found = {}
     for index, line in enumerate(text.splitlines(), 1):
         stripped = line.strip()
-        if stripped.endswith(":") and not stripped.startswith("#") and line.startswith("  ") and not line.startswith("   "):
+        if (
+            stripped.endswith(":")
+            and not stripped.startswith("#")
+            and line.startswith("  ")
+            and not line.startswith("   ")
+        ):
             found[stripped[:-1]] = index
     return found
 
@@ -115,7 +120,11 @@ def test_rewrite_add_and_remove() -> None:
     block = analyse_block(Path("x.yaml"), SUPERNOTIFY_YAML, _lines(SUPERNOTIFY_YAML), parent_key_line=2)
     deliveries = deliveries_from_json(to_json(block.raw))  # type: ignore[arg-type]
     del deliveries["plain"]
-    deliveries["extra"] = {"transport": "generic", "action": "notify.dummy", "data": {"token": TaggedScalar("!secret", "x")}}
+    deliveries["extra"] = {
+        "transport": "generic",
+        "action": "notify.dummy",
+        "data": {"token": TaggedScalar("!secret", "x")},
+    }
     new_text, changed = block.rewrite(deliveries)
     assert changed == ["extra", "plain"]
     assert "plain:" not in new_text
@@ -249,7 +258,9 @@ async def test_save_refuses_hand_edit(
     got = (await _ws(client, 1, type="supernotify/delivery/get"))["result"]
     hand_edited = target.read_text().replace("priority: high", "priority: low")
     target.write_text(hand_edited)
-    saved = await _ws(client, 2, type="supernotify/delivery/save", deliveries=got["deliveries"], revision=got["revision"])
+    saved = await _ws(
+        client, 2, type="supernotify/delivery/save", deliveries=got["deliveries"], revision=got["revision"]
+    )
     assert saved["error"]["code"] == "changed_on_disk"
     assert target.read_text() == hand_edited
 
@@ -264,7 +275,9 @@ async def test_save_refuses_invalid(
     checked = await _ws(client, 2, type="supernotify/delivery/validate", deliveries=got["deliveries"])
     assert not checked["result"]["valid"]
     assert checked["result"]["errors"]["plain"][0]["path"] == "occupancy"
-    saved = await _ws(client, 3, type="supernotify/delivery/save", deliveries=got["deliveries"], revision=got["revision"])
+    saved = await _ws(
+        client, 3, type="supernotify/delivery/save", deliveries=got["deliveries"], revision=got["revision"]
+    )
     assert saved["error"]["code"] == "invalid"
     assert target.read_text() == SUPERNOTIFY_YAML
 
@@ -292,7 +305,9 @@ async def test_failed_reload_puts_the_file_back(
         return ok and len(calls) > 1
 
     monkeypatch.setattr(delivery_editor, "_async_apply", failing_first)
-    saved = await _ws(client, 2, type="supernotify/delivery/save", deliveries=got["deliveries"], revision=got["revision"])
+    saved = await _ws(
+        client, 2, type="supernotify/delivery/save", deliveries=got["deliveries"], revision=got["revision"]
+    )
     assert saved["error"]["code"] == "reload_failed"
     assert target.read_text() == SUPERNOTIFY_YAML
     # the previous deliveries are the running ones again

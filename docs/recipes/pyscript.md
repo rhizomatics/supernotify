@@ -80,9 +80,7 @@ def open_gate(**kwargs):
 
 ## IDE Autocompletion
 
-Pyscript can generate [IDE helper stubs](https://hacs-pyscript.readthedocs.io/en/stable/reference.html#ide-helpers)
-for all the actions in an installation, including Supernotify's. Run the `pyscript.generate_stubs`
-action, point the IDE at `<config>/pyscript/modules`, and import the stub at the top of a script:
+Pyscript can generate [IDE helper stubs](https://hacs-pyscript.readthedocs.io/en/stable/reference.html#ide-helpers) for all the actions in an installation, including Supernotify's. Run the `pyscript.generate_stubs` action, point the IDE at `<config>/pyscript/modules`, and import the stub at the top of a script:
 
 ```python
 from stubs.pyscript_generated import supernotify
@@ -92,14 +90,9 @@ Pyscript ignores this import at runtime. The names of the deliveries configured 
 included in the stub, so run `pyscript.generate_stubs` again after changing them.
 
 !!! note
-    Pyscript 2.1.0 only recognises its own two section names, so the Supernotify fields grouped under
-    *Multimedia*, *Scenarios* and *Advanced* are missing from the stub and the IDE will report
-    them as unknown arguments, and fields taking a list are shown as taking a single value.
-    They all work when the script runs. A fix for this has been [accepted by Pyscript](https://github.com/custom-components/pyscript/pull/878) and expected in release after `v2.1.1`.
+    Pyscript 2.1.0 only recognises its own two section names, so the Supernotify fields grouped under *Multimedia*, *Scenarios* and *Advanced* are missing from the stub and the IDE will report them as unknown arguments, and fields taking a list are shown as taking a single value.
+    They all work when the script runs. A fix for this was contributed to Pyscript and released with [v3.0.0](https://github.com/custom-components/pyscript/releases/tag/3.0.0) in December 2026.
 
 ### Typed helpers
 
-The stub can only describe `media`, `delivery_control`, `actions`, `data` and the responses as `Any`,
-since Home Assistant actions don't publish the shape of object fields. A typed python helper module
-for Pyscript, with definitions for these, could be provided if there is interest - ask for it with a feature request
-on [GitHub Discussions](https://github.com/rhizomatics/supernotify/discussions).
+The stub can only describe `media`, `delivery_control`, `actions`, `data` and the responses as `Any`, since Home Assistant actions don't publish the shape of object fields. A typed python helper module for Pyscript, with definitions for these, could be provided if there is interest - ask for it with a feature request on [GitHub Discussions](https://github.com/rhizomatics/supernotify/discussions).

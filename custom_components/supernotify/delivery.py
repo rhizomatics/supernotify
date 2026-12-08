@@ -42,6 +42,7 @@ from .const import (
     CONF_TARGET_USAGE,
     CONF_TEMPLATE,
     CONF_TITLE,
+    CONF_TRACKING,
     CONF_TRANSPORT,
     CONF_VOICE_OCCUPANCY,
     INCLUSION_DEFAULT,
@@ -93,7 +94,11 @@ class DeliveryProvenance(StrEnum):
 
 class Delivery(DeliveryConfig):
     def __init__(
-        self, name: str, conf: ConfigType, transport: Transport, provenance: DeliveryProvenance = DeliveryProvenance.CONFIG
+        self,
+        name: str,
+        conf: ConfigType,
+        transport: Transport,
+        provenance: DeliveryProvenance = DeliveryProvenance.CONFIG,
     ) -> None:
         conf = conf or {}
         self.name: str = name
@@ -123,6 +128,8 @@ class Delivery(DeliveryConfig):
         self.enabled: bool = self.config_enabled
         # deliveries to try, in order, if this one fails - see Notification._fall_back()
         self.fallback: list[str] = list(conf.get(CONF_FALLBACK) or [])
+        # following up once sent, e.g. confirm_receipt - see Notification.confirm_receipt_for()
+        self.tracking: dict[str, Any] = conf.get(CONF_TRACKING) or {}
         self.notify_entity: str | None = conf.get(CONF_NOTIFY_ENTITY)
         # set once its notify entity is made, see exposed_notify_entities() in notify.py
         self.notify_entity_id: str | None = None
@@ -209,7 +216,9 @@ class Delivery(DeliveryConfig):
         errors = 0
         if self.name in TRANSPORT_NAMES and self.transport.name != self.name:
             _LOGGER.warning(
-                "SUPERNOTIFY Delivery %s is a reserved name for the standard delivery of %s transport", self.name, self.name
+                "SUPERNOTIFY Delivery %s is a reserved name for the standard delivery of %s transport",
+                self.name,
+                self.name,
             )
             context.hass_api.raise_issue(
                 f"delivery_{self.name}_reserved_name",
@@ -284,16 +293,24 @@ class Delivery(DeliveryConfig):
                                 self.target.extend(ATTR_MOBILE_APP_ID, mobile_app_id)
                                 added += 1
                         else:
-                            _LOGGER.debug(f"SUPERNOTIFY Skipped mobile without notify entity {d.device_name}, id {d.device_id}")
+                            _LOGGER.debug(
+                                f"SUPERNOTIFY Skipped mobile without notify entity {d.device_name}, id {d.device_id}"
+                            )
                     else:
                         if d.device_id not in self.target.device_ids:
                             _LOGGER.debug(
-                                "SUPERNOTIFY Found %s device %s for %s, id %s", d.model, d.device_name, domain, d.device_id
+                                "SUPERNOTIFY Found %s device %s for %s, id %s",
+                                d.model,
+                                d.device_name,
+                                domain,
+                                d.device_id,
                             )
                             self.target.extend(ATTR_DEVICE_ID, d.device_id)
                             added += 1
 
-                _LOGGER.info(f"SUPERNOTIFY {self.name} Device discovery for {domain} found {discovered} devices, added {added}")
+                _LOGGER.info(
+                    f"SUPERNOTIFY {self.name} Device discovery for {domain} found {discovered} devices, added {added}"
+                )
 
     @property
     def target_categories(self) -> list[str | TargetEntityCategory]:
@@ -374,7 +391,10 @@ class Delivery(DeliveryConfig):
             opt = self.options[option_name]
         if opt is None:
             _LOGGER.debug(
-                "SUPERNOTIFY No default in delivery %s for option %s, setting to default %s", self.name, option_name, default
+                "SUPERNOTIFY No default in delivery %s for option %s, setting to default %s",
+                self.name,
+                option_name,
+                default,
             )
             opt = self.options[option_name] = default
         return opt
@@ -550,7 +570,9 @@ class DeliveryRegistry:
         """Deliveries a notification can ask for - not ones only a scenario turns on, or only a fallback.
         What the action editor's Delivery list and the LLM tools offer."""
         return {
-            name: d for name, d in self._deliveries.items() if {INCLUSION_DEFAULT, INCLUSION_EXPLICIT}.intersection(d.inclusion)
+            name: d
+            for name, d in self._deliveries.items()
+            if {INCLUSION_DEFAULT, INCLUSION_EXPLICIT}.intersection(d.inclusion)
         }
 
     @property
@@ -590,7 +612,11 @@ class DeliveryRegistry:
         defaults: DeliveryConfig = transport.delivery_defaults
         if self.default_inclusion and CONF_INCLUSION not in own:
             defaults.inclusion = [self.default_inclusion]
-        if self.voice_occupancy and CONF_OCCUPANCY not in own and transport.supported_features & TransportFeature.SPOKEN:
+        if (
+            self.voice_occupancy
+            and CONF_OCCUPANCY not in own
+            and transport.supported_features & TransportFeature.SPOKEN
+        ):
             defaults.occupancy = self.voice_occupancy
 
     async def initialize_transports(self, context: Context) -> None:
@@ -619,7 +645,9 @@ class DeliveryRegistry:
                         and not context.hass_api.integration_loaded(transport.integration_domain)
                         else logging.INFO
                     )
-                    _LOGGER.log(level, "SUPERNOTIFY %s transport has no viable configuration, not loaded", transport_class.name)
+                    _LOGGER.log(
+                        level, "SUPERNOTIFY %s transport has no viable configuration, not loaded", transport_class.name
+                    )
                     continue
                 self.transports[transport_class.name] = transport
                 await transport.initialize()
@@ -673,7 +701,9 @@ class DeliveryRegistry:
             if d in configured_deliveries:
                 _LOGGER.info("SUPERNOTIFY Default standard delivery %s overridden by config", d)
             else:
-                provenance = DeliveryProvenance.DEFAULT_STANDARD if d == transport.name else DeliveryProvenance.EXTRA_STANDARD
+                provenance = (
+                    DeliveryProvenance.DEFAULT_STANDARD if d == transport.name else DeliveryProvenance.EXTRA_STANDARD
+                )
                 delivery = Delivery(d, dc, transport, provenance=provenance)
 
                 if not await delivery.initialize(context):

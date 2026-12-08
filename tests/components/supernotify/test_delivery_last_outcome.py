@@ -93,7 +93,11 @@ async def test_skipped_by_a_delivery_condition(hass: HomeAssistant) -> None:
     hass.states.async_set("input_boolean.quiet", "off")
     await _setup(
         hass,
-        {"chat": _delivery("test.chat", conditions={"condition": "state", "entity_id": "input_boolean.quiet", "state": "on"})},
+        {
+            "chat": _delivery(
+                "test.chat", conditions={"condition": "state", "entity_id": "input_boolean.quiet", "state": "on"}
+            )
+        },
     )
 
     await _notify(hass, delivery=["chat"])

@@ -99,7 +99,9 @@ async def test_notify_media_falls_back_to_grab_image() -> None:
 
     with (
         patch.object(envelope, "grab_image", AsyncMock(return_value=Path("/media/supernotify/snapshot.jpg"))),
-        patch.object(context.media_storage, "object_url", AsyncMock(return_value="https://myserver/media/snapshot.jpg")),
+        patch.object(
+            context.media_storage, "object_url", AsyncMock(return_value="https://myserver/media/snapshot.jpg")
+        ),
     ):
         result = await uut.deliver(envelope)
 
@@ -107,7 +109,9 @@ async def test_notify_media_falls_back_to_grab_image() -> None:
     context.hass.services.async_call.assert_called_with(  # type: ignore
         "media_player",
         "play_media",
-        service_data={"media": {"media_content_id": "https://myserver/media/snapshot.jpg", "media_content_type": "image"}},
+        service_data={
+            "media": {"media_content_id": "https://myserver/media/snapshot.jpg", "media_content_type": "image"}
+        },
         target={"entity_id": ["media_player.echo_show_8"]},
         blocking=False,
         context=None,
@@ -130,7 +134,9 @@ async def test_notify_media_explicit_snapshot_url_skips_grab_image() -> None:
         Notification(
             context,
             "hello there",
-            action_data={ATTR_DELIVERY: {"alexa_show": {CONF_DATA: {ATTR_MEDIA: {ATTR_MEDIA_SNAPSHOT_URL: "/ftp/pic.jpeg"}}}}},
+            action_data={
+                ATTR_DELIVERY: {"alexa_show": {CONF_DATA: {ATTR_MEDIA: {ATTR_MEDIA_SNAPSHOT_URL: "/ftp/pic.jpeg"}}}}
+            },
         ),
         target=Target(["media_player.echo_show_8"]),
     )

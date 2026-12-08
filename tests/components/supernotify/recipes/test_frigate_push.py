@@ -17,7 +17,9 @@ if TYPE_CHECKING:
     from conftest import TestImage
 
 
-async def test_frigate_blueprint_notification(hass: HomeAssistant, local_server: BlockingHTTPServer, sample_jpeg: TestImage):
+async def test_frigate_blueprint_notification(
+    hass: HomeAssistant, local_server: BlockingHTTPServer, sample_jpeg: TestImage
+):
     """Handling of a Frigate Blueprint generated push message"""
     ctx = TestingContext(
         homeassistant=hass,
@@ -99,7 +101,9 @@ async def test_frigate_blueprint_notification(hass: HomeAssistant, local_server:
     image_url = urlparse(uut.extra_data["image"])
     snapshot_url = local_server.url_for(image_url.path)
     uut.extra_data["image"] = snapshot_url
-    local_server.expect_request(image_url.path).respond_with_data(sample_jpeg.contents, content_type=sample_jpeg.mime_type)  # type: ignore
+    local_server.expect_request(image_url.path).respond_with_data(
+        sample_jpeg.contents, content_type=sample_jpeg.mime_type
+    )  # type: ignore
 
     await uut.initialize()
     await uut.deliver()

@@ -17,6 +17,8 @@ which Principle 7 applies here.
 
     Nobody needs to know about Delivery, Scenario or Transport until it solves a problem they have, or they like a Recipe that needs them.
 
+    Recipients, Transports, Presets, Rules and Groups are set up only in the UI. Deliveries and Scenarios stay in YAML, with their full power, as the escape hatch for whatever the UI concepts don't do. Complicated things stay in YAML, and some duplication in the UI is accepted rather than bringing YAML's power into the forms.
+
 4. Transports come in different categories, make those obvious and consistent
 
     a. Targets
@@ -138,7 +140,19 @@ The application of this principle in the `mobile_push` case is:
     !!! note
         Scenarios have the flexibility to override this, and enable, disable or change deliveries. A scenario delivery with `enabled: true` or no `enabled` key switches the delivery on as well as changing it, and only an empty `enabled:` just changes it. That stays for existing installs, with a log line at startup naming what each scenario switches on.
 
-    Presets, rules, and anything a script or AI Task returns, keep the two apart - see [Selecting versus Changing Deliveries](rfcs/0014-presets.md#selecting-versus-changing-deliveries).
+    Presets, rules, and anything a script or AI Task returns, keep the two apart. Each transport entry in a preset says whether it forces the transport on, forces it off, or changes it only if something else selected it - see [Selecting versus Changing Deliveries](rfcs/0014-presets.md#selecting-versus-changing-deliveries).
+
+15. Combine whole pieces, never merge inside them
+
+    Presets, rules, groups, and anything a script or AI Task returns, each add whole entries: targets, media entries, mobile actions, transport entries. Nothing is merged inside an entry. Anything finer needs a Delivery or Scenario in YAML.
+
+    - The call's own entries and values win over any preset
+    - Presets are applied in the order listed, first to last, so where two conflict the one later in the list wins. Where two give the same transport, the later one's whole entry is used, with a warning when composing the notification if that changes the priority. The entry not used is recorded in the delivery provenance
+    - A rule can be set so its entries aren't overridden this way
+    - Media and mobile actions are added in order, the call's own first, then presets, then rules, and exact duplicates are dropped
+    - Rules are matched against the call as made, before any preset or rule is applied
+    - Implicit recipients are used only when nothing else gives a target
+    - Scenarios apply last, with their own merge rules
 
 ## How the design changes
 

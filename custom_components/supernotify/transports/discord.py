@@ -99,12 +99,19 @@ class DiscordTransport(Transport):
 
     @property
     def supported_features(self) -> TransportFeature:
-        return TransportFeature.MESSAGE | TransportFeature.TITLE | TransportFeature.IMAGES | TransportFeature.SNAPSHOT_IMAGE
+        return (
+            TransportFeature.MESSAGE
+            | TransportFeature.TITLE
+            | TransportFeature.IMAGES
+            | TransportFeature.SNAPSHOT_IMAGE
+        )
 
     @property
     def default_config(self) -> TransportConfig:
         config = super().default_config
-        config.delivery_defaults.action = self.hass_api.find_service("notify", "homeassistant.components.discord.notify")
+        config.delivery_defaults.action = self.hass_api.find_service(
+            "notify", "homeassistant.components.discord.notify"
+        )
         return config
 
     @property
@@ -131,7 +138,9 @@ class DiscordTransport(Transport):
         dropped with a debug log. Duplicates are removed preserving order.
         """
         raw_targets: list[Any] = [
-            t for t in (envelope.target.resolved_targets() if envelope.target else []) if not str(t).startswith("notify.")
+            t
+            for t in (envelope.target.resolved_targets() if envelope.target else [])
+            if not str(t).startswith("notify.")
         ]
         channels: list[str] = []
         for target in raw_targets:
@@ -163,7 +172,9 @@ class DiscordTransport(Transport):
         channels = self.select_channels(envelope)
         entity_ids: list[str] = envelope.target.domain_entity_ids("notify") if envelope.target else []
         if not channels and not entity_ids:
-            _LOGGER.warning("SUPERNOTIFY discord: no valid targets (expected numeric channel or user IDs, or notify entities)")
+            _LOGGER.warning(
+                "SUPERNOTIFY discord: no valid targets (expected numeric channel or user IDs, or notify entities)"
+            )
             envelope.skipped = 1
             envelope.skip_reason = SuppressionReason.NO_TARGET
             return False
@@ -235,7 +246,9 @@ class DiscordTransport(Transport):
                     envelope,
                     qualified_action="notify.send_message",
                     # the embed's own title isn't sent to an entity, so the title always goes in the text
-                    action_data={"message": self.compose_message(envelope, with_title=True, priority_prefix=priority_prefix)},
+                    action_data={
+                        "message": self.compose_message(envelope, with_title=True, priority_prefix=priority_prefix)
+                    },
                     target_data={ATTR_ENTITY_ID: entity_ids},
                 )
             )

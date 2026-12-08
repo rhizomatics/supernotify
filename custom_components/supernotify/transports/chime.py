@@ -471,7 +471,9 @@ class ChimeTransport(Transport):
                     debug_trace.record_delivery_exception(envelope.delivery.name, "chime_target", e)
         return chimes > 0
 
-    def analyze_target(self, target_config: ChimeTargetConfig, data: dict[str, Any], envelope: Envelope) -> ActionCall | None:
+    def analyze_target(
+        self, target_config: ChimeTargetConfig, data: dict[str, Any], envelope: Envelope
+    ) -> ActionCall | None:
 
         if not target_config.entity_id and not target_config.device_id:
             _LOGGER.warning("SUPERNOTIFY Empty chime target")
@@ -530,7 +532,9 @@ class ChimeTransport(Transport):
                         t: ChimeTargetConfig(entity_id=t, **alias_kwargs)
                         for t in self.hass_api.expand_group(alias_target.entity_ids)
                     })
-                    target_configs.update({t: ChimeTargetConfig(device_id=t, **alias_kwargs) for t in alias_target.device_ids})
+                    target_configs.update({
+                        t: ChimeTargetConfig(device_id=t, **alias_kwargs) for t in alias_target.device_ids
+                    })
                 elif alias_config[CONF_DOMAIN] in DEVICE_DOMAINS:
                     # the alias is a target in its own right, so with no devices on the notification
                     # it sounds on the delivery's own (discovered) devices rather than nothing
@@ -570,7 +574,9 @@ def build_aliases(src_config: ConfigType) -> ConfigType:
                 if domain_or_label in OPTIONS_CHIME_DOMAINS:
                     domain_config.setdefault(CONF_DOMAIN, domain_or_label)
                 if CONF_DOMAIN not in domain_config and CONF_TARGET not in domain_config:
-                    _LOGGER.warning("SUPERNOTIFY Chime alias %s ignoring %s, needs a domain or target", alias, domain_or_label)
+                    _LOGGER.warning(
+                        "SUPERNOTIFY Chime alias %s ignoring %s, needs a domain or target", alias, domain_or_label
+                    )
                     continue
 
                 try:

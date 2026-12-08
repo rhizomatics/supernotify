@@ -63,7 +63,9 @@ async def test_snooze_without_minutes_uses_configured_time(hass: HomeAssistant) 
 async def test_silence_one_delivery_for_one_person_with_reason(hass: HomeAssistant) -> None:
     engine = await _setup(hass, _config())
 
-    await _snooze(hass, {"scope": "delivery", "name": "testing", "person": "person.joe", "reason": "Dashboard"}, "silence")
+    await _snooze(
+        hass, {"scope": "delivery", "name": "testing", "person": "person.joe", "reason": "Dashboard"}, "silence"
+    )
 
     snooze = _only(engine)
     assert snooze.target_type == QualifiedTargetType.DELIVERY
@@ -106,7 +108,12 @@ async def test_works_without_a_response(hass: HomeAssistant) -> None:
     ("action", "data", "key", "placeholders"),
     [
         ("snooze", {"scope": "delivery"}, "snooze_name_needed", {"scope": "delivery"}),
-        ("silence", {"scope": "delivery", "name": "nope"}, "snooze_name_unknown", {"scope": "delivery", "name": "nope"}),
+        (
+            "silence",
+            {"scope": "delivery", "name": "nope"},
+            "snooze_name_unknown",
+            {"scope": "delivery", "name": "nope"},
+        ),
         ("snooze", {"scope": "camera", "name": "driveway"}, "snooze_camera_not_entity", {}),
         ("silence", {"scope": "tag", "name": "no such thing"}, "snooze_tag_unknown", {"name": "no such thing"}),
         ("unsnooze", {"scope": "transport"}, "snooze_name_needed", {"scope": "transport"}),

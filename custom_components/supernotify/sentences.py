@@ -19,7 +19,7 @@ from homeassistant.helpers.trigger import async_initialize_triggers, async_valid
 from homeassistant.util import dt as dt_util
 
 from . import DOMAIN
-from .model import CommandType, GlobalTargetType, QualifiedTargetType, RecipientType, TargetType
+from .model import CommandType, GlobalTargetType, QualifiedTargetType, RecipientType, SuppressionReason, TargetType
 from .schema import EnvelopeOutcome
 
 if TYPE_CHECKING:
@@ -130,7 +130,9 @@ SENTENCES: dict[str, dict[str, list[str]]] = {
                 "(di|del|della|dello|dei|delle) {tag} per (un'ora|un ora|una ora)"
             ),
         ],
-        "silence": ["(silenzia|zittisci|disattiva) [tutte] [le] [mie] notifiche [finché non lo dico|fino a nuovo ordine]"],
+        "silence": [
+            "(silenzia|zittisci|disattiva) [tutte] [le] [mie] notifiche [finché non lo dico|fino a nuovo ordine]"
+        ],
         "silence_everything": [
             "(silenzia|zittisci|disattiva) [tutte] [le] [mie] notifiche (anche|comprese) [quelle] critiche",
         ],
@@ -362,7 +364,13 @@ def _snooze(
     else:
         target_type = GlobalTargetType.EVERYTHING if everything else GlobalTargetType.NONCRITICAL
     engine.context.snoozer.register_snooze(
-        cmd, target_type, subject.target if subject else None, recipient_type, person_id, snooze_for, reason="Voice command"
+        cmd,
+        target_type,
+        subject.target if subject else None,
+        recipient_type,
+        person_id,
+        snooze_for,
+        reason="Voice command",
     )
     if cmd == CommandType.NORMAL and not subject:
         engine.context.snoozer.register_snooze(cmd, GlobalTargetType.EVERYTHING, None, recipient_type, person_id, None)
@@ -370,7 +378,9 @@ def _snooze(
     about: str = ""
     if subject:
         matches: list[str] = (
-            [subject.target] if subject.target_type == QualifiedTargetType.CAMERA else engine.tag_matches(subject.target)
+            [subject.target]
+            if subject.target_type == QualifiedTargetType.CAMERA
+            else engine.tag_matches(subject.target)
         )
         about = " " + voice.say("about", tag=subject.spoken) + (f" ({', '.join(matches)})" if matches else "")
     if cmd == CommandType.NORMAL:
@@ -404,7 +414,7 @@ def _why_not_sent(notification: Notification, voice: Voice) -> str:
     """Why nothing was sent, or nothing to add when there's no plain way to say it"""
     if notification.failed:
         return voice.say("why_error")
-    if not notification.deliveries and not notification._skip_reasons:
+    if not notification.deliveries and set(notification._skip_reasons) <= {SuppressionReason.NO_DELIVERY_SELECTED}:
         return voice.say("why_no_delivery")
     for reason in notification._skip_reasons:
         key: str = f"why_{reason.lower()}"

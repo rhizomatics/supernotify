@@ -84,7 +84,12 @@ class MatrixTransport(Transport):
 
     @property
     def supported_features(self) -> TransportFeature:
-        return TransportFeature.MESSAGE | TransportFeature.TITLE | TransportFeature.IMAGES | TransportFeature.SNAPSHOT_IMAGE
+        return (
+            TransportFeature.MESSAGE
+            | TransportFeature.TITLE
+            | TransportFeature.IMAGES
+            | TransportFeature.SNAPSHOT_IMAGE
+        )
 
     @property
     def default_config(self) -> TransportConfig:
@@ -156,7 +161,9 @@ class MatrixTransport(Transport):
         if format_override:
             fmt = str(format_override).lower()
             if fmt not in _VALID_FORMATS:
-                _LOGGER.warning("SUPERNOTIFY matrix: invalid matrix_format '%s', using '%s'", format_override, default_format)
+                _LOGGER.warning(
+                    "SUPERNOTIFY matrix: invalid matrix_format '%s', using '%s'", format_override, default_format
+                )
                 fmt = default_format
         else:
             fmt = default_format

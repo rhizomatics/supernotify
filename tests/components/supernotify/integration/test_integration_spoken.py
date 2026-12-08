@@ -84,7 +84,10 @@ async def test_tts_speaks_on_media_player_and_android_app(hass: HomeAssistant) -
             "entity_id": "tts.piper",
         }
         (android,) = calls(house, "notify", "mobile_app_bob_phone")
-        assert android.data == {"message": "TTS", "data": {"tts_text": "Dinner is ready", "media_stream": "alarm_stream"}}
+        assert android.data == {
+            "message": "TTS",
+            "data": {"tts_text": "Dinner is ready", "media_stream": "alarm_stream"},
+        }
     finally:
         house.cleanup()
 
@@ -145,7 +148,9 @@ async def test_alexa_media_player_volume_from_template_set_and_restored(hass: Ho
                       volume: "{{ 60 / 100 }}"
                 target: media_player.echo
             """)
-        sequence = [(c.domain, c.service, c.data.get("volume_level")) for c in house.service_calls.get("media_player", [])]
+        sequence = [
+            (c.domain, c.service, c.data.get("volume_level")) for c in house.service_calls.get("media_player", [])
+        ]
         assert sequence == [
             ("media_player", "media_pause", None),
             ("media_player", "volume_set", 0.6),

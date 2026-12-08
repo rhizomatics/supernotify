@@ -45,7 +45,13 @@ from custom_components.supernotify.common import boolify
 from custom_components.supernotify.const import (
     TRANSPORT_NTFY,
 )
-from custom_components.supernotify.model import DebugTrace, SuppressionReason, TargetRequired, TransportConfig, TransportFeature
+from custom_components.supernotify.model import (
+    DebugTrace,
+    SuppressionReason,
+    TargetRequired,
+    TransportConfig,
+    TransportFeature,
+)
 from custom_components.supernotify.options import MEDIA_OPTIONS, DeliveryOption
 from custom_components.supernotify.target import TargetEntityCategory
 from custom_components.supernotify.transport import Transport

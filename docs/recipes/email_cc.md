@@ -18,9 +18,7 @@ Define a target on the `email` transport, and set the `target_usage` to `merge_d
 
 ## Example Configuration
 
-Change the `email` transport under *Settings → Devices & services → Supernotify*, and in its *Delivery Defaults*,
-set the **Target usage** to `merge_delivery` and add `mailarchive@mymail.com` as a **Custom target**. As YAML,
-that is the transport's:
+Change the `email` transport under *Settings → Devices & services → Supernotify*, and in its *Delivery Defaults*, set the **Target usage** to `merge_delivery` and add `mailarchive@mymail.com` as a **Custom target**. As YAML, that is the transport's:
 
 ```yaml
 delivery_defaults:

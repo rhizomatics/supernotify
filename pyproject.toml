@@ -32,11 +32,11 @@ namespaces = true # to disable scanning PEP 420 namespaces (true by default)
 
 [dependency-groups]
 dev=[
-    "homeassistant-stubs",
     "pytest",
     "pytest-cov",
     "pytest-socket",
-    "pytest-homeassistant-custom-component>=0.13.356",
+    "pytest-homeassistant>=2026.11.0",
+    "pytest-timeout>=2.4.0,<3.0.0", # was a dependency of pytest-homeassistant-custom-component
     "pytest-asyncio",
     "pytest-aiohttp",
     "pytest-unordered",
@@ -97,7 +97,7 @@ docs=[
 
 [tool.uv]
 package=false
-prerelease = "if-necessary"
+prerelease = "disallow"
 environments = [
     "python_full_version >= '3.14.2'",
 ]
@@ -110,7 +110,7 @@ add-bounds = "major"
 override-dependencies = ["uv>=0.13.4"]
 
 [tool.ruff]
-line-length = 128
+line-length = 120
 indent-width = 4
 target-version = "py314"
 exclude = [
@@ -272,7 +272,7 @@ warn_return_any = true
 warn_unreachable = true
 
 [[tool.mypy.overrides]]
-module = ["pytest_homeassistant_custom_component.*"]
+module = ["pytest_homeassistant.*", "pytest_homeassistant_custom_component.*"]
 follow_untyped_imports = true
 
 [[tool.mypy.overrides]]

@@ -96,7 +96,9 @@ class ExposedNotifyEntity(NotifyEntity):
 
     _attr_supported_features = NotifyEntityFeature.TITLE
 
-    def __init__(self, unique_id: str, entity_id: str, name: str, engine: SupernotifyEngine, data: dict[str, Any]) -> None:
+    def __init__(
+        self, unique_id: str, entity_id: str, name: str, engine: SupernotifyEngine, data: dict[str, Any]
+    ) -> None:
         self._attr_unique_id = unique_id
         self._attr_name = name
         self.entity_id = entity_id
@@ -160,7 +162,9 @@ def exposed_notify_entities(
                 registry.async_update_entity(registered, new_entity_id=entity_id)
             taken.add(entity_id)
             exposable.notify_entity_id = entity_id
-            entities[unique_id] = ExposedNotifyEntity(unique_id, entity_id, exposable.alias or name, engine, {data_key: [name]})
+            entities[unique_id] = ExposedNotifyEntity(
+                unique_id, entity_id, exposable.alias or name, engine, {data_key: [name]}
+            )
     for registered_entry in er.async_entries_for_config_entry(registry, entry_id):
         if (
             registered_entry.domain == NOTIFY_DOMAIN

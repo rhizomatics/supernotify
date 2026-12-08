@@ -160,6 +160,10 @@
                     "name": "Inaktive Geräte einbeziehen",
                     "description": "Auch an die Mobilgeräte der Empfänger senden, die gerade niemand verwendet, etwa ein schlafender Mac oder eine nicht getragene Uhr."
                 },
+                "tracking": {
+                    "name": "Nachverfolgung",
+                    "description": "Die ausgewählten Zustellungen nach dem Senden nachverfolgen, anstelle ihres eigenen `tracking`. `confirm_receipt` bittet Android-Telefone, den Empfang der Benachrichtigung zu bestätigen, und greift auf den Fallback zurück, wenn das nicht innerhalb von `wait` Sekunden geschieht; `false` schaltet es für diesen Aufruf ab."
+                },
                 "dry_run": {
                     "name": "Testlauf",
                     "description": "Simulieren ermittelt, welche Zustellungen verwendet würden und wen sie erreichen würden, ohne tatsächlich etwas zu senden. Der Live-Modus ist der übliche Betriebsmodus."

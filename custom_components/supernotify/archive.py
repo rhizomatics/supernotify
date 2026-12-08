@@ -123,7 +123,11 @@ def _list_entries_sync(
         for entry in files:
             if len(entries) >= limit:
                 break
-            if (after or before) and (named := _filename_period(entry.name)) and (named[1] < earliest or named[0] > latest):
+            if (
+                (after or before)
+                and (named := _filename_period(entry.name))
+                and (named[1] < earliest or named[0] > latest)
+            ):
                 continue
             data: dict[str, Any] | None = daily_cache.get(entry.name) if daily_cache is not None else None
             if data is None:
@@ -174,9 +178,15 @@ class ArchivableObject:
             outcome_policy & OutcomeSelection.ALL
             or (outcome_policy & OutcomeSelection.SUCCESS and self.outcome() == DeliveryOutcome.SUCCESS)
             or (outcome_policy & OutcomeSelection.NO_DELIVERY and self.outcome() == DeliveryOutcome.NO_DELIVERY)
-            or (outcome_policy & OutcomeSelection.PARTIAL_DELIVERY and self.outcome() == DeliveryOutcome.PARTIAL_DELIVERY)
+            or (
+                outcome_policy & OutcomeSelection.PARTIAL_DELIVERY
+                and self.outcome() == DeliveryOutcome.PARTIAL_DELIVERY
+            )
             or (outcome_policy & OutcomeSelection.DUPE and self.outcome() == DeliveryOutcome.DUPE)
-            or (outcome_policy & OutcomeSelection.FALLBACK_DELIVERY and self.outcome() == DeliveryOutcome.FALLBACK_DELIVERY)
+            or (
+                outcome_policy & OutcomeSelection.FALLBACK_DELIVERY
+                and self.outcome() == DeliveryOutcome.FALLBACK_DELIVERY
+            )
             or (outcome_policy & OutcomeSelection.ERROR and self.outcome() == DeliveryOutcome.ERROR)
         )
 
@@ -206,7 +216,9 @@ class EventArchiver(ArchiveDestination):
         if not archive_object.selected(self.selection):
             return False
         try:
-            payload = redact_secrets(archive_object.contents(diagnostics=archive_object.diagnostics_selected(self.diagnostics)))
+            payload = redact_secrets(
+                archive_object.contents(diagnostics=archive_object.diagnostics_selected(self.diagnostics))
+            )
             self.hass_api.fire_event(self.event_name, payload, context=archive_object.ha_context)
             return True
         except Exception:
@@ -243,7 +255,9 @@ class ArchiveTopic(ArchiveDestination):
     async def archive(self, archive_object: ArchivableObject) -> bool:
         if not self.enabled:
             return False
-        payload = redact_secrets(archive_object.contents(diagnostics=archive_object.diagnostics_selected(self.diagnostics)))
+        payload = redact_secrets(
+            archive_object.contents(diagnostics=archive_object.diagnostics_selected(self.diagnostics))
+        )
         topic = f"{self.topic}/{archive_object.base_filename()}"
         _LOGGER.debug(f"SUPERNOTIFY Publishing notification to {topic}")
         try:
@@ -320,7 +334,9 @@ class ArchiveDirectory(ArchiveDestination):
                         serialized = json.dumps(redact_secrets(archive_object.contents(diagnostics=False)), indent=2)
                         async with aiofiles.open(archive_filepath, mode="w") as file:
                             await file.write(serialized)
-                        _LOGGER.warning("SUPERNOTIFY Archived minimal notification %s", await archive_filepath.absolute())
+                        _LOGGER.warning(
+                            "SUPERNOTIFY Archived minimal notification %s", await archive_filepath.absolute()
+                        )
                         archived = True
                     except Exception:
                         _LOGGER.exception("SUPERNOTIFY Unable to archive minimal notification")
@@ -467,10 +483,14 @@ class NotificationArchive:
                 )
 
         if self.mqtt_topic:
-            self.archive_topic = ArchiveTopic(self.hass_api, self.mqtt_topic, self.mqtt_qos, self.mqtt_retain, self.diagnostics)
+            self.archive_topic = ArchiveTopic(
+                self.hass_api, self.mqtt_topic, self.mqtt_qos, self.mqtt_retain, self.diagnostics
+            )
             await self.archive_topic.initialize()
 
-        self.event_archiver = EventArchiver(self.hass_api, self.archive_event_name, self.event_selection, self.diagnostics)
+        self.event_archiver = EventArchiver(
+            self.hass_api, self.archive_event_name, self.event_selection, self.diagnostics
+        )
 
     async def size(self) -> int:
         return await self.archive_directory.size() if self.archive_directory else 0
@@ -527,7 +547,16 @@ def summarize_by_day(entries: list[dict[str, Any]]) -> dict[str, Any]:
         local: dt.datetime = dt_util.as_local(created)
         key: str = local.date().isoformat()
         day: dict[str, Any] = days.setdefault(
-            key, {"date": key, "count": 0, "outcome": {}, "priority": {}, "hour": [0] * 24, "deliveries": {}, "scenarios": {}}
+            key,
+            {
+                "date": key,
+                "count": 0,
+                "outcome": {},
+                "priority": {},
+                "hour": [0] * 24,
+                "deliveries": {},
+                "scenarios": {},
+            },
         )
         day["count"] += 1
         day["hour"][local.hour] += 1

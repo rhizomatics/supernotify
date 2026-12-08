@@ -157,7 +157,10 @@ async def test_manual_android_tts_provider(hass: HomeAssistant) -> None:
     register_mobile_app(ctx.hass_api, device_name="bobs_phone", manufacturer="Xiaomi")
     await ctx.test_initialize()
     n = Notification(
-        ctx, "testing 123", target=["mobile_app_bobs_phone", "mobile_app_jeans_phone"], action_data={"delivery": "phone_tts"}
+        ctx,
+        "testing 123",
+        target=["mobile_app_bobs_phone", "mobile_app_jeans_phone"],
+        action_data={"delivery": "phone_tts"},
     )
     await n.initialize()
     await n.deliver()
@@ -214,7 +217,11 @@ async def test_tts_with_language_option() -> None:
     ctx.hass.services.async_call.assert_called_with(  # type: ignore
         "tts",
         "speak",
-        service_data={"message": "testing 123", "language": "fr-FR", "media_player_entity_id": "media_player.kitchen_speakers"},
+        service_data={
+            "message": "testing 123",
+            "language": "fr-FR",
+            "media_player_entity_id": "media_player.kitchen_speakers",
+        },
         blocking=False,
         context=None,
         target={"entity_id": "tts.home_assistant_cloud"},
