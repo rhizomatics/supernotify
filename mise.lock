@@ -8,12 +8,6 @@ backend = "pipx:codespell"
 specifiers = ["latest"]
 uv = { path = ".mise/locks/pipx-codespell/2.4.3", digest = "sha256:3311ec9bc18bdbd537ec5b8238265e0b6bb83873180958f46026fefb49f267c3" }
 
-[[tools."pipx:pngquant-cli"]]
-version = "3.0.3"
-backend = "pipx:pngquant-cli"
-specifiers = ["latest"]
-uv = { path = ".mise/locks/pipx-pngquant-cli/3.0.3", digest = "sha256:05c58ef59cdc15c19c1ae06b822e02a23eaf877313aaf5169334cc5002df9d5a" }
-
 [[tools.prek]]
 version = "0.5.11"
 backend = "aqua:j178/prek"
