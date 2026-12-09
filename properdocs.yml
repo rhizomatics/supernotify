@@ -226,9 +226,10 @@ hooks:
   - docgen/nav_order.py
   - docgen/tagged_index.py
   - docgen/sidebar_breakpoint.py
-  # shared by every docs site, from hq (policies/docs_toolchain.md): child pills, external link icons
+  # shared by every docs site, from hq (policies/docs_toolchain.md): child pills, external link icons, translation link fallback
   - docs_hooks/child_pills.py
   - docs_hooks/external_links.py
+  - docs_hooks/translation_fallback.py
 
 watch:
   - custom_components/supernotify
