@@ -146,6 +146,11 @@
         <changefreq>daily</changefreq>
     </url>
     <url>
+        <loc>https://supernotify.rhizomatics.org.uk/latest/developer/coverage/</loc>
+        <lastmod>2026-12-10</lastmod>
+        <changefreq>daily</changefreq>
+    </url>
+    <url>
         <loc>https://supernotify.rhizomatics.org.uk/latest/developer/ha_repl/</loc>
         <lastmod>2026-12-10</lastmod>
         <changefreq>daily</changefreq>
@@ -157,11 +162,6 @@
     </url>
     <url>
         <loc>https://supernotify.rhizomatics.org.uk/latest/developer/preview/</loc>
-        <lastmod>2026-12-10</lastmod>
-        <changefreq>daily</changefreq>
-    </url>
-    <url>
-        <loc>https://supernotify.rhizomatics.org.uk/latest/developer/roadmap/</loc>
         <lastmod>2026-12-10</lastmod>
         <changefreq>daily</changefreq>
     </url>
@@ -492,6 +492,11 @@
     </url>
     <url>
         <loc>https://supernotify.rhizomatics.org.uk/latest/help/faqs/</loc>
+        <lastmod>2026-12-10</lastmod>
+        <changefreq>daily</changefreq>
+    </url>
+    <url>
+        <loc>https://supernotify.rhizomatics.org.uk/latest/help/roadmap/</loc>
         <lastmod>2026-12-10</lastmod>
         <changefreq>daily</changefreq>
     </url>
