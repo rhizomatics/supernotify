@@ -493,3 +493,16 @@ async def test_read_entry_needs_the_whole_id(hass_api: HomeAssistantAPI, tmp_pat
     entry = await uut.archive_directory.read_entry("01JABCDEFGHJKMNPQRSTVWXYZ0")
     assert entry is not None
     assert entry["message"] == "the token is in the data"
+
+
+def test_summarize_notification_title_from_old_archive_condition_variables() -> None:
+    """Archive files from before 2026-10-14 have the title only in condition_variables, which newer
+    ones leave out unless archived with diagnostics"""
+    from custom_components.supernotify.archive import summarize_notification
+
+    engine = Mock()
+    assert summarize_notification(engine, {"title": "Security"})["title"] == "Security"
+    assert (
+        summarize_notification(engine, {"condition_variables": {"notification_title": "Security"}})["title"]
+        == "Security"
+    )

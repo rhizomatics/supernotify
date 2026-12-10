@@ -242,7 +242,7 @@ async def test_missing_action_is_an_error_without_a_stack_trace(hass: HomeAssist
     assert result["outcome"] == "error"
     envelope = result["deliveries"]["gone"]["error"][0]
     assert envelope["delivery_error"] == ["Action test.gone not found"]
-    assert envelope["failedcalls"][0]["exception"] == "Action test.gone not found"
+    assert envelope["failed_calls"][0]["exception"] == "Action test.gone not found"
 
 
 async def test_fallback_used_when_the_delivery_action_is_missing(hass: HomeAssistant) -> None:

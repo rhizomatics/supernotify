@@ -1404,6 +1404,15 @@ async def test_delivery_provenance_recorded_without_debug() -> None:
     assert "debug_trace" not in minimal
 
 
+async def test_condition_variables_archived_only_with_diagnostics() -> None:
+    ctx = TestingContext(deliveries=DELIVERIES, transports=TRANSPORTS, transport_types=ALL_TRANSPORT_TYPES)
+    await ctx.test_initialize()
+    uut = Notification(ctx, "testing 123", title="Security")
+    await uut.initialize()
+    assert "condition_variables" not in uut.contents(diagnostics=False)
+    assert uut.contents(diagnostics=True)["condition_variables"]["notification_title"] == "Security"
+
+
 async def test_unknown_delivery_and_scenario_names_warned_not_fatal(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:

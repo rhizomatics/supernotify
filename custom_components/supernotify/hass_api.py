@@ -15,6 +15,7 @@ from homeassistant.const import (
     CONF_ACTION,
     CONF_CONDITIONS,
     CONF_DEVICE_ID,
+    STATE_UNAVAILABLE,
 )
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.debounce import Debouncer
@@ -1153,6 +1154,16 @@ class HomeAssistantAPI:
                     if identifier and len(identifier) > 1 and identifier[0] == discover_domain:
                         _LOGGER.debug("SUPERNOTIFY Discovered %s device %s for id %s", dev.model, dev.name, identifier)
                         found_devs += 1
+                        if dev.entry_type == dr.DeviceEntryType.SERVICE:
+                            # an integration's own account or hub device, such as alexa_devices' one per
+                            # Amazon account, which isn't something its actions can send to
+                            _LOGGER.info(
+                                "SUPERNOTIFY Skipped %s device %s, a service device not a notification target",
+                                discover_domain,
+                                dev.id,
+                            )
+                            skipped_devs += 1
+                            continue
                         if device_model_select is not None and not device_model_select.match(dev.model):
                             _LOGGER.debug("SUPERNOTIFY Skipped dev %s, no model %s match", dev.name, dev.model)
                             skipped_devs += 1
@@ -1253,6 +1264,16 @@ class HomeAssistantAPI:
         except TypeError:
             # older HA
             return cast("DeviceEntry|None", reg.async_get(device_id))
+
+    def device_unavailable(self, device_id: str) -> bool:
+        """True if the device has entities with a state and every one is `unavailable`, which is how an
+        integration shows a device it can't reach at the moment, such as an Echo that is switched off"""
+        entity_registry: er.EntityRegistry | None = self._entity_registry()
+        if entity_registry is None:
+            return False
+        states = [self.get_state(e.entity_id) for e in entity_registry.entities.get_entries_for_device_id(device_id)]
+        known: list[str] = [s.state for s in states if s is not None]
+        return bool(known) and all(state == STATE_UNAVAILABLE for state in known)
 
     def is_own_device(self, device_id: str) -> bool:
         """True if `device_id` is this integration's own 'SuperNotify' device (see `ha_device_info`)"""

@@ -293,7 +293,6 @@ class Envelope(DupeCheckable):
         json_ready = {k: v for k, v in self.__dict__.items() if k not in exclude_attrs and not k.startswith("_")}
         json_ready["data"] = self._resolve_data_templates(self._raw_data)
         json_ready["calls"] = [call.contents() for call in self.calls]
-        json_ready["failedcalls"] = [call.contents() for call in self.failed_calls]
         return json_ready
 
     def __eq__(self, other: Any | None) -> bool:  # ruff: ignore[any-type]

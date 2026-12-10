@@ -319,3 +319,20 @@ async def test_call_action_missing_action(hass: HomeAssistant, caplog: pytest.Lo
     assert envelope.delivery_error is None
     assert envelope.failed_calls[0].exception == "Action notify.gone not found"
     assert uut.error_count == 1
+
+
+async def test_call_action_names_an_error_with_no_message(hass: HomeAssistant) -> None:
+    """Issue #377: alexa_devices.send_sound fails a bare `assert`, whose message is empty"""
+    from unittest.mock import AsyncMock, patch
+
+    ctx = TestingContext(homeassistant=hass)
+    await ctx.test_initialize()
+    uut = ctx.transport(TRANSPORT_GENERIC, force=True)
+
+    envelope = Envelope(Delivery("testing", {}, uut), Notification(ctx))
+    with patch.object(uut.hass_api, "call_service", AsyncMock(side_effect=AssertionError())):
+        assert (
+            await uut.call_action(envelope, "alexa_devices.send_sound", {"device_id": "abc", "sound": "bell"}) is False
+        )
+    assert envelope.failed_calls[0].exception == "AssertionError"
+    assert uut.last_error_message == "AssertionError"

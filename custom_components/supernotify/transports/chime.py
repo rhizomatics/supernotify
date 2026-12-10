@@ -491,6 +491,10 @@ class ChimeTransport(Transport):
             else:
                 domain = self.hass_api.domain_for_device(target_config.device_id, DEVICE_DOMAINS)
                 _LOGGER.debug(f"SUPERNOTIFY Chime selected device {domain} for {target_config.device_id}")
+            if domain is not None and self.hass_api.device_unavailable(target_config.device_id):
+                # e.g. an Echo switched off at the plug, where the action would be accepted but play nothing
+                _LOGGER.info("SUPERNOTIFY Chime skipping unavailable %s device %s", domain, target_config.device_id)
+                return None
 
         elif target_config.entity_id and "." in target_config.entity_id:
             domain, name = target_config.entity_id.split(".", 1)

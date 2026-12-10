@@ -938,6 +938,44 @@ async def test_deliver_excludes_speaker_group_devices() -> None:
     )  # type: ignore
 
 
+async def test_deliver_skips_unavailable_alexa_device() -> None:
+    """Issue #377: an Echo switched off at the plug still takes send_sound, but plays nothing, so it's
+    skipped while all its entities are unavailable"""
+    from unittest.mock import Mock
+
+    from homeassistant.helpers.entity_registry import RegistryEntry
+
+    ctx = TestingContext(
+        deliveries={"chimes": {CONF_TRANSPORT: TRANSPORT_CHIME}},
+        devices=[
+            ("alexa_devices", "ffff0000eeee1111dddd2222cccc3333", False),
+            ("alexa_devices", "aaaa0000bbbb1111cccc2222dddd3333", False),
+        ],
+        viable_transport_types=[ChimeTransport],
+    )
+    await ctx.test_initialize()
+    for entity_id, device_id, state in (
+        ("switch.kitchen_dnd", "ffff0000eeee1111dddd2222cccc3333", "unavailable"),
+        ("notify.kitchen_announce", "ffff0000eeee1111dddd2222cccc3333", "unavailable"),
+        ("switch.bedroom_dnd", "aaaa0000bbbb1111cccc2222dddd3333", "off"),
+    ):
+        ctx.entity_registry.entities[entity_id] = Mock(spec=RegistryEntry, entity_id=entity_id, device_id=device_id)
+        ctx.hass.states.async_set(entity_id, state)
+
+    await ctx.transport(TRANSPORT_CHIME).deliver(
+        Envelope(
+            ctx.delivery("chimes"),
+            Notification(ctx),
+            target=Target(["ffff0000eeee1111dddd2222cccc3333", "aaaa0000bbbb1111cccc2222dddd3333"]),
+            data={"chime_tune": "bell_02"},
+        )
+    )
+    ctx.hass.services.async_call.assert_called_once()  # type: ignore
+    assert (
+        ctx.hass.services.async_call.call_args.kwargs["service_data"]["device_id"] == "aaaa0000bbbb1111cccc2222dddd3333"
+    )  # type: ignore
+
+
 def test_build_aliases_generic_exception() -> None:
     from unittest.mock import patch
 
