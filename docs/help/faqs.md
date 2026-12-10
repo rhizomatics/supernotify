@@ -5,6 +5,7 @@ tags:
   - help
 title: Frequently Asked Questions
 description: Answers to support queries
+icon: material/frequently-asked-questions
 ---
 # Frequently Asked Questions
 

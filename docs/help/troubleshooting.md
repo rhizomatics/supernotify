@@ -6,6 +6,7 @@ tags:
 - support
 - problems
 description: Tips, tricks and tools for debugging issues
+icon: material/wrench-outline
 ---
 # Troubleshooting
 

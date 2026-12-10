@@ -5,6 +5,7 @@ tags:
   - ha-repl
   - repl
 description: Using the ha-repl developer shell and its Supernotify plugin to inspect a running Supernotify
+icon: lucide/terminal
 ---
 # Developer Shell
 

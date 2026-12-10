@@ -1,3 +1,8 @@
+---
+icon: material/road-variant
+description: Future plans and ideas for Supernotify
+---
+
 # Roadmap
 
 See also [Principles](./design/design_principles.md) for what guides development.

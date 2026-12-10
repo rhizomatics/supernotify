@@ -14,4 +14,4 @@ You might also find that one of the [Recipes](../recipes/index.md) is close enou
 If you think its a bug, raise a bug request, or see if anyone else has the same problem at the [GitHub Issues](https://github.com/rhizomatics/supernotify/issues) page.
 
 
-{{ pagetree(siblings) }}
+{{ child_pills }}

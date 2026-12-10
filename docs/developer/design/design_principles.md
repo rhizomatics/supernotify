@@ -126,7 +126,7 @@ The application of this principle in the `mobile_push` case is:
 
     Where Home Assistant has a protection, such as `allowlist_external_dirs` or admin-only actions, use it rather
     than invent one (Principle 7). Where the safer behaviour would break existing installs, make it the default
-    for new ones and put the rest on the [roadmap](../roadmap.md#security).
+    for new ones and put the rest on the [roadmap](../../help/roadmap.md#security).
 
     Credentials are never given back, logged or archived. See [SECURITY.md](https://github.com/rhizomatics/supernotify/blob/main/SECURITY.md)
     for the measures in place.
@@ -158,6 +158,6 @@ The application of this principle in the `mobile_push` case is:
 
 - Major changes are planned as [RFCs](rfcs/index.md) ([design policy](https://hq.rhizomatics.org.uk/policies/design/)). They're
   listed with every other Rhizomatics product's on the [HQ RFCs page](https://hq.rhizomatics.org.uk/rfcs/).
-- Expected work, large and small, is summarised in the [roadmap](../roadmap.md).
+- Expected work, large and small, is summarised in the [roadmap](../../help/roadmap.md).
 - Releases follow the [release policy](https://hq.rhizomatics.org.uk/policies/release/): semantic versions, immutable, built and
   published by GitHub Actions.
