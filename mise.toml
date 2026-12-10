@@ -17,28 +17,53 @@ vscode-cli = "latest"
 # libturbojpeg for PyTurboJPEG; `mise bootstrap packages apply` (CI uses apt libturbojpeg0)
 "brew:jpeg-turbo" = { version = "latest", os = "macos" }
 
+
+# The preview is a single Incus OCI instance (supernotify-preview on devenv1) - see docs/developer/preview.md.
 [tasks.preview-start]
-description = "Start the Docker preview, seeding it as the preview house the first time"
-run = "preview/compose.sh up -d"
-
-[tasks.preview-stop]
-description = "Stop the Docker preview, keeping its Home Assistant state"
-run = "preview/compose.sh down"
-
-[tasks.preview-clean]
-description = "Clean all preview state"
-run = [    "preview/compose.sh down --remove-orphans",
-    "find preview/homeassistant -mindepth 1 -maxdepth 1 ! -name configuration.yaml -exec rm -rf {} +",
+description = "Start the preview (a no-op if it's already running) and seed it (a no-op once already seeded)"
+usage = 'flag "-o --open" help="Open Home Assistant in the browser once it is ready"'
+run = [
+    "incus start ${PREVIEW_INSTANCE:-supernotify-preview} 2>/dev/null || true",
+    "preview/remote.sh bash -c 'for _ in $(seq 1 60); do curl -fsS http://localhost:8123/api/onboarding >/dev/null 2>&1 && break; sleep 2; done'",
+    "preview/remote.sh python3 preview/seed.py --url http://localhost:8123",
+    "if [ \"${usage_open:-}\" = true ]; then preview/open.sh; fi",
 ]
 
-[tasks.preview-refresh]
-description = "Pull the latest Home Assistant image and recreate the preview, keeping its state, with the checkout's Supernotify and ha_repl_server matching uv.lock"
-run = ["preview/compose.sh pull", "preview/compose.sh up -d --force-recreate"]
+[tasks.preview-stop]
+description = "Stop the preview, keeping its state"
+run = "incus stop ${PREVIEW_INSTANCE:-supernotify-preview}"
+
+[tasks.preview-branch]
+usage = 'flag "-o --open" help="Open Home Assistant in the browser once it is ready"'
+description = "Check out this checkout's branch, as pushed, in the preview, and restart it with that Supernotify"
+run = [
+    "preview/remote.sh bash -c 'git fetch -q origin \"$0\" && git checkout -q -B \"$0\" FETCH_HEAD && git log --oneline -1' \"$(git branch --show-current)\"",
+    "incus restart ${PREVIEW_INSTANCE:-supernotify-preview}",
+    "preview/remote.sh bash -c 'for _ in $(seq 1 60); do curl -fsS http://localhost:8123/api/onboarding >/dev/null 2>&1 && break; sleep 2; done'",
+    "preview/remote.sh python3 preview/seed.py --url http://localhost:8123",
+    "if [ \"${usage_open:-}\" = true ]; then preview/open.sh; fi",
+]
+
+[tasks.preview-open]
+description = "Open the preview's Home Assistant in the browser, once it has finished seeding"
+run = "preview/open.sh"
+
+[tasks.preview-clean]
+description = "Stop the preview and delete its Home Assistant state (Supernotify and ha_repl_server are kept)"
+run = [
+    "incus exec ${PREVIEW_INSTANCE:-supernotify-preview} -- find /config -mindepth 1 -maxdepth 1 ! -name configuration.yaml ! -name custom_components ! -name supernotify.yaml -exec rm -rf {} +",
+    "incus restart ${PREVIEW_INSTANCE:-supernotify-preview}",
+]
 
 [tasks.preview-rebuild]
-description = "Remove the preview, pull the latest Home Assistant image, and start a freshly seeded preview house"
-depends = ["preview-clean"]
-run = ["preview/compose.sh pull", "preview/compose.sh up -d"]
+description = "Recreate the preview instance from scratch (fresh Home Assistant image, this checkout's Supernotify) and seed it as the preview house"
+usage = 'flag "-o --open" help="Open Home Assistant in the browser once it is ready"'
+run = [
+    "preview/provision.sh",
+    "preview/remote.sh bash -c 'for _ in $(seq 1 60); do curl -fsS http://localhost:8123/api/onboarding >/dev/null 2>&1 && break; sleep 2; done'",
+    "preview/remote.sh python3 preview/seed.py --url http://localhost:8123",
+    "if [ \"${usage_open:-}\" = true ]; then preview/open.sh; fi",
+]
 
 [tasks.clean]
 description = "Remove the Docker preview environment - its containers and Home Assistant state"

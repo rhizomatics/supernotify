@@ -3,35 +3,49 @@ tags:
   - developer
   - preview
   - ha-repl
-description: A Docker Home Assistant running the checkout's Supernotify, for UI testing and previews
+description: A Home Assistant running the checkout's Supernotify, for UI testing and previews
 ---
 # Preview Environment
 
-A Home Assistant in Docker, running this checkout's Supernotify, for trying out the UI, previewing changes, and checking behaviour on a real instance, by hand or by an AI agent using [ha-repl](ha_repl.md). It needs Docker, or OrbStack on a Mac.
+A Home Assistant running this checkout's Supernotify, for trying out the UI, previewing changes, and
+checking behaviour on a real instance, by hand or by an AI agent using [ha-repl](ha_repl.md).
+
+It's a single [Incus](https://linuxcontainers.org/incus/) **OCI** instance, `supernotify-preview`,
+running the official `ghcr.io/home-assistant/home-assistant` image directly - no `docker compose`, no
+nested container, no local Docker/OrbStack needed. This checkout's `custom_components/supernotify` is
+git-cloned into the instance and symlinked into Home Assistant's `/config/custom_components`;
+`ha_repl_server` is installed the same way, as a one-shot step.
 
 ## Starting
 
 ```bash
-docker compose -f preview/compose.yaml up -d
+mise run preview-start          # starts the instance (a no-op if already running) and seeds it
+mise run preview-start --open   # the same, then open Home Assistant in the browser once it's seeded
 ```
 
-The first start also seeds it as the [preview house](#the-preview-house), once Home Assistant is up, which takes a minute or so - `docker compose -f preview/compose.yaml logs seed` says when it's done. Then log in at http://localhost:9123 as `alice`, the admin, or `bob`, both with the password `preview`. Later starts leave the house as it is.
+`mise run preview-open` opens it at any time, and `preview-branch` takes `--open` too.
 
-Supernotify is mounted read-only from the checkout, so restart the container to pick up code changes. `docker compose -f preview/compose.yaml down` stops it, keeping its state for next time.
+Seeding (`preview/seed.py`, run again on every `preview-start` - it does nothing once already seeded)
+sets the preview up as the [preview house](#the-preview-house). Log in at port 9123 as `alice`, the admin,
+or `bob`, both with the password `preview`.
 
-| Environment variable | Default  | Picks                                                                     |
-|----------------------|----------|---------------------------------------------------------------------------|
-| `HA_VERSION`         | `stable` | The Home Assistant image tag, e.g. `2026.6` for the oldest supported      |
-| `HA_PORT`            | `9123`   | The port Home Assistant is on                                             |
-| `HA_REPL_VERSION`    | `0.14.1` | The `ha_repl_server` release, which has to match `homeassistant_repl` in `uv.lock` |
+Supernotify is a symlink into this checkout's own clone inside the instance, so a restart of the instance
+(`incus restart`, not the whole container) picks up code changes once pushed.
+
+| Environment variable | Default                       | Picks                                                               |
+|-----------------------|---------------------------------|------------------------------------------------------------------|
+| `HA_PORT`             | `9123`                         | The port Home Assistant is on                                     |
+| `PREVIEW_HOST`        | `devenv1.lab.barrsofcloak.org` | The name or address a browser reaches the preview by               |
+| `HA_REPL_VERSION`     | `0.14.1`                       | The `ha_repl_server` release, which has to match `homeassistant_repl` in `uv.lock`, used only by `preview/provision.sh` |
+| `PREVIEW_INSTANCE`    | `supernotify-preview`          | The Incus instance name, for running more than one preview         |
 
 ## The Preview House
 
-The `seed` service runs `preview/seed.py`, which sets up a fresh preview as `preview_house`, from
+Seeding runs `preview/seed.py`, which sets the preview up as `preview_house`, from
 `tests/components/supernotify/integration/houses.py`. The integration tests use the same house, in
 `test_preview_house.py`, so what's seen in the preview is what's tested.
 
-It has only what a Docker Home Assistant can really have, with no fakes:
+It has only what Home Assistant can really have, with no fakes:
 
 - the `demo` integration's cameras, media players, `notify.notifier` entity, sirens and switches
 - two floors and five areas, three of them the `demo` integration's own
@@ -39,30 +53,57 @@ It has only what a Docker Home Assistant can really have, with no fakes:
 - two PIRs, `binary_sensor.hall_pir` and `binary_sensor.garden_pir`, as template helpers
 - Supernotify with no YAML, so only its own discovered deliveries
 
-Mobile push, Alexa and the other transports needing real devices or accounts aren't there. Add them by hand for a session, or as recipients in the UI, but anything that needs to be in every preview has to be in `preview_house` and its tests too.
+Mobile push, Alexa and the other transports needing real devices or accounts aren't there. Add them by
+hand for a session, or as recipients in the UI, but anything that needs to be in every preview has to be
+in `preview_house` and its tests too.
 
-The top-level `supernotify:` YAML is `preview/homeassistant/supernotify.yaml`, empty to start with.
+The top-level `supernotify:` YAML is empty to start with (`/config/supernotify.yaml` inside the instance).
 
 ## Starting Again
 
 ```bash
-mise run clean
+mise run preview-clean      # delete Home Assistant's state (Supernotify and ha_repl_server are kept)
+mise run preview-rebuild    # recreate the instance from scratch and seed a fresh preview house
 ```
 
-stops the preview and deletes all its Home Assistant state, leaving only the committed `configuration.yaml`, so the next start seeds a fresh preview house.
+## On an Incus Server
+
+`preview/remote.sh` runs a command in the preview's checkout, `/opt/supernotify`, inside
+`supernotify-preview` (`PREVIEW_INSTANCE` names another), on the `incus` client's default remote. The
+`preview-branch` task uses it to check out the branch you're on, as last pushed, and restart the preview
+with it.
+
+`preview/provision.sh` creates the instance from scratch - the Home Assistant image, this checkout's
+clone, the `supernotify` symlink, and `ha_repl_server` - run once by hand, or by `mise run
+preview-rebuild`:
+
+```bash
+preview/provision.sh
+```
+
+No podman, no `docker compose`, no local Docker/OrbStack: it's one real service (Home Assistant), so
+there's no multi-container ordering to justify compose's extra layer here - what used to be the
+`ha-repl-server` compose service (installing a component before Home Assistant starts) is just a one-shot
+`incus exec` step in `preview/provision.sh` instead.
+
+`ghcr:` is Incus's built-in OCI remote for `ghcr.io` - `incus remote add <name> <url> --protocol oci
+--public` adds one for a registry that doesn't have a built-in remote.
 
 ## ha-repl
 
-The preview runs the `ha_repl_server` component, installed from its GitHub release when the container starts, so the live and exec modes of [ha-repl](ha_repl.md), and an agent using them, reach the running preview, with the Supernotify plugin's variables. Seeding leaves a long-lived token for `alice` in `preview/homeassistant/.preview_token`. Name the preview as a server in `~/.config/ha-repl/config.toml` with it:
+The preview runs the `ha_repl_server` component, so the live and exec modes of [ha-repl](ha_repl.md), and
+an agent using them, reach the running preview, with the Supernotify plugin's variables. Seeding leaves a
+long-lived token for `alice` in `/opt/supernotify/preview/homeassistant/.preview_token` inside the
+instance. Name the preview as a server in `~/.config/ha-repl/config.toml` with it:
 
 ```toml
-[servers.preview]
-url = "http://localhost:9123"
-token_command = "cat /path/to/supernotify/preview/homeassistant/.preview_token"
+[servers.supernotify-preview]
+url = "http://<the server's address>:9123"
+token_command = "incus file pull supernotify-preview/opt/supernotify/preview/homeassistant/.preview_token -"
 ```
 
 ```bash
-uv run ha-repl --server preview --json exec - <<'PY'
+uv run ha-repl --server supernotify-preview --json exec - <<'PY'
 sorted(deliveries)
 PY
 ```
