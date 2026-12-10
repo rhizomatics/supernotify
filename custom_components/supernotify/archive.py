@@ -608,14 +608,14 @@ def summarize_notification(
         if recipients:
             summary["recipients"] = _names_for(engine, sorted(recipients))
         deliveries[name] = summary
-    condition_variables: dict[str, Any] = contents.get("condition_variables") or {}
     result: dict[str, Any] = {
         "id": contents.get("id"),
         "created": contents.get("created"),
         "outcome": contents.get("outcome"),
         "missed": contents.get("missed") or 0,
         "message": contents.get("message"),
-        "title": condition_variables.get("notification_title"),
+        # archive files from before 2026-10-14 only have the title in their condition_variables
+        "title": contents.get("title") or (contents.get("condition_variables") or {}).get("notification_title"),
         "priority": contents.get("priority"),
         "scenarios": _scenario_names(contents.get("enabled_scenarios")),
         "occupancy": {

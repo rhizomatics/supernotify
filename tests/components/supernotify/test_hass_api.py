@@ -1151,3 +1151,47 @@ async def test_is_local_url_needs_every_address_local(hass: HomeAssistant) -> No
         patch.object(hass.loop, "getaddrinfo", AsyncMock(return_value=resolved)),
     ):
         assert await uut.is_local_url("http://mixed.example/snap.jpg") is False
+
+
+def test_discover_devices_skips_service_devices(hass: HomeAssistant) -> None:
+    """Issue #377: alexa_devices registers a service device per Amazon account, with no model or
+    serial number, which send_sound can't target"""
+    from homeassistant.helpers.device_registry import DeviceEntryType
+
+    hass_api = HomeAssistantAPI(hass)
+    echo = register_device(hass_api, domain="alexa_devices", domain_id="G090L91173660T4R", model="Echo Dot")
+    account = register_device(
+        hass_api,
+        device_id="10001111222233334444555566667777",
+        domain="alexa_devices",
+        domain_id="amzn1_account_service_device",
+    )
+    dev_reg = hass_api._device_registry()
+    assert echo and account and dev_reg
+    dev_reg.async_update_device(account.id, entry_type=DeviceEntryType.SERVICE)
+
+    devices = hass_api.discover_devices(
+        "alexa_devices", device_model_select=SelectionRule({"exclude": ["Speaker Group"]})
+    )
+    assert [d.device_id for d in devices] == [echo.id]
+
+
+def test_device_unavailable(hass: HomeAssistant) -> None:
+    hass_api = HomeAssistantAPI(hass)
+    echo = register_device(hass_api, domain="alexa_devices", domain_id="G090L91173660T4R")
+    ent_reg = hass_api._entity_registry()
+    assert echo and ent_reg
+    assert not hass_api.device_unavailable(echo.id)  # no entities, so nothing to say it's unavailable
+    assert not hass_api.device_unavailable("nosuchdevice")
+
+    entity_ids = [
+        ent_reg.async_get_or_create(domain, "alexa_devices", f"G090L91173660T4R-{domain}", device_id=echo.id).entity_id
+        for domain in ("switch", "sensor", "notify")
+    ]
+    ent_reg.async_get_or_create("binary_sensor", "alexa_devices", "G090L91173660T4R-no-state", device_id=echo.id)
+    for entity_id in entity_ids:
+        set_state(hass_api, entity_id, "unavailable")
+    assert hass_api.device_unavailable(echo.id)  # the entity with no state doesn't count
+
+    set_state(hass_api, entity_ids[0], "off")
+    assert not hass_api.device_unavailable(echo.id)

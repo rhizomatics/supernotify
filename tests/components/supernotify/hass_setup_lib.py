@@ -9,6 +9,7 @@ import os
 import pathlib
 import tempfile
 import uuid
+from collections import UserDict
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, cast
@@ -247,6 +248,13 @@ def _resolve_transport_types(
     return dict(by_name.values())
 
 
+class _EntityRegistryItems(UserDict[str, RegistryEntry]):
+    """A plain dict standing in for EntityRegistryItems, with its lookup by device"""
+
+    def get_entries_for_device_id(self, device_id: str, include_disabled_entities: bool = False) -> list[RegistryEntry]:
+        return [e for e in self.values() if e.device_id == device_id]
+
+
 class TestingContext(Context):
     """Build a test context and associated services for unit testing.
 
@@ -368,7 +376,7 @@ class TestingContext(Context):
             # a bare AsyncMock(spec=EntityRegistry).entities is an unconfigured Mock, not a
             # real (iterable) dict - entity_ids_for_platform() (alexa_devices, html5) would
             # crash on .entities.values() rather than just finding no match, without this
-            self.entity_registry.entities = {}
+            self.entity_registry.entities = _EntityRegistryItems()
 
             self.hass.data["entity_registry"] = self.entity_registry
             self.hass.http = AsyncMock()

@@ -556,7 +556,8 @@ async def test_delivery_and_scenario(hass: HomeAssistant) -> None:
     call_record: Any = delivered_chimes[0]["calls"][0]
     del call_record["elapsed"]
     ts = dt.datetime.fromisoformat(call_record["timestamp"])
-    assert (dt.datetime.now(tz=dt.UTC) - ts).total_seconds() < 60
+    assert ts.tzinfo is not None
+    assert dt.datetime.now(tz=dt.UTC).timestamp() - ts.timestamp() < 60
     del call_record["timestamp"]
     assert call_record == {
         "domain": "media_player",

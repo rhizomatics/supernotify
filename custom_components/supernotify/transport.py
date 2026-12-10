@@ -453,6 +453,8 @@ class Transport:
             return True
         except Exception as e:
             not_found: bool = isinstance(e, ServiceNotFound)
+            # a bare `assert` in an action raises with no message, so name the exception instead
+            error: str = str(e) or type(e).__name__
             envelope.failed_calls.append(
                 CallRecord(
                     timestamp,
@@ -461,7 +463,7 @@ class Transport:
                     service,
                     action_data,
                     target_data,
-                    exception=str(e),
+                    exception=error,
                 )
             )
             if not_found and single_target:
@@ -469,7 +471,7 @@ class Transport:
                 # the transport failing
                 _LOGGER.warning("SUPERNOTIFY Missed %s target, %s, id: %s", self.name, e, envelope.notification_id)
                 return False
-            self.record_error(str(e), method="call_action")
+            self.record_error(error, method="call_action")
             self.log_delivery_failure(
                 e,
                 "SUPERNOTIFY Failed to notify %s via %s.%s, id: %s",

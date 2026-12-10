@@ -4,6 +4,17 @@
 
 [Camera Auto Notify](https://camera-autonotify.rhizomatics.org.uk/) automatic notifications from security cameras, so far supporting Frigate, OpenALPR and ANPR2MQTT. No blueprints, no automations, no YAML.
 
+# v2.20.1
+
+## 🚨 Breaking changes
+- *Archive*: the `failedcalls` duplicate of each envelope's `failed_calls`, which left action data unsanitised, is no longer written. Read `failed_calls` instead
+- *Archive*: a notification's `condition_variables` are only archived with its full diagnostic content, as for `debug: true` or an outcome selected by `diagnostics`, like its `debug_trace`, see [Diagnostics](https://supernotify.rhizomatics.org.uk/latest/configuration/archiving/#diagnostics)
+
+## 🐛 Bug fixes
+- *Chime*: device discovery no longer picks up an integration's service device, such as the one *Alexa Devices* adds for each Amazon account, which `alexa_devices.send_sound` always failed on ([#377](https://github.com/rhizomatics/supernotify/issues/377))
+- *Chime*: an *Alexa Devices* device whose entities are all `unavailable`, such as an Echo switched off at the plug, is skipped and logged at `INFO`, rather than sent a sound it can't play ([#377](https://github.com/rhizomatics/supernotify/issues/377))
+- *Delivery*: an action that fails with an error that has no message, such as a failed `assert`, is recorded and logged with the error's type, e.g. `AssertionError`, rather than an empty string ([#377](https://github.com/rhizomatics/supernotify/issues/377))
+
 # v2.20.0
 
 > Supernotify is now self-assessed as meeting the **Platinum** level of the [Home Assistant Quality Scale](https://www.home-assistant.io/docs/quality_scale/). This is backed by detailed evidence of each requirement from the latest version of the scale.
