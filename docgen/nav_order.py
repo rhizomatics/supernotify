@@ -20,7 +20,7 @@ HIDDEN_TABS: set[str] = set()
 # Section titles come from folder names, which can't carry capitalization like "RFCs" without it leaking into URLs
 SECTION_TITLES = {"Rfcs": "RFCs", "Quick start": "Quick Start"}
 # Sub-sections to list first within a section, by (retitled) section title; others keep folder order after them
-SUBSECTION_ORDER = {"Developer": ["Design"]}
+SUBSECTION_ORDER = {"Developer": ["RFCs"]}
 # Pages to list in reading order within a section, by (retitled) section title and file name
 PAGE_ORDER = {
     "Quick Start": [
