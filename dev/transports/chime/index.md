@@ -148,6 +148,8 @@ One oddity of this integration is that although it generates traditional entity 
 
 Sometimes you may end up with odd devices like headphones or firesticks that Alexa knows about but don't make sense for HomeAssistant usage, and also may have duplication if a group has been created inside the Alexa app ( which then appears to Home Assistant as another Alexa device even though its really a group of them. The weird devices can be disabled from the *Alexa Devices* integration config. Within Supernotify, you can use `device_model_select` and `device_manufacturer_select` to control the list - these take a single value, list of values, or `include` and `exclude` mappings, where values are plain strings or regular expressions. Chime transport has a default exclusion for Alexa Groups, specifying either an include or exclude list will switch off defaulting for both values.
 
+The device *Alexa Devices* adds for each Amazon account, named after the account, isn't something a sound can be sent to, so discovery always leaves it out. An Echo whose entities are all `unavailable`, for example while it's switched off at the plug, is skipped and logged at `INFO`, since it would accept the sound but not play it.
+
 ## Example
 
 ```yaml

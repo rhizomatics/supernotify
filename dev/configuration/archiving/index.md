@@ -58,7 +58,7 @@ Key fields to check if something doesn't seem right:
 
 ## Diagnostics
 
-An archived notification can be a record of the key details, or have the full diagnostic content as well, including its `debug_trace`. `diagnostics` chooses which outcomes get the full content, by default only those with an error. A notification sent with `debug: true` always gets the full content, whatever `diagnostics` is set to.
+An archived notification can be a record of the key details, or have the full diagnostic content as well, including its `debug_trace` and the `condition_variables` its conditions were evaluated with. `diagnostics` chooses which outcomes get the full content, by default only those with an error. A notification sent with `debug: true` always gets the full content, whatever `diagnostics` is set to.
 
 ## Event Generation
 
@@ -187,19 +187,6 @@ A notification with a single delivery, as archived without full diagnostics:
   "occupancy": {
     "home": [],
     "not_home": []
-  },
-  "condition_variables": {
-    "applied_scenarios": [],
-    "required_scenarios": [],
-    "constrain_scenarios": [],
-    "notification_message": "Front door opened",
-    "notification_title": "Security",
-    "notification_priority": "high",
-    "occupancy": ["UNDEFINED_OCCUPANTS"],
-    "notification_data": {},
-    "camera": {},
-    "notification_actions": [],
-    "notification_action_groups": []
   }
 }
 ```
