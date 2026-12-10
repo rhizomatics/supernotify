@@ -138,7 +138,7 @@ Where the reference appears:
 | Archive | Activity | `/logbook?start_date=…&end_date=…` around the notification, narrowed to the sender entity when known. The viewer can list related entries itself with `logbook/get_events` and `context_id` |
 | Archive | History | `/history?entity_id=notify.recipient_…&start_date=…` for the recipients reached |
 
-The archive viewer itself, a bundled panel, is on the [roadmap](../../../help/roadmap.md#archive-viewer-and-logbook-linkage). The human reference and the exact lookup are useful without it, through the archive enquiry action.
+The archive viewer itself, a bundled panel, is on the [roadmap](../../help/roadmap.md#archive-viewer-and-logbook-linkage). The human reference and the exact lookup are useful without it, through the archive enquiry action.
 
 ## Compatibility
 

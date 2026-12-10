@@ -198,7 +198,7 @@ It may be necessary to confine the scope of the full `supernotify.notify` schema
 
 Presets will used as part of [RFC0013 - Rules](./0013-rules.md) as the way to define what a rule does, for those rules that don't delegate this to a script or AI Task.
 
-Move the [Alexa Whispering](../../../recipes/alexa_whisper.md) and [Email CC](../../../recipes/email_cc.md) recipes to the preset model
+Move the [Alexa Whispering](../../recipes/alexa_whisper.md) and [Email CC](../../recipes/email_cc.md) recipes to the preset model
 
 ### Direction
 
@@ -268,7 +268,7 @@ Where a scenario is shown as, or converted to, a preset, `enabled: true` or no `
 
 ## Possible Enhancements
 
-- Support the [Seasonal Greetings](../../../recipes/seasonal_greetings.md) pattern.
+- Support the [Seasonal Greetings](../../recipes/seasonal_greetings.md) pattern.
   - Consider alternative way of doing chime replacement that doesn't need change to underlying delivery
     - Allow direct swap of chime tune, e.g. `amzn_sfx_doorbell_chime_02` to `christmas_05`
     - Support randomization, possibly using HA `random` helper

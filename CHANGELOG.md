@@ -75,16 +75,16 @@
 - The [Seasonal Greetings](https://supernotify.rhizomatics.org.uk/latest/recipes/seasonal_greetings/#christmas-package) recipe has a Christmas package, a single file to copy, with the days, doorbell tune and greeting then set from the Home Assistant UI
 - A page on [Supernotify's entities](https://supernotify.rhizomatics.org.uk/latest/usage/entities/), what each does and when it updates, and [common problems](https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/#common-problems) on the Troubleshooting page, each with its cause and fix
 - A [Scenarios FAQ](https://supernotify.rhizomatics.org.uk/latest/help/faqs/#scenarios) on why a scenario that changes a delivery, such as a Christmas chime tune, can end up sending through it for every notification
-- New design principle, [Changing a delivery never selects it](https://supernotify.rhizomatics.org.uk/latest/developer/design/design_principles/), followed by the Rules and Presets proposals, which keep choosing deliveries apart from changing them
+- New design principle, [Changing a delivery never selects it](https://supernotify.rhizomatics.org.uk/latest/developer/design_principles/), followed by the Rules and Presets proposals, which keep choosing deliveries apart from changing them
 - Proposals published for the next steps of moving away from relying on YAML
   - [RFC0013 - Rules](https://github.com/rhizomatics/supernotify/discussions/354)
   - [RFC0014 - Presets](https://github.com/rhizomatics/supernotify/discussions/355)
 - New proposal for more people wanting to use Home Assistant's AI support as a replacement for scenario or delivery logic
-  - [RFC0012 - Prompted Notifications](https://supernotify.rhizomatics.org.uk/dev/developer/design/rfcs/0012-prompted_notifications/)
+  - [RFC0012 - Prompted Notifications](https://supernotify.rhizomatics.org.uk/dev/developer/rfcs/0012-prompted_notifications/)
 - Previous proposal for 'quick selectors' not revised extensively to better fit the new Rules and Presets proposals
   - [RFC0007 - Selectors](https://github.com/rhizomatics/supernotify/discussions/267)
 - New diagnostic facility
-  - [RFC0015 - Doctor](https://supernotify.rhizomatics.org.uk/dev/developer/design/rfcs/0015-doctor/)
+  - [RFC0015 - Doctor](https://supernotify.rhizomatics.org.uk/dev/developer/rfcs/0015-doctor/)
 
 
 # v2.19.1
@@ -991,7 +991,7 @@ The new `supernotify.notify` action introduced in v2.0.0 has a simpler way of ha
 
 ### Deliveries
 
-There's an explanation of the aims and design of deliveries, transports and targets in the Roadmap section at [Deliveries and Transports](developer/design/rfcs/0002-deliveries_and_transports.md).
+There's an explanation of the aims and design of deliveries, transports and targets in the Roadmap section at [Deliveries and Transports](developer/rfcs/0002-deliveries_and_transports.md).
 
 - Every transport that is available to use is automatically available as a delivery with the same name.
   - Transports that don't have unambiguous targets are defined with `selection` as `explicit` so they won't be automatically used unless selected explicitly on a notification, or configuration overridden
@@ -1248,7 +1248,7 @@ Gratitude to [@lollox80](https://github.com/lollox80) for contributing 4 new tra
 
 ### Technical Changes
 
-- Step 1 of the [roadmap](developer/design/rfcs/0001-configflow_approach.md) updated to minimize reuse of 'legacy' integration style, then extended further to retire that legacy style entirely for the notify-platform registration
+- Step 1 of the [roadmap](developer/rfcs/0001-configflow_approach.md) updated to minimize reuse of 'legacy' integration style, then extended further to retire that legacy style entirely for the notify-platform registration
 - Details
   - `config_flow.py` — zero-required-field user step (reproduces `minimal.yaml`), options flow with archive/dupe_check/housekeeping pages, single_config_entry enforced, plus a `name` field determining the registered action.
   - `__init__.py` — CONFIG_SCHEMA/async_setup for the top-level `supernotify:` key; `async_setup_entry` unconditionally owns `notify.supernotify`, computing the service name from `entry.data[name]`; an update listener reloads the entry so options/reconfigure changes apply immediately.

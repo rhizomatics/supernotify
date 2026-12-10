@@ -67,7 +67,7 @@ Rules may overlap or override other rules, or with original things like scenario
 
 A `rank` is required as an option for everything that has to be chosen from, with scenarios defaulting to higher privilege than rules. Ideally users could visually drap and drop the order, though that would await a Home Assistant change.
 
-This will require a change to [When Scenarios Disagree](../../../usage/notifying.md#when-scenarios-disagree)
+This will require a change to [When Scenarios Disagree](../../usage/notifying.md#when-scenarios-disagree)
 
 ## AI Guard Rules
 

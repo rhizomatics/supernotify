@@ -5,7 +5,7 @@ description: Future plans and ideas for Supernotify
 
 # Roadmap
 
-See also [Principles](./design/design_principles.md) for what guides development.
+See also [Principles](../developer/design_principles.md) for what guides development.
 
 ## Feedback
 
@@ -13,7 +13,7 @@ See also [Principles](./design/design_principles.md) for what guides development
 
 ## Rolling Architecture Review
 
-Reviews of shared functionality and per transport, see [schedule](rolling_review.md)
+Reviews of shared functionality and per transport, see [schedule](../developer/rolling_review.md)
 
 ## Home Assistant Version Compatibility
 
@@ -55,22 +55,22 @@ Test only with Home Assistant's own `pytest-home-assistant` package, which repla
 ### Quick Selectors
 
 Minimize need of scenarios and conditional logic.
-[RFC0007](design/rfcs/0007-selectors.md)
+[RFC0007](../developer/rfcs/0007-selectors.md)
 
 ### Presets, Rules and Groups
 
-UI-only alternatives to scenarios and deliveries, for people who never write YAML, worked through in [discussion #355](https://github.com/rhizomatics/supernotify/discussions/355). They're designed together, in this order: [RFC0013 - Rules](design/rfcs/0013-rules.md) first, since it fixes the shape that presets, rules, scripts and AI Tasks all give back, then [RFC0017 - Archive as Transport](design/rfcs/0017-archive-as-transport.md), [RFC0008 - Target Groups](design/rfcs/0008-target_groups.md) and [RFC0014 - Presets](design/rfcs/0014-presets.md). [RFC0016 - AutoNotify](design/rfcs/0016-autonotify.md) is then mostly packaging.
+UI-only alternatives to scenarios and deliveries, for people who never write YAML, worked through in [discussion #355](https://github.com/rhizomatics/supernotify/discussions/355). They're designed together, in this order: [RFC0013 - Rules](../developer/rfcs/0013-rules.md) first, since it fixes the shape that presets, rules, scripts and AI Tasks all give back, then [RFC0017 - Archive as Transport](../developer/rfcs/0017-archive-as-transport.md), [RFC0008 - Target Groups](../developer/rfcs/0008-target_groups.md) and [RFC0014 - Presets](../developer/rfcs/0014-presets.md). [RFC0016 - AutoNotify](../developer/rfcs/0016-autonotify.md) is then mostly packaging.
 
 - **Groups**: a named list of mixed targets, set up in the UI and exposed as a notify entity, expanded early in the pipeline. A group is only a list. Fixed targets, ranks and merging belong to whatever applies the group. A generated group holds the implicitly added recipients, used only when nothing in the call, its presets or its rules gives a target.
-- **Presets**: canned parts of a `supernotify.notify` call, named in a `preset` field where `apply_scenarios` is used today, such as a `technical_info` preset for restart notices. One level, with no nesting, and several allowed in one call. Transports are the base, with their *Delivery Defaults*. Each transport added to a preset is its own entry, set to force on, force off, or change only if something else selected it ([Principle 14](design/design_principles.md)).
+- **Presets**: canned parts of a `supernotify.notify` call, named in a `preset` field where `apply_scenarios` is used today, such as a `technical_info` preset for restart notices. One level, with no nesting, and several allowed in one call. Transports are the base, with their *Delivery Defaults*. Each transport added to a preset is its own entry, set to force on, force off, or change only if something else selected it ([Principle 14](../developer/design_principles.md)).
     - There are no generated per-transport presets. The generated `alexa_devices_announce_all`, `alexa_devices_speak_all` and `chime_siren_all` deliveries stay as they are, and so do implicit deliveries.
 - **Rules**: conditions that apply presets, or hand the outcome to a script or AI Task. Rules are matched against the call as made, in one pass, before any of their outputs are applied, so a preset that changes priority can't change which rules match.
-- **Combining them**: whole entries, never merged inside them ([Principle 15](design/design_principles.md)). Anything finer stays with Scenarios and Deliveries in YAML.
+- **Combining them**: whole entries, never merged inside them ([Principle 15](../developer/design_principles.md)). Anything finer stays with Scenarios and Deliveries in YAML.
 
 ### Live Notifications
 
 Supernotify owns the start, update, end and close of a Live Activity, Live Update or persistent notification, from one `live:` mapping on the notify action and a `mobile_live` transport.
-[RFC0005](design/rfcs/0005-supernotify-tracked-notifications.md)
+[RFC0005](../developer/rfcs/0005-supernotify-tracked-notifications.md)
 
 
 ### Rate Limiting
@@ -94,11 +94,11 @@ Randomization for greetings and sounds. Sleigh bells are nice on first notificat
 
 ### LLM Scenarios
 
-Now proposed as an AI Task rule in [RFC0013](design/rfcs/0013-rules.md), giving back the same shape as a preset.
+Now proposed as an AI Task rule in [RFC0013](../developer/rfcs/0013-rules.md), giving back the same shape as a preset.
 
 A scenario whose delivery and target configuration is generated for each notification by Home Assistant's own LLM integration, rather than written in YAML. It's selected the same as any other scenario - by its conditions, always on, or named in `apply_scenarios` - and then, given the notification's message, title, priority and data, and what's available to it (the deliveries and their transports, the recipients and their occupancy, the targets), asks the model what deliveries to use, enable or disable, and with what targets and data, in place of the scenario's fixed `delivery:` block.
 
-- Use the `ai_task` integration's structured data generation, so the answer comes back in the shape of a preset, with deliveries to add or remove kept apart from changes to deliveries (see [Principle 14](design/design_principles.md)), validated against the same schema as YAML before it's applied - anything invalid, or no answer in time, falls back to the scenario's own configuration, or to applying nothing
+- Use the `ai_task` integration's structured data generation, so the answer comes back in the shape of a preset, with deliveries to add or remove kept apart from changes to deliveries (see [Principle 14](../developer/design_principles.md)), validated against the same schema as YAML before it's applied - anything invalid, or no answer in time, falls back to the scenario's own configuration, or to applying nothing
 - The scenario says which AI Task entity to use, with instructions of its own, for example "anything about the doors goes to whoever is home, by voice if it's late"
 - Latency and cost: a model call per notification is slow next to the rest of delivery, so it suits scenarios that are selected occasionally, not every notification, and needs a timeout
 - The prompt, the answer and what was applied go in the archive and the delivery explanations, so a surprising choice can be traced, and `dry_run` shows what would be done without sending
@@ -148,7 +148,7 @@ The images of a `media` list after the first ([#348](https://github.com/rhizomat
 
 - Chime Aliases should be targets in their own right, so a target list could call chime:doorbells.
   - Partly there: an alias entry with a `target` always chimes it, and an `alexa_devices` entry without one falls back to the delivery's discovered devices when the notification has none. Still to do is naming an alias as a target, e.g. `chime:doorbells`, and domain-only entries for entity domains (`switch`, `media_player`) still only tune targets already on the notification, since all entities of the domain would be far too broad.
-  - Chime aliases are to become Supernotify notify entities, so they can have labels and areas like any entity, and be a target wherever a notify entity can. A `send_message` to one reaches Supernotify, which runs the chime and drops the message. This is also how AutoNotify ([RFC0016](design/rfcs/0016-autonotify.md)) offers chimes, without the Chime transport
+  - Chime aliases are to become Supernotify notify entities, so they can have labels and areas like any entity, and be a target wherever a notify entity can. A `send_message` to one reaches Supernotify, which runs the chime and drops the message. This is also how AutoNotify ([RFC0016](../developer/rfcs/0016-autonotify.md)) offers chimes, without the Chime transport
 
 ### Email
 
@@ -215,7 +215,7 @@ Might be scope for having 'real time' deliveries sequenced ahead of async ones, 
 
 ### Extended UI Configuration
 
-Second and further phases identified at [ConfigFlow](./design/rfcs/0001-configflow_approach.md)
+Second and further phases identified at [ConfigFlow](../developer/rfcs/0001-configflow_approach.md)
 
 Storage model for deliveries, scenarios and transports, settled in [#166](https://github.com/rhizomatics/supernotify/issues/166):
 
@@ -273,7 +273,7 @@ Something like automation traces would suit delivery selection best, since the r
 
 ### Archive Viewer and Logbook Linkage
 
-See also [RFC0009](design/rfcs/0009-notification_ids.md) for notification ids and a human-friendly reference.
+See also [RFC0009](../developer/rfcs/0009-notification_ids.md) for notification ids and a human-friendly reference.
 
 The logbook shows a short `supernotify_notification` event per notification, with the full JSON kept out of the HA database in the file archive. There's no way to get from one to the other.
 
@@ -347,10 +347,10 @@ The SMTP password of a transport's `connection` is kept as Home Assistant keeps 
 
 ### Packages
 
-Companion HACS components, with working term [Auto Notifier](./design/rfcs/0003-auto_notifier.md), starting with an [MVP](./design/rfcs/0003-auto_notifier.md#mvp) and sometime later a [Frigate Auto Notifier](./design/rfcs/0006-frigate_auto_notifier.md).
-The Supernotify changes needed first are in [Auto Notifier Support](./design/rfcs/appendices/0003a-auto_notifier_support.md) though expected to be refined after the MVP.
+Companion HACS components, with working term [Auto Notifier](../developer/rfcs/0003-auto_notifier.md), starting with an [MVP](../developer/rfcs/0003-auto_notifier.md#mvp) and sometime later a [Frigate Auto Notifier](../developer/rfcs/0006-frigate_auto_notifier.md).
+The Supernotify changes needed first are in [Auto Notifier Support](../developer/rfcs/appendices/0003a-auto_notifier_support.md) though expected to be refined after the MVP.
 
-[RFC0016 - AutoNotify](./design/rfcs/0016-autonotify.md) is a separate Marketplace integration built on the Supernotify library, with no YAML, deliveries or scenarios, where presets, rules and groups are aimed first. A separate brand is preferred over a simple/advanced toggle in one integration: it's easier to find, shares the AutoNotify idea that nothing needs configuring, and doesn't carry Supernotify's reputation for complexity.
+[RFC0016 - AutoNotify](../developer/rfcs/0016-autonotify.md) is a separate Marketplace integration built on the Supernotify library, with no YAML, deliveries or scenarios, where presets, rules and groups are aimed first. A separate brand is preferred over a simple/advanced toggle in one integration: it's easier to find, shares the AutoNotify idea that nothing needs configuring, and doesn't carry Supernotify's reputation for complexity.
 
 ### UI
 
@@ -372,7 +372,7 @@ Supernotify already works with this as it stands. A person's `notify.recipient_<
 
 ### Extensibility
 
-- Other developers able to create add-ons, see also [Auto Notifier](./design/rfcs/0003-auto_notifier.md)
+- Other developers able to create add-ons, see also [Auto Notifier](../developer/rfcs/0003-auto_notifier.md)
 - Notification plugins could expose themselves directly as Transports so no additional development or release needed for Supernotify
 - Consider moving Generic transport to its own notification toolbox plugin
 
@@ -468,10 +468,10 @@ Scenarios can mess with targets but its complicated in config and in code, and n
 
 ## Completed Roadmap
 
-- [ConfigFlow](./design/rfcs/0001-configflow_approach.md)
+- [ConfigFlow](../developer/rfcs/0001-configflow_approach.md)
    - v2.0.0
    - Partially completed, basic YAML only
-- [Deliveries and Transports](./design/rfcs/0002-deliveries_and_transports.md)
+- [Deliveries and Transports](../developer/rfcs/0002-deliveries_and_transports.md)
    - v2.5.0
 - Delivery provenance in the archive, the first part of [Delivery Explanations](#delivery-explanations)
    - v2.8.0
