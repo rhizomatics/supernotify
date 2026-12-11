@@ -5,7 +5,7 @@ readme = "README.md"
 dynamic = ["version"]
 requires-python = ">=3.14.2"
 dependencies = [
-    "homeassistant>=2026.6.0",
+    "homeassistant>=2026.12.2",
     "beautifulsoup4>=4.13.3",
     "aiofiles>=24.1.0",
 ]
@@ -35,7 +35,7 @@ dev=[
     "pytest",
     "pytest-cov",
     "pytest-socket",
-    "pytest-homeassistant>=2026.11.0",
+    "pytest-homeassistant>=2026.12.2",
     "pytest-timeout>=2.4.0,<3.0.0", # was a dependency of pytest-homeassistant-custom-component
     "pytest-asyncio",
     "pytest-aiohttp",
@@ -103,7 +103,11 @@ environments = [
 ]
 
 exclude-newer = "7 days"
-exclude-newer-package = { homeassistant_repl = false, homeassistant = "2 days", homeassistant-stubs = "2 days", pytest-homeassistant = "2 days", pytest-homeassistant-custom-component = "2 days", uv = "2 days", hass-nabucasa = "2 days" }
+
+# 2026.12.2 orjson CVE
+exclude-newer-package = { ty = "2 days", "uv_build" = "2 days", homeassistant_repl = false, uv = "2 days", meteorjson=false,meteorjson-orjson=false,homeassistant = false, omeassistant-stubs = false,pytest-homeassistant = false, hass-nabucasa = false }
+# exclude-newer-package = { homeassistant_repl = false, homeassistant = "2 days", homeassistant-stubs = "2 days", pytest-homeassistant = "2 days", pytest-homeassistant-custom-component = "2 days", uv = "2 days", hass-nabucasa = "2 days" }
+
 add-bounds = "major"
 # Home Assistant pins uv exactly, and under `uv run` the venv's uv comes first on PATH,
 # shadowing the mise-managed one. Floor at the latest uv security fix (GHSA-hq85-5cpj-mr62).
