@@ -8,31 +8,42 @@ Provide a UI-first alternative to scenarios, that offer the core most useful fun
 
 Allow the output of scenarios (delivery selection, delivery options, action groups, media) to be set from fixed text, templates, or delegated to a script or AI task. There will be distinct subtype of rules, with UI tailored for each. Scripts can also be provided by script Blueprints.
 
-Rules are created as config entries, like Transport and Recipient, and have the same naming scheme as them to work around HA UI limitations with large numbers of config entries.
+Rules are created as Config Entries, like Transport and Recipient, and have the same naming scheme as them to work around HA UI limitations with large numbers of config entries.
 
 ## Undelegated
 
-Two types
+Decision is made directly in the module.
 
-- advanced ones with free text YAML for delivery and media, and selectors for action groups
-  - Consider supporting only presets (see [RFC0014 - Presets](./0014-presets.md)) although with a UX penalty that two steps are required for a rule (and possibly more presets created than necessary, for one off rules), but with benefit of simpler form. This may be solved within ConfigFlow by allowing a new preset to be created inside the rule.
-- simpler ones that have some pre-canned action-like outcomes, such as override priority and delivery selection, suppressing the notification altogether, overriding message/spoken_message/title/targets. These should use the same UI elements as the `supernotify.notify` call.
+### Advanced
+- Free text YAML for delivery and media, and selectors for action groups
+  - Consider supporting only presets (see [RFC0014 - Presets](./0014-presets.md)) 
+    - UX penalty that two steps are required for a rule (and possibly more presets created than necessary, for one off rules), but with benefit of simpler form. 
+    - This may be solved within ConfigFlow by allowing a new preset to be created inside the rule.
+### Simple
+- Pre-canned action-like outcomes
+  - Example outcomes
+    - override priority and delivery selection
+    - suppressing the notification altogether
+    - overriding message/spoken_message/title/targets, using same UI elements as the `supernotify.notify` call
   - These 'pre-canned' outcomes also seem like Presets
 
-## Delegation
+## Delegated
+
+Decision is passed onto another entity to make, such as a script or AI Task.
 
 ### Configuration
-- All
-  - Selection
-    - As defined in [RFC0007](./0007-selectors.md)
-- AI Tasks
-  - `entity_id` - LLM entity, empty for default
-  - `instruction` - the prompt embedded in the rule, default provided by Supernotify
-- Scripts
-  - Script entity
-  - Additional variables
-    - Variable name and text or template value
-  - Reuse standard script config flow as used by automations
+
+#### All
+- Selection
+  - As defined in [RFC0007](./0007-selectors.md)
+#### AI Tasks
+- `entity_id` - LLM entity, empty for default
+- `instruction` - the prompt embedded in the rule, default provided by Supernotify
+#### Scripts
+- Script entity
+- Additional variables
+  - Variable name and text or template value
+- Reuse standard script config flow as used by automations
 
 ### Inputs
 
