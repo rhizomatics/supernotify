@@ -67,21 +67,24 @@ Breakdown:
 
 ### Second
 
+**Completed**
+
 * Solve the remaining Bronze and Silver level quality issues that don't impinge on how delivery/transport/scenario/recipient/camera are resolved.
 - The Notify Entity question from the Principles section above is resolved (staying on `BaseNotificationService`)
 - Remaining Second-phase work is entity/service lifecycle quality-scale items (see `quality_scale.yaml`'s `action-setup` for the still-YAML-only supplemental `supernotify.*` debugging services), not an architecture decision.
 
 ### Third
 
-* Upgrade to Gold level quality.
+* Upgrade to Gold level quality. DONE
 * Move Delivery, Transport, Recipient and Camera to ConfigFlow, following the design in [Deliveries and Transports](./0002-deliveries_and_transports.md).
+  - Transport and Recipient as ConfigFlow - DONE
   - Transport is the primary ConfigFlow object, not Delivery: every auto-configurable Transport is implicitly also a Delivery of the same name (Design Decision 1), so a Transport options page covers the common case without a separate Delivery step.
   - Delivery only needs its own ConfigFlow entry for the advanced case of more than one preset per Transport (e.g. a low-priority and high-priority chime) - Principle #3, Design Decision 2.
   - Prerequisite engine change, ahead of or alongside the UI work rather than part of it: merge the `DELIVERY_SCHEMA` extensions back into `DELIVERY_CONFIG_SCHEMA` (Design Decision 1), so there's a single config shape to expose instead of two.
   - This may mean that the UI supports only a simplified version of these, if for example Condition editing is not viable, and the YAML remains. Preferably every one of these can be edited in either the UI or YAML, and round-tripped between them.
   - For at least Delivery and Scenario, YAML stays the primary store, with UI edits round-tripped to the file as automations do. Config subentries were prototyped and rejected as the store ([#166](https://github.com/rhizomatics/supernotify/issues/166)).
 * Extend auto discovery to other viable transports
-  - ntfy, gotify, telegram, pushover, lametric, alexa devices, SMS (if mikrotik_sms, twilio, clicksend etc installed)
+  - ntfy, gotify, telegram, pushover, lametric, alexa devices, SMS (if mikrotik_sms, twilio, clicksend etc installed) DONE
 
 ### Fourth
 
@@ -90,7 +93,7 @@ Breakdown:
 ### Later, Maybe Never
 
 * Move ActionGroups, Links out of YAML and complete Scenarios.
-* Upgrade to Platinum level quality.
+* Upgrade to Platinum level quality. - DONE
 * Review and implement alignment with Notify Entity architecture.
 * Review Recipient as a HA entity
 * Complete implementation of Actions, Action Groups and Links

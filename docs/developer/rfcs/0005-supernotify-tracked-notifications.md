@@ -3,11 +3,45 @@
 2026-10-07 · Jey Burrows · Status: Draft.
 Revised 2026-10-12 after Appliance Auto Notify v0.7.0, [#254](https://github.com/rhizomatics/supernotify/issues/254) and [appliances_autonotify#4](https://github.com/rhizomatics/appliances_autonotify/issues/4)
 
-## Summary
+## Requirement
 
 Supernotify should own the lifecycle of a live notification: one that is started, updated in place and ended. The main case is a Live Activity on iOS or a Live Update on Android. Persistent notifications are a secondary case, since they can also be replaced and dismissed, however in their case the state is managed by the Persistent Notification integration, whereas for Live notifications the state is owned by Supernotify, using Home Assistant mechanisms.
 
 Today the caller has to build that lifecycle itself out of mobile push details, and Appliance Auto Notify got it wrong in a way that failed silently.
+
+## Revised Proposal
+
+New actions to manage live activities
+
+`supernotify.live_start`
+`supernotify.live_end`
+`supernotify.live_update`
+`supernotify.live_status`
+
+These end and update don't generate notifications and archives, although optional debug trace.
+
+`live_start` returns a tracker ID used for subsequent updates and to end. It contains a superset of fields needed by Apple or Android and uses common terms so that a single call can go to a mix of Apple and Android devices and both behave sensibly even if no platform-specific fields provided. This doesn't preclude adding platform tweaks on top of basic notification, and offering an `extra_data` for any new features not yet exposed by Supernotify.
+
+A shortcut form can be included in an existing notification, under a `live:` key. This can take a `start` section, or an `update` or `end` either of which require a tracker. They are identical to the stand alone action, used to simplify automation calls and can share message/targets.
+
+`live_status` reports the state held by Supernotify for the live activity.
+
+No new transports. Transports that can handle live have a feature enum flag.
+
+This will be the simplest implementation that aims to:
+
+- Remove overrides from AutoNotify for dupe handling
+- Remove noisy archives for 80%, 85%, ... updates
+- Remove need for upstream callers to know about weird close procedures
+- Live actions go solely to the live activity/update enabled devices, no chance of Alexa trying to read out 80%
+
+If an AutoNotify has been asked to only send Live and no regular notification, then the new actions could be used. If user wants start/end regular notifications too, then either form can be used.
+
+State for in progress trackers should be managed as per snoozes, so survives Supernotify or HA restarts, and gets auto cleaned up. Two types of auto clean up - a) making sure that dead live activities aren't left unclosed on users devices, and b) avoiding build up of resource in Supernotify.
+
+Archiving to existing archiver only happen as a side-effect of a `live` block in a regular notification. Preference for live only calls is to rely on Home Assistant tracing - if this is not feasible then optional log level for seeing changes, and a possible future dedicated archive. 
+
+## Original Proposal
 
 The proposal adds one `live:` mapping to `supernotify.notify`, a `mobile_live` transport beside `mobile_push`. With them:
 
@@ -510,6 +544,7 @@ Step back to *why* this is needed, or if it is really needed at all:
   - Treat existing context linkage method in `hass_api`with caution
 
 `source` is not an immediate need.
+
 ## References
 
 - [Auto Notify](./0003-auto_notifier.md) - The Auto Notify design doc

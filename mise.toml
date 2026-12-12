@@ -9,6 +9,7 @@ minimum_release_age = "7d"
 prek = "latest"
 python = "3.14"
 ruff = { version = "latest", minimum_release_age = "2d" }
+shellcheck = "latest"
 ty = { version = "latest", minimum_release_age = "2d" }
 uv = { version = "latest", minimum_release_age = "2d" }
 vscode-cli = "latest"
