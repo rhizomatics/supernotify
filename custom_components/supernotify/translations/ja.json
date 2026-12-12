@@ -14,7 +14,8 @@
         "logbook_dupe": "重複した「{summary}」をスキップしました",
         "logbook_error": "「{summary}」の送信に失敗しました",
         "logbook_notified": "「{summary}」を通知しました",
-        "logbook_via": "{message}（{deliveries} 経由）"
+        "logbook_via": "{message}（{deliveries} 経由）",
+        "live_end_unknown": "終了しましたが、終了は報告されませんでした"
     },
     "entity": {
         "binary_sensor": {
@@ -389,6 +390,114 @@
                     "description": "これらの優先度のいずれかを持つ通知のみを返します。"
                 }
             }
+        },
+        "live_start": {
+            "name": "ライブアクティビティを開始",
+            "description": "表示できる電話でライブアクティビティを開きます - iPhone と Mac ではライブアクティビティ、Android では Live Update - live_update で更新し、live_end で閉じます。音は鳴らず、アーカイブもされません",
+            "fields": {
+                "id": {
+                    "name": "ライブアクティビティの ID",
+                    "description": "開始・更新・終了を結びつけます。呼び出し側が選び、Home Assistant 内で一意で、英字・数字・- と _ のみ、最大 64 文字"
+                },
+                "title": {
+                    "name": "タイトル",
+                    "description": "ライブアクティビティの上部に表示されます"
+                },
+                "message": {
+                    "name": "メッセージ",
+                    "description": "今起きていること"
+                },
+                "progress": {
+                    "name": "進捗",
+                    "description": "どこまで進んだかをパーセントで、バーとして表示します"
+                },
+                "finish_at": {
+                    "name": "終了時刻",
+                    "description": "終了予定の時刻をカウントダウンで表示します"
+                },
+                "icon": {
+                    "name": "アイコン",
+                    "description": "表示する余地がある場所に表示されます"
+                },
+                "url": {
+                    "name": "タップ時のリンク",
+                    "description": "ライブアクティビティをタップしたときの移動先"
+                },
+                "target": {
+                    "name": "対象",
+                    "description": "表示する人または電話 - 指定しない場合は、表示できる全員の電話すべて"
+                },
+                "stale_timeout": {
+                    "name": "更新なしのタイムアウト",
+                    "description": "更新がないまま、見られずに終了したとして閉じるまでの時間 - 指定しない場合は 1 時間"
+                }
+            }
+        },
+        "live_update": {
+            "name": "ライブアクティビティを更新",
+            "description": "開始が届いた電話で、ライブアクティビティをその場で静かに更新します。省略した項目は最後に送った値のままです",
+            "fields": {
+                "id": {
+                    "name": "ライブアクティビティの ID",
+                    "description": "ライブアクティビティを開始したときの ID"
+                },
+                "title": {
+                    "name": "タイトル",
+                    "description": "ライブアクティビティの上部に表示されます"
+                },
+                "message": {
+                    "name": "メッセージ",
+                    "description": "今起きていること"
+                },
+                "progress": {
+                    "name": "進捗",
+                    "description": "どこまで進んだかをパーセントで、バーとして表示します"
+                },
+                "finish_at": {
+                    "name": "終了時刻",
+                    "description": "終了予定の時刻をカウントダウンで表示します"
+                },
+                "icon": {
+                    "name": "アイコン",
+                    "description": "表示する余地がある場所に表示されます"
+                },
+                "url": {
+                    "name": "タップ時のリンク",
+                    "description": "ライブアクティビティをタップしたときの移動先"
+                }
+            }
+        },
+        "live_end": {
+            "name": "ライブアクティビティを終了",
+            "description": "ライブアクティビティの最後のメッセージを表示し、開始が届いた電話で閉じます",
+            "fields": {
+                "id": {
+                    "name": "ライブアクティビティの ID",
+                    "description": "ライブアクティビティを開始したときの ID"
+                },
+                "title": {
+                    "name": "タイトル",
+                    "description": "終了後のタイトル - 指定しない場合はそれまでのもの"
+                },
+                "message": {
+                    "name": "最後のメッセージ",
+                    "description": "終了後、閉じるまで表示されます"
+                },
+                "grace_period": {
+                    "name": "猶予期間",
+                    "description": "最後のメッセージを閉じるまで表示しておく時間 - 終了時に新しい内容があれば 30 秒、なければなし"
+                }
+            }
+        },
+        "live_status": {
+            "name": "ライブアクティビティの状態",
+            "description": "Supernotify がライブアクティビティ、または進行中や最近閉じたすべてについて保持している内容",
+            "fields": {
+                "id": {
+                    "name": "ライブアクティビティの ID",
+                    "description": "このライブアクティビティのみ - 指定しない場合はすべて"
+                }
+            }
         }
     },
     "config": {
@@ -601,6 +710,15 @@
         },
         "not_loaded": {
             "message": "Supernotify が読み込まれていないため、起動するまでこのアクションは実行できません"
+        },
+        "live_unavailable": {
+            "message": "ライブアクティビティには Mobile Push トランスポートが必要ですが、オフか未設定です"
+        },
+        "live_no_targets": {
+            "message": "ライブアクティビティ {id} を表示する先がありません - 表示できる電話が見つかりませんでした"
+        },
+        "live_not_started": {
+            "message": "ライブアクティビティ {id} はありません - 先に supernotify.live_start で開始してください"
         }
     },
     "options": {

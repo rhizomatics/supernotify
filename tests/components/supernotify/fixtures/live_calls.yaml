@@ -1,0 +1,168 @@
+# The supernotify.live_* calls Appliance Auto Notify makes for each kind of cycle, and what a phone is sent for each.
+#
+# The same file is in both repos, tests/components/supernotify/fixtures/live_calls.yaml in Supernotify and
+# tests/fixtures/live_calls.yaml in Appliance Auto Notify, and is changed in both together. Supernotify's tests check
+# it accepts every call and sends the phone what's listed. Appliance Auto Notify's check its calls for each kind of
+# cycle have the same actions, in the same order, with the same fields.
+#
+# Each step makes `call` with `data`, `after` seconds from the step before, or only waits. `phone` is what the phone
+# is sent, the keys of its `data` listed being sent with those values, and its `lacks` keys of `data` not sent at
+# all. No `phone` means nothing is sent.
+#
+# Appliance Auto Notify's id is the appliance's device id. Readable ids are used here, the checks being of shape.
+
+finish_time:
+  # an oven or dishwasher, which says when it will finish
+  - call: live_start
+    data:
+      id: appliance_oven
+      title: Oven
+      message: Preheating
+      icon: mdi:stove
+      url: /dashboard-kitchen
+      finish_at: "2026-10-07T11:15:00+00:00"
+    phone:
+      title: Oven
+      message: Preheating
+      data:
+        tag: appliance_oven
+        live_update: true
+        silent: true
+        alert_once: true
+        notification_icon: mdi:stove
+        url: /dashboard-kitchen
+        clickAction: /dashboard-kitchen
+        chronometer: true
+        when: 1791371700
+  - call: live_update
+    # held while the activity opens, sent once it has
+    data:
+      id: appliance_oven
+      title: Oven
+      icon: mdi:stove
+      message: Hot air 180°C
+      progress: 10
+  - after: 180
+    phone:
+      title: Oven
+      message: Hot air 180°C
+      data:
+        progress: 10
+        chronometer: true
+      lacks: [critical_text]
+  - call: live_update
+    after: 600
+    data:
+      id: appliance_oven
+      title: Oven
+      icon: mdi:stove
+      message: Hot air 180°C
+      progress: 40
+      finish_at: "2026-10-07T11:20:00+00:00"
+    phone:
+      title: Oven
+      message: Hot air 180°C
+      data:
+        progress: 40
+        progress_max: 100
+        when: 1791372000
+  - call: live_end
+    after: 600
+    data:
+      id: appliance_oven
+      title: Oven
+      message: Oven is finished
+    phone:
+      title: Oven
+      message: Oven is finished
+      data:
+        tag: appliance_oven
+      lacks: [progress, chronometer, when, critical_text]
+  - after: 30
+    phone:
+      message: clear_notification
+      data:
+        tag: appliance_oven
+
+progress_only:
+  # a washing machine reporting how far through it is, but not when it will finish
+  - call: live_start
+    data:
+      id: appliance_washer
+      title: Washing machine
+      message: Started
+      icon: mdi:washing-machine
+    phone:
+      title: Washing machine
+      message: Started
+      data:
+        tag: appliance_washer
+        live_update: true
+  - call: live_update
+    after: 200
+    data:
+      id: appliance_washer
+      title: Washing machine
+      icon: mdi:washing-machine
+      message: Rinse
+      progress: 60
+    phone:
+      title: Washing machine
+      message: Rinse
+      data:
+        progress: 60
+        critical_text: 60%
+      lacks: [chronometer, when]
+  - call: live_end
+    after: 600
+    data:
+      id: appliance_washer
+      title: Washing machine
+      message: Washing machine is finished
+    phone:
+      message: Washing machine is finished
+      data:
+        tag: appliance_washer
+      lacks: [progress, critical_text]
+  - after: 30
+    phone:
+      message: clear_notification
+      data:
+        tag: appliance_washer
+
+neither:
+  # a robot vacuum, with only what it's doing to show
+  - call: live_start
+    data:
+      id: appliance_vacuum
+      title: Robot vacuum
+      message: Cleaning
+      icon: mdi:robot-vacuum
+    phone:
+      title: Robot vacuum
+      message: Cleaning
+      data:
+        tag: appliance_vacuum
+      lacks: [progress, chronometer, critical_text]
+  - call: live_update
+    after: 200
+    data:
+      id: appliance_vacuum
+      title: Robot vacuum
+      icon: mdi:robot-vacuum
+      message: Kitchen
+    phone:
+      title: Robot vacuum
+      message: Kitchen
+      data:
+        tag: appliance_vacuum
+      lacks: [progress, chronometer, critical_text]
+  - call: live_end
+    # aborted, with nothing new to say, so closed at once
+    after: 300
+    data:
+      id: appliance_vacuum
+    phone:
+      message: clear_notification
+      data:
+        tag: appliance_vacuum

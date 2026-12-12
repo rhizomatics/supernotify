@@ -14,7 +14,8 @@
         "logbook_dupe": "a ignoré le doublon « {summary} »",
         "logbook_error": "n'a pas pu envoyer « {summary} »",
         "logbook_notified": "a notifié « {summary} »",
-        "logbook_via": "{message} par {deliveries}"
+        "logbook_via": "{message} par {deliveries}",
+        "live_end_unknown": "Terminée, mais la fin n'a pas été signalée"
     },
     "entity": {
         "binary_sensor": {
@@ -389,6 +390,114 @@
                     "description": "Uniquement les notifications ayant l'une de ces priorités."
                 }
             }
+        },
+        "live_start": {
+            "name": "Démarrer une activité en direct",
+            "description": "Ouvre une activité en direct - une Activité en direct sur iPhone et Mac, une Live Update sur Android - sur les téléphones qui peuvent en afficher une, à mettre à jour avec live_update et à fermer avec live_end. Elle ne sonne jamais et n'est pas archivée",
+            "fields": {
+                "id": {
+                    "name": "Identifiant de l'activité en direct",
+                    "description": "Relie le démarrage, les mises à jour et la fin. Choisi par l'appelant et unique dans Home Assistant, avec seulement des lettres, chiffres, - et _, jusqu'à 64 caractères"
+                },
+                "title": {
+                    "name": "Titre",
+                    "description": "Affiché en haut de l'activité en direct"
+                },
+                "message": {
+                    "name": "Message",
+                    "description": "Ce qui se passe maintenant"
+                },
+                "progress": {
+                    "name": "Progression",
+                    "description": "Où elle en est, en pourcentage, affiché sous forme de barre"
+                },
+                "finish_at": {
+                    "name": "Heure de fin",
+                    "description": "Quand elle doit se terminer, affiché en compte à rebours"
+                },
+                "icon": {
+                    "name": "Icône",
+                    "description": "Affichée là où il y a de la place"
+                },
+                "url": {
+                    "name": "Lien au toucher",
+                    "description": "Où mène un toucher sur l'activité en direct"
+                },
+                "target": {
+                    "name": "Cibles",
+                    "description": "Personnes ou téléphones où l'afficher - tous les téléphones de chaque personne qui peuvent en afficher une si non indiqué"
+                },
+                "stale_timeout": {
+                    "name": "Délai sans mise à jour",
+                    "description": "Combien de temps elle peut rester sans mise à jour avant d'être fermée comme terminée sans être vue - une heure si non indiqué"
+                }
+            }
+        },
+        "live_update": {
+            "name": "Mettre à jour une activité en direct",
+            "description": "Met à jour une activité en direct sur place, sans bruit, sur les téléphones atteints par son démarrage. Ce qui est omis garde la dernière valeur envoyée",
+            "fields": {
+                "id": {
+                    "name": "Identifiant de l'activité en direct",
+                    "description": "L'identifiant avec lequel l'activité en direct a démarré"
+                },
+                "title": {
+                    "name": "Titre",
+                    "description": "Affiché en haut de l'activité en direct"
+                },
+                "message": {
+                    "name": "Message",
+                    "description": "Ce qui se passe maintenant"
+                },
+                "progress": {
+                    "name": "Progression",
+                    "description": "Où elle en est, en pourcentage, affiché sous forme de barre"
+                },
+                "finish_at": {
+                    "name": "Heure de fin",
+                    "description": "Quand elle doit se terminer, affiché en compte à rebours"
+                },
+                "icon": {
+                    "name": "Icône",
+                    "description": "Affichée là où il y a de la place"
+                },
+                "url": {
+                    "name": "Lien au toucher",
+                    "description": "Où mène un toucher sur l'activité en direct"
+                }
+            }
+        },
+        "live_end": {
+            "name": "Terminer une activité en direct",
+            "description": "Affiche le message final d'une activité en direct, puis la ferme sur les téléphones atteints par son démarrage",
+            "fields": {
+                "id": {
+                    "name": "Identifiant de l'activité en direct",
+                    "description": "L'identifiant avec lequel l'activité en direct a démarré"
+                },
+                "title": {
+                    "name": "Titre",
+                    "description": "Le titre une fois terminée - celui qu'elle avait si non indiqué"
+                },
+                "message": {
+                    "name": "Message final",
+                    "description": "Affiché une fois terminée, jusqu'à sa fermeture"
+                },
+                "grace_period": {
+                    "name": "Délai de grâce",
+                    "description": "Combien de temps le message final reste avant la fermeture - 30 secondes si la fin apporte du nouveau, sinon aucun"
+                }
+            }
+        },
+        "live_status": {
+            "name": "État d'une activité en direct",
+            "description": "Ce que Supernotify garde d'une activité en direct, ou de chacune en cours ou récemment fermée",
+            "fields": {
+                "id": {
+                    "name": "Identifiant de l'activité en direct",
+                    "description": "Seulement cette activité en direct - toutes si non indiqué"
+                }
+            }
         }
     },
     "config": {
@@ -601,6 +710,15 @@
         },
         "not_loaded": {
             "message": "Supernotify n'est pas chargé, cette action ne peut donc pas s'exécuter avant son démarrage"
+        },
+        "live_unavailable": {
+            "message": "Les activités en direct ont besoin du transport Mobile Push, qui est désactivé ou non configuré"
+        },
+        "live_no_targets": {
+            "message": "Rien où afficher l'activité en direct {id} - aucun téléphone capable d'en afficher une n'a été trouvé"
+        },
+        "live_not_started": {
+            "message": "Il n'y a pas d'activité en direct {id} - démarrez-la d'abord avec supernotify.live_start"
         }
     },
     "options": {

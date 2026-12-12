@@ -14,7 +14,8 @@
         "logbook_dupe": "omitió el duplicado \"{summary}\"",
         "logbook_error": "no pudo enviar \"{summary}\"",
         "logbook_notified": "notificó \"{summary}\"",
-        "logbook_via": "{message} mediante {deliveries}"
+        "logbook_via": "{message} mediante {deliveries}",
+        "live_end_unknown": "Terminó, pero no se informó del final"
     },
     "entity": {
         "binary_sensor": {
@@ -389,6 +390,114 @@
                     "description": "Solo notificaciones con una de estas prioridades."
                 }
             }
+        },
+        "live_start": {
+            "name": "Iniciar actividad en vivo",
+            "description": "Abre una actividad en vivo - una Actividad en Vivo en iPhone y Mac, una Live Update en Android - en los teléfonos que pueden mostrarla, para actualizarla con live_update y cerrarla con live_end. Nunca suena y no se archiva",
+            "fields": {
+                "id": {
+                    "name": "ID de la actividad en vivo",
+                    "description": "Une el inicio, las actualizaciones y el final. Elegido por quien llama y único en Home Assistant, solo con letras, dígitos, - y _, hasta 64 caracteres"
+                },
+                "title": {
+                    "name": "Título",
+                    "description": "Se muestra en la parte superior de la actividad en vivo"
+                },
+                "message": {
+                    "name": "Mensaje",
+                    "description": "Lo que está pasando ahora"
+                },
+                "progress": {
+                    "name": "Progreso",
+                    "description": "Cuánto lleva, en porcentaje, mostrado como una barra"
+                },
+                "finish_at": {
+                    "name": "Hora de fin",
+                    "description": "Cuándo se espera que termine, mostrado como cuenta atrás"
+                },
+                "icon": {
+                    "name": "Icono",
+                    "description": "Se muestra donde hay espacio para uno"
+                },
+                "url": {
+                    "name": "Enlace al tocar",
+                    "description": "Adónde lleva tocar la actividad en vivo"
+                },
+                "target": {
+                    "name": "Destinos",
+                    "description": "Personas o teléfonos donde mostrarla - todos los teléfonos de cada persona que pueden mostrarla si no se indica"
+                },
+                "stale_timeout": {
+                    "name": "Tiempo sin actualizaciones",
+                    "description": "Cuánto puede pasar sin una actualización antes de cerrarse como terminada sin verse - una hora si no se indica"
+                }
+            }
+        },
+        "live_update": {
+            "name": "Actualizar actividad en vivo",
+            "description": "Actualiza una actividad en vivo en su sitio, sin sonido, en los teléfonos a los que llegó su inicio. Lo que falte conserva el último valor enviado",
+            "fields": {
+                "id": {
+                    "name": "ID de la actividad en vivo",
+                    "description": "El ID con el que se inició la actividad en vivo"
+                },
+                "title": {
+                    "name": "Título",
+                    "description": "Se muestra en la parte superior de la actividad en vivo"
+                },
+                "message": {
+                    "name": "Mensaje",
+                    "description": "Lo que está pasando ahora"
+                },
+                "progress": {
+                    "name": "Progreso",
+                    "description": "Cuánto lleva, en porcentaje, mostrado como una barra"
+                },
+                "finish_at": {
+                    "name": "Hora de fin",
+                    "description": "Cuándo se espera que termine, mostrado como cuenta atrás"
+                },
+                "icon": {
+                    "name": "Icono",
+                    "description": "Se muestra donde hay espacio para uno"
+                },
+                "url": {
+                    "name": "Enlace al tocar",
+                    "description": "Adónde lleva tocar la actividad en vivo"
+                }
+            }
+        },
+        "live_end": {
+            "name": "Terminar actividad en vivo",
+            "description": "Muestra el mensaje final de una actividad en vivo y luego la cierra en los teléfonos a los que llegó su inicio",
+            "fields": {
+                "id": {
+                    "name": "ID de la actividad en vivo",
+                    "description": "El ID con el que se inició la actividad en vivo"
+                },
+                "title": {
+                    "name": "Título",
+                    "description": "El título al terminar - el que tenía si no se indica"
+                },
+                "message": {
+                    "name": "Mensaje final",
+                    "description": "Se muestra al terminar, hasta que se cierra"
+                },
+                "grace_period": {
+                    "name": "Periodo de gracia",
+                    "description": "Cuánto se queda el mensaje final antes de cerrarse - 30 segundos si el final trae algo nuevo, si no ninguno"
+                }
+            }
+        },
+        "live_status": {
+            "name": "Estado de actividad en vivo",
+            "description": "Lo que Supernotify guarda de una actividad en vivo, o de cada una en curso o cerrada hace poco",
+            "fields": {
+                "id": {
+                    "name": "ID de la actividad en vivo",
+                    "description": "Solo esta actividad en vivo - todas si no se indica"
+                }
+            }
         }
     },
     "config": {
@@ -601,6 +710,15 @@
         },
         "not_loaded": {
             "message": "Supernotify no está cargado, así que esta acción no puede ejecutarse hasta que se inicie"
+        },
+        "live_unavailable": {
+            "message": "Las actividades en vivo necesitan el transporte Mobile Push, que está apagado o sin configurar"
+        },
+        "live_no_targets": {
+            "message": "No hay dónde mostrar la actividad en vivo {id} - no se encontró ningún teléfono que pueda mostrarla"
+        },
+        "live_not_started": {
+            "message": "No hay ninguna actividad en vivo {id} - iníciala primero con supernotify.live_start"
         }
     },
     "options": {

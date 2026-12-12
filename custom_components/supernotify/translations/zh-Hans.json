@@ -14,7 +14,8 @@
         "logbook_dupe": "已跳过重复的“{summary}”",
         "logbook_error": "发送“{summary}”失败",
         "logbook_notified": "已通知“{summary}”",
-        "logbook_via": "{message}（通过 {deliveries}）"
+        "logbook_via": "{message}（通过 {deliveries}）",
+        "live_end_unknown": "已结束，但未报告结束"
     },
     "entity": {
         "binary_sensor": {
@@ -389,6 +390,114 @@
                     "description": "仅返回具有这些优先级之一的通知。"
                 }
             }
+        },
+        "live_start": {
+            "name": "开始实时活动",
+            "description": "在能显示实时活动的手机上打开它 - iPhone 和 Mac 上的实时活动，Android 上的 Live Update - 用 live_update 更新，用 live_end 关闭。它从不发出声音，也不会存档",
+            "fields": {
+                "id": {
+                    "name": "实时活动 ID",
+                    "description": "将开始、更新和结束联系在一起。由调用方选择，在 Home Assistant 中唯一，只含字母、数字、- 和 _，最多 64 个字符"
+                },
+                "title": {
+                    "name": "标题",
+                    "description": "显示在实时活动顶部"
+                },
+                "message": {
+                    "name": "消息",
+                    "description": "现在正在发生什么"
+                },
+                "progress": {
+                    "name": "进度",
+                    "description": "完成了多少，以百分比的进度条显示"
+                },
+                "finish_at": {
+                    "name": "结束时间",
+                    "description": "预计结束的时间，以倒计时显示"
+                },
+                "icon": {
+                    "name": "图标",
+                    "description": "在有空间的地方显示"
+                },
+                "url": {
+                    "name": "点按链接",
+                    "description": "点按实时活动后前往的位置"
+                },
+                "target": {
+                    "name": "目标",
+                    "description": "在哪些人或手机上显示 - 未提供时为每个人能显示它的所有手机"
+                },
+                "stale_timeout": {
+                    "name": "无更新超时",
+                    "description": "在没有更新的情况下，多久之后将其视为未被看到地结束并关闭 - 未提供时为一小时"
+                }
+            }
+        },
+        "live_update": {
+            "name": "更新实时活动",
+            "description": "在开始时送达的手机上，静默地原地更新实时活动。未提供的内容保留上次发送的值",
+            "fields": {
+                "id": {
+                    "name": "实时活动 ID",
+                    "description": "开始实时活动时使用的 ID"
+                },
+                "title": {
+                    "name": "标题",
+                    "description": "显示在实时活动顶部"
+                },
+                "message": {
+                    "name": "消息",
+                    "description": "现在正在发生什么"
+                },
+                "progress": {
+                    "name": "进度",
+                    "description": "完成了多少，以百分比的进度条显示"
+                },
+                "finish_at": {
+                    "name": "结束时间",
+                    "description": "预计结束的时间，以倒计时显示"
+                },
+                "icon": {
+                    "name": "图标",
+                    "description": "在有空间的地方显示"
+                },
+                "url": {
+                    "name": "点按链接",
+                    "description": "点按实时活动后前往的位置"
+                }
+            }
+        },
+        "live_end": {
+            "name": "结束实时活动",
+            "description": "显示实时活动的最后一条消息，然后在开始时送达的手机上关闭它",
+            "fields": {
+                "id": {
+                    "name": "实时活动 ID",
+                    "description": "开始实时活动时使用的 ID"
+                },
+                "title": {
+                    "name": "标题",
+                    "description": "结束后的标题 - 未提供时沿用原来的"
+                },
+                "message": {
+                    "name": "最后消息",
+                    "description": "结束后显示，直到关闭"
+                },
+                "grace_period": {
+                    "name": "宽限期",
+                    "description": "最后一条消息在关闭前保留多久 - 如果结束时有新内容则为 30 秒，否则不保留"
+                }
+            }
+        },
+        "live_status": {
+            "name": "实时活动状态",
+            "description": "Supernotify 为某个实时活动，或每个进行中或最近关闭的实时活动保存的内容",
+            "fields": {
+                "id": {
+                    "name": "实时活动 ID",
+                    "description": "仅此实时活动 - 未提供时为全部"
+                }
+            }
         }
     },
     "config": {
@@ -601,6 +710,15 @@
         },
         "not_loaded": {
             "message": "Supernotify 尚未加载，因此在其启动之前无法运行此操作"
+        },
+        "live_unavailable": {
+            "message": "实时活动需要 Mobile Push 传输方式，但它已关闭或未设置"
+        },
+        "live_no_targets": {
+            "message": "没有可以显示实时活动 {id} 的地方 - 未找到能显示它的手机"
+        },
+        "live_not_started": {
+            "message": "没有实时活动 {id} - 请先用 supernotify.live_start 开始它"
         }
     },
     "options": {

@@ -49,7 +49,8 @@
         "logbook_dupe": "ha saltato il duplicato \"{summary}\"",
         "logbook_error": "non è riuscito a inviare \"{summary}\"",
         "logbook_notified": "ha notificato \"{summary}\"",
-        "logbook_via": "{message} tramite {deliveries}"
+        "logbook_via": "{message} tramite {deliveries}",
+        "live_end_unknown": "Terminata, ma la fine non è stata segnalata"
     },
     "entity": {
         "binary_sensor": {
@@ -424,6 +425,114 @@
                     "description": "Solo notifiche con una di queste priorità."
                 }
             }
+        },
+        "live_start": {
+            "name": "Avvia attività in tempo reale",
+            "description": "Apre un'attività in tempo reale - un'Attività in tempo reale su iPhone e Mac, un Live Update su Android - sui telefoni che possono mostrarla, da aggiornare con live_update e chiudere con live_end. Non emette mai suoni e non viene archiviata",
+            "fields": {
+                "id": {
+                    "name": "ID dell'attività in tempo reale",
+                    "description": "Collega avvio, aggiornamenti e fine. Scelto da chi chiama e unico in Home Assistant, solo con lettere, cifre, - e _, fino a 64 caratteri"
+                },
+                "title": {
+                    "name": "Titolo",
+                    "description": "Mostrato in cima all'attività in tempo reale"
+                },
+                "message": {
+                    "name": "Messaggio",
+                    "description": "Cosa sta succedendo ora"
+                },
+                "progress": {
+                    "name": "Avanzamento",
+                    "description": "A che punto è, in percentuale, mostrato come barra"
+                },
+                "finish_at": {
+                    "name": "Ora di fine",
+                    "description": "Quando dovrebbe finire, mostrato come conto alla rovescia"
+                },
+                "icon": {
+                    "name": "Icona",
+                    "description": "Mostrata dove c'è spazio"
+                },
+                "url": {
+                    "name": "Link al tocco",
+                    "description": "Dove porta un tocco sull'attività in tempo reale"
+                },
+                "target": {
+                    "name": "Destinatari",
+                    "description": "Persone o telefoni su cui mostrarla - tutti i telefoni di ogni persona che possono mostrarla se non indicato"
+                },
+                "stale_timeout": {
+                    "name": "Tempo massimo senza aggiornamenti",
+                    "description": "Quanto può restare senza aggiornamenti prima di essere chiusa come terminata senza essere vista - un'ora se non indicato"
+                }
+            }
+        },
+        "live_update": {
+            "name": "Aggiorna attività in tempo reale",
+            "description": "Aggiorna un'attività in tempo reale sul posto, in silenzio, sui telefoni raggiunti dal suo avvio. Ciò che manca mantiene l'ultimo valore inviato",
+            "fields": {
+                "id": {
+                    "name": "ID dell'attività in tempo reale",
+                    "description": "L'ID con cui è stata avviata l'attività in tempo reale"
+                },
+                "title": {
+                    "name": "Titolo",
+                    "description": "Mostrato in cima all'attività in tempo reale"
+                },
+                "message": {
+                    "name": "Messaggio",
+                    "description": "Cosa sta succedendo ora"
+                },
+                "progress": {
+                    "name": "Avanzamento",
+                    "description": "A che punto è, in percentuale, mostrato come barra"
+                },
+                "finish_at": {
+                    "name": "Ora di fine",
+                    "description": "Quando dovrebbe finire, mostrato come conto alla rovescia"
+                },
+                "icon": {
+                    "name": "Icona",
+                    "description": "Mostrata dove c'è spazio"
+                },
+                "url": {
+                    "name": "Link al tocco",
+                    "description": "Dove porta un tocco sull'attività in tempo reale"
+                }
+            }
+        },
+        "live_end": {
+            "name": "Termina attività in tempo reale",
+            "description": "Mostra il messaggio finale di un'attività in tempo reale, poi la chiude sui telefoni raggiunti dal suo avvio",
+            "fields": {
+                "id": {
+                    "name": "ID dell'attività in tempo reale",
+                    "description": "L'ID con cui è stata avviata l'attività in tempo reale"
+                },
+                "title": {
+                    "name": "Titolo",
+                    "description": "Il titolo una volta terminata - quello che aveva se non indicato"
+                },
+                "message": {
+                    "name": "Messaggio finale",
+                    "description": "Mostrato una volta terminata, finché non viene chiusa"
+                },
+                "grace_period": {
+                    "name": "Periodo di tolleranza",
+                    "description": "Quanto resta il messaggio finale prima della chiusura - 30 secondi se la fine porta qualcosa di nuovo, altrimenti niente"
+                }
+            }
+        },
+        "live_status": {
+            "name": "Stato attività in tempo reale",
+            "description": "Cosa conserva Supernotify di un'attività in tempo reale, o di ognuna in corso o chiusa di recente",
+            "fields": {
+                "id": {
+                    "name": "ID dell'attività in tempo reale",
+                    "description": "Solo questa attività in tempo reale - tutte se non indicato"
+                }
+            }
         }
     },
     "config": {
@@ -636,6 +745,15 @@
         },
         "not_loaded": {
             "message": "Supernotify non è caricato, quindi questa azione non può essere eseguita finché non si avvia"
+        },
+        "live_unavailable": {
+            "message": "Le attività in tempo reale richiedono il transport Mobile Push, che è spento o non configurato"
+        },
+        "live_no_targets": {
+            "message": "Niente su cui mostrare l'attività in tempo reale {id} - nessun telefono in grado di mostrarla è stato trovato"
+        },
+        "live_not_started": {
+            "message": "Non esiste un'attività in tempo reale {id} - avviala prima con supernotify.live_start"
         }
     },
     "options": {

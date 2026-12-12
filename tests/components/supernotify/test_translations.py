@@ -63,6 +63,8 @@ EXPECTED_IDENTICAL_TO_ENGLISH = {
     ("nl", "services.notify.fields.camera_entity_id.name"),  # "Camera" is also the Dutch word for camera
     ("fr", "common.default_title"),  # "Notification" is also the French word for notification
     ("fr", "services.notify.fields.message.name"),  # "Message" is also the French word for message
+    ("fr", "services.live_start.fields.message.name"),  # "Message" is also the French word for message
+    ("fr", "services.live_update.fields.message.name"),  # "Message" is also the French word for message
     ("fr", "services.notify.fields.actions.name"),  # "Actions" is also the French word for actions
     ("fr", "services.notify.fields.dry_run.name"),  # "Simulation" is also the French word for simulation
     ("it", "entity.binary_sensor.scenario.name"),  # "scenario" stays English in Italian, see CLAUDE.md

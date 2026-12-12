@@ -1,0 +1,446 @@
+"""supernotify.live_start, live_update, live_end and live_status, from start to close (RFC0005)"""
+
+from __future__ import annotations
+
+import datetime as dt
+from typing import TYPE_CHECKING, Any
+
+import pytest
+import voluptuous as vol
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util import dt as dt_util
+
+from custom_components.supernotify import DOMAIN
+from custom_components.supernotify.live import (
+    CLOSED_KEEP,
+    GRACE_PERIOD_DEFAULT,
+    STALE_TIMEOUT_DEFAULT,
+    START_SETTLE,
+    LiveActivity,
+    companion_data,
+    live_capable,
+)
+from tests.components.supernotify.ha_testing import async_fire_time_changed
+
+from .integration.framework import House
+
+if TYPE_CHECKING:
+    from freezegun.api import FrozenDateTimeFactory
+    from homeassistant.core import HomeAssistant, ServiceCall
+
+    from custom_components.supernotify.engine import SupernotifyEngine
+
+IPHONE = "mobile_app_alice_iphone"
+OLD_IPHONE = "mobile_app_alice_old_iphone"
+PIXEL = "mobile_app_bob_pixel"
+
+
+async def _house(hass: HomeAssistant) -> House:
+    house = House(
+        users={"alice": "alice", "bob": "bob"},
+        apple_apps={"alice_iphone": "alice", "alice_old_iphone": "alice"},
+        android_apps={"bob_pixel": "bob"},
+        os_versions={"alice_iphone": "18.1", "alice_old_iphone": "16.4", "bob_pixel": "16"},
+        alexa_per_area=False,
+    )
+    await house.setup(hass)
+    return house
+
+
+def _engine(hass: HomeAssistant) -> SupernotifyEngine:
+    return hass.config_entries.async_entries(DOMAIN)[0].runtime_data
+
+
+def _pushes(house: House, service: str | None = None) -> list[ServiceCall]:
+    return [c for c in house.service_calls.get("notify", []) if service is None or c.service == service]
+
+
+async def _live(hass: HomeAssistant, action: str, data: dict[str, Any]) -> dict[str, Any]:
+    response = await hass.services.async_call(DOMAIN, action, data, blocking=True, return_response=True)
+    await hass.async_block_till_done()
+    assert response is not None
+    return dict(response)
+
+
+async def _later(hass: HomeAssistant, freezer: FrozenDateTimeFactory, delta: dt.timedelta) -> None:
+    freezer.tick(delta)
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+
+async def _started(hass: HomeAssistant, house: House, freezer: FrozenDateTimeFactory, **data: Any) -> None:
+    """Started, and past the time updates are held while it opens"""
+    await _live(hass, "live_start", {"id": "oven", "title": "Oven", "message": "Preheating", **data})
+    await _later(hass, freezer, START_SETTLE)
+    house.service_calls.clear()
+
+
+# which devices
+
+
+@pytest.mark.parametrize(
+    ("os_name", "os_version", "capable"),
+    [
+        ("iOS", "18.1", True),
+        ("iOS", "17.2", True),
+        ("iOS", "17.1.2", False),
+        ("iOS", None, False),
+        ("iPadOS", "17.4", True),
+        ("macOS", "26.0", True),
+        ("Android", "14", True),
+        ("Android", None, True),
+        ("watchOS", "11", False),
+        (None, None, False),
+    ],
+)
+def test_live_capable(os_name: str | None, os_version: str | None, capable: bool) -> None:
+    assert live_capable(os_name, os_version) is capable
+
+
+async def test_start_goes_to_every_capable_device_quietly(hass: HomeAssistant) -> None:
+    house = await _house(hass)
+
+    response = await _live(
+        hass, "live_start", {"id": "oven", "title": "Oven", "message": "Preheating", "icon": "mdi:stove"}
+    )
+
+    assert response == {"id": "oven", "state": "open", "targets": [IPHONE, PIXEL]}
+    assert sorted(c.service for c in _pushes(house)) == [IPHONE, PIXEL]
+    (push,) = _pushes(house, IPHONE)
+    assert push.data["message"] == "Preheating"
+    assert push.data["title"] == "Oven"
+    data = push.data["data"]
+    assert data["tag"] == "oven"
+    assert data["live_update"] is True
+    assert data["silent"] is True
+    assert data["alert_once"] is True
+    assert data["notification_icon"] == "mdi:stove"
+    assert data["sticky"] is True
+    # nothing about a live activity is a notification
+    assert _engine(hass).last_notification is None
+
+
+async def test_start_to_given_targets_as_given(hass: HomeAssistant) -> None:
+    house = await _house(hass)
+
+    response = await _live(
+        hass, "live_start", {"id": "oven", "message": "Preheating", "target": ["notify.mobile_app_alice_old_iphone"]}
+    )
+
+    # not thought able to show one, but it may
+    assert response["targets"] == [OLD_IPHONE]
+    assert [c.service for c in _pushes(house)] == [OLD_IPHONE]
+
+
+async def test_start_to_person_goes_to_their_capable_devices(hass: HomeAssistant) -> None:
+    house = await _house(hass)
+
+    response = await _live(hass, "live_start", {"id": "oven", "message": "Preheating", "target": ["person.alice"]})
+
+    assert response["targets"] == [IPHONE]
+    assert [c.service for c in _pushes(house)] == [IPHONE]
+
+
+async def test_start_with_nowhere_to_go_is_an_error(hass: HomeAssistant) -> None:
+    await _house(hass)
+
+    with pytest.raises(ServiceValidationError) as e:
+        await _live(hass, "live_start", {"id": "oven", "message": "Preheating", "target": ["person.nobody"]})
+    assert e.value.translation_key == "live_no_targets"
+
+
+async def test_start_needs_mobile_push_switched_on(hass: HomeAssistant) -> None:
+    await _house(hass)
+    _engine(hass).context.delivery_registry.transports["mobile_push"].enabled = False
+
+    with pytest.raises(ServiceValidationError) as e:
+        await _live(hass, "live_start", {"id": "oven", "message": "Preheating"})
+    assert e.value.translation_key == "live_unavailable"
+
+
+@pytest.mark.parametrize("live_id", ["has space", "dotted.id", "x" * 65, ""])
+async def test_id_must_suit_a_tag(hass: HomeAssistant, live_id: str) -> None:
+    await _house(hass)
+
+    with pytest.raises(vol.Invalid):
+        await _live(hass, "live_start", {"id": live_id, "message": "Preheating"})
+
+
+async def test_targets_only_on_the_start(hass: HomeAssistant) -> None:
+    await _house(hass)
+
+    with pytest.raises(vol.Invalid):
+        await _live(hass, "live_update", {"id": "oven", "target": ["person.alice"]})
+
+
+# updates
+
+
+async def test_update_held_while_it_opens_then_only_the_latest_sent(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    house = await _house(hass)
+    await _live(hass, "live_start", {"id": "oven", "title": "Oven", "message": "Preheating"})
+    house.service_calls.clear()
+
+    response = await _live(hass, "live_update", {"id": "oven", "progress": 10})
+    await _live(hass, "live_update", {"id": "oven", "progress": 20, "message": "Hot air"})
+
+    assert response["held"] is True
+    assert _pushes(house) == []
+
+    await _later(hass, freezer, START_SETTLE)
+
+    (push,) = _pushes(house, IPHONE)
+    assert push.data["message"] == "Hot air"
+    assert push.data["title"] == "Oven"
+    assert push.data["data"]["progress"] == 20
+
+
+async def test_update_keeps_what_it_leaves_out(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer, url="/dashboard-kitchen", icon="mdi:stove")
+
+    await _live(hass, "live_update", {"id": "oven", "progress": 40})
+
+    (push,) = _pushes(house, PIXEL)
+    assert push.data["title"] == "Oven"
+    assert push.data["message"] == "Preheating"
+    data = push.data["data"]
+    assert data["progress"] == 40
+    assert data["progress_max"] == 100
+    # tapping it goes on working on iOS only if it's sent each time
+    assert data["url"] == "/dashboard-kitchen"
+    assert data["clickAction"] == "/dashboard-kitchen"
+    assert data["notification_icon"] == "mdi:stove"
+    assert data["critical_text"] == "40%"
+    assert "chronometer" not in data
+
+
+async def test_update_with_finish_time_counts_down(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+    finish = dt_util.utcnow() + dt.timedelta(minutes=40)
+
+    await _live(hass, "live_update", {"id": "oven", "progress": 40, "finish_at": finish.isoformat()})
+
+    data = _pushes(house, IPHONE)[0].data["data"]
+    assert data["chronometer"] is True
+    assert data["when"] == int(finish.timestamp())
+    # the chip shows the countdown
+    assert "critical_text" not in data
+
+
+async def test_update_of_unknown_activity_is_an_error(hass: HomeAssistant) -> None:
+    await _house(hass)
+
+    with pytest.raises(ServiceValidationError) as e:
+        await _live(hass, "live_update", {"id": "oven", "progress": 40})
+    assert e.value.translation_key == "live_not_started"
+
+
+async def test_updates_go_where_the_start_went(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _live(hass, "live_start", {"id": "oven", "message": "Preheating", "target": ["person.bob"]})
+    await _later(hass, freezer, START_SETTLE)
+    house.service_calls.clear()
+
+    await _live(hass, "live_update", {"id": "oven", "progress": 40})
+
+    assert [c.service for c in _pushes(house)] == [PIXEL]
+
+
+# ending and closing
+
+
+async def test_end_with_new_message_shows_it_then_closes(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer, progress=90)
+
+    response = await _live(hass, "live_end", {"id": "oven", "message": "Oven is finished"})
+
+    assert response["state"] == "ending"
+    (final,) = _pushes(house, IPHONE)
+    assert final.data["message"] == "Oven is finished"
+    assert "progress" not in final.data["data"]
+    assert "critical_text" not in final.data["data"]
+    house.service_calls.clear()
+
+    await _later(hass, freezer, GRACE_PERIOD_DEFAULT)
+
+    (clear,) = _pushes(house, IPHONE)
+    assert clear.data == {"message": "clear_notification", "data": {"tag": "oven"}}
+    assert _engine(hass).live.activities["oven"].state == "closed"
+
+
+async def test_end_with_nothing_new_closes_at_once(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+
+    response = await _live(hass, "live_end", {"id": "oven"})
+
+    assert response["state"] == "closed"
+    assert [c.data["message"] for c in _pushes(house)] == ["clear_notification", "clear_notification"]
+
+
+async def test_end_with_grace_period_given(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+
+    await _live(hass, "live_end", {"id": "oven", "grace_period": {"minutes": 15}})
+    await _later(hass, freezer, dt.timedelta(minutes=14))
+
+    assert _engine(hass).live.activities["oven"].state == "ending"
+
+    await _later(hass, freezer, dt.timedelta(minutes=1))
+
+    assert _engine(hass).live.activities["oven"].state == "closed"
+
+
+async def test_end_while_opening_closes_at_once(hass: HomeAssistant) -> None:
+    house = await _house(hass)
+    await _live(hass, "live_start", {"id": "oven", "message": "Preheating"})
+    await _live(hass, "live_update", {"id": "oven", "progress": 10})
+    house.service_calls.clear()
+
+    # a final update could be taken by the iPhone as another start
+    response = await _live(hass, "live_end", {"id": "oven", "message": "Oven is finished"})
+
+    assert response["state"] == "closed"
+    assert {c.data["message"] for c in _pushes(house)} == {"clear_notification"}
+
+
+async def test_late_update_does_not_open_it_again(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+    await _live(hass, "live_end", {"id": "oven"})
+    house.service_calls.clear()
+
+    response = await _live(hass, "live_update", {"id": "oven", "progress": 100})
+
+    assert response["dropped"] is True
+    assert _pushes(house) == []
+
+
+async def test_closed_activity_forgotten_later(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+    await _live(hass, "live_end", {"id": "oven"})
+
+    await _later(hass, freezer, CLOSED_KEEP)
+
+    assert "oven" not in _engine(hass).live.activities
+
+
+async def test_stale_activity_closed_with_end_unknown(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+
+    await _later(hass, freezer, STALE_TIMEOUT_DEFAULT)
+
+    (final,) = _pushes(house, IPHONE)
+    assert final.data["message"] == "Ended, but the end wasn't reported"
+    assert _engine(hass).live.activities["oven"].end_reason == "stale"
+    house.service_calls.clear()
+
+    await _later(hass, freezer, GRACE_PERIOD_DEFAULT)
+
+    assert [c.data["message"] for c in _pushes(house, IPHONE)] == ["clear_notification"]
+
+
+async def test_stale_timeout_from_the_start(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer, stale_timeout={"hours": 3})
+
+    await _later(hass, freezer, STALE_TIMEOUT_DEFAULT)
+    assert _engine(hass).live.activities["oven"].state == "open"
+
+    await _later(hass, freezer, dt.timedelta(hours=2))
+    assert _engine(hass).live.activities["oven"].end_reason == "stale"
+
+
+async def test_update_puts_off_going_stale(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+
+    await _later(hass, freezer, STALE_TIMEOUT_DEFAULT / 2)
+    await _live(hass, "live_update", {"id": "oven", "progress": 50})
+    # past when it would have gone stale with no update
+    await _later(hass, freezer, STALE_TIMEOUT_DEFAULT * 3 / 4)
+
+    assert _engine(hass).live.activities["oven"].state == "open"
+
+
+async def test_start_again_closes_devices_left_out(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+
+    response = await _live(hass, "live_start", {"id": "oven", "message": "Preheating", "target": ["person.bob"]})
+
+    assert response["targets"] == [PIXEL]
+    assert [c.data["message"] for c in _pushes(house, IPHONE)] == ["clear_notification"]
+    assert [c.data["message"] for c in _pushes(house, PIXEL)] == ["Preheating"]
+
+
+async def test_start_again_while_ending_keeps_it_open(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+    await _live(hass, "live_end", {"id": "oven", "message": "Oven is finished"})
+
+    await _live(hass, "live_start", {"id": "oven", "message": "Preheating"})
+    house.service_calls.clear()
+    await _later(hass, freezer, GRACE_PERIOD_DEFAULT)
+
+    # the close due from the end is no longer
+    assert _pushes(house) == []
+    assert _engine(hass).live.activities["oven"].state == "open"
+
+
+# status, and through a restart
+
+
+async def test_status_reports_what_is_held(hass: HomeAssistant) -> None:
+    await _house(hass)
+    await _live(hass, "live_start", {"id": "oven", "title": "Oven", "message": "Preheating", "progress": 5})
+    await _live(hass, "live_start", {"id": "washer", "message": "Washing"})
+
+    one = await _live(hass, "live_status", {"id": "oven"})
+    every = await _live(hass, "live_status", {})
+
+    (oven,) = one["live"]
+    assert oven["state"] == "open"
+    assert oven["targets"] == [IPHONE, PIXEL]
+    assert oven["content"] == {"title": "Oven", "message": "Preheating", "progress": 5}
+    assert sorted(a["id"] for a in every["live"]) == ["oven", "washer"]
+
+
+async def test_kept_through_a_restart(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer, url="/dashboard-kitchen")
+    await _live(hass, "live_update", {"id": "oven", "progress": 40})
+    stored = [a.as_dict() for a in _engine(hass).live.activities.values()]
+    restored = LiveActivity.from_dict(stored[0])
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    house.service_calls.clear()
+
+    activity = _engine(hass).live.activities["oven"]
+    assert activity.as_dict() == restored.as_dict() if restored else False
+    await _live(hass, "live_update", {"id": "oven", "progress": 50})
+    push = _pushes(house, IPHONE)[0]
+    assert push.data["data"]["progress"] == 50
+    assert push.data["data"]["url"] == "/dashboard-kitchen"
+
+
+def test_companion_data_final_has_no_bar_or_countdown() -> None:
+    activity = LiveActivity(
+        id="oven", targets=[IPHONE], started_at=dt_util.utcnow(), stale_timeout=STALE_TIMEOUT_DEFAULT
+    )
+    content = {"progress": 90, "finish_at": dt_util.utcnow(), "url": "/x"}
+
+    data = companion_data(activity, content, final=True)
+
+    assert data["url"] == "/x"
+    assert not {"progress", "chronometer", "when", "critical_text"} & set(data)
