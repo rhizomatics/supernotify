@@ -1166,6 +1166,11 @@
         <changefreq>daily</changefreq>
     </url>
     <url>
+        <loc>https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/</loc>
+        <lastmod>2026-12-12</lastmod>
+        <changefreq>daily</changefreq>
+    </url>
+    <url>
         <loc>https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/</loc>
         <lastmod>2026-12-12</lastmod>
         <changefreq>daily</changefreq>

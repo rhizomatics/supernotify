@@ -33,6 +33,10 @@ To use any of these, prefix with `supernotify.`. Try them out via [Tools](https:
 | `silence`                        | Silence notifications until they are unsnoozed                                                                                                           |
 | `unsnooze`                       | Remove a snooze or silence                                                                                                                               |
 | `clear_snoozes`                  | Clear all active snoozes                                                                                                                                 |
+| `live_start`                     | Open a live activity on phones, see [Live Activities](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md)                      |
+| `live_update`                    | Update a live activity in place, quietly                                                                                                                 |
+| `live_end`                       | Show a live activity's final message, then close it                                                                                                      |
+| `live_status`                    | What Supernotify holds for live activities under way or recently closed                                                                                  |
 
 Administrators only
 
