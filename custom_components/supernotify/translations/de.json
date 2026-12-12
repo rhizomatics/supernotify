@@ -14,7 +14,8 @@
         "logbook_dupe": "hat das Duplikat \"{summary}\" übersprungen",
         "logbook_error": "konnte \"{summary}\" nicht senden",
         "logbook_notified": "hat über \"{summary}\" benachrichtigt",
-        "logbook_via": "{message} (über {deliveries})"
+        "logbook_via": "{message} (über {deliveries})",
+        "live_end_unknown": "Beendet, aber das Ende wurde nicht gemeldet"
     },
     "entity": {
         "binary_sensor": {
@@ -389,6 +390,114 @@
                     "description": "Nur Benachrichtigungen mit einer dieser Prioritäten."
                 }
             }
+        },
+        "live_start": {
+            "name": "Live-Aktivität starten",
+            "description": "Öffnet eine Live-Aktivität - eine Live-Aktivität auf iPhone und Mac, ein Live-Update auf Android - auf den Telefonen, die eine anzeigen können, aktualisiert mit live_update und geschlossen mit live_end. Sie macht nie einen Ton und wird nicht archiviert",
+            "fields": {
+                "id": {
+                    "name": "Kennung der Live-Aktivität",
+                    "description": "Verbindet Start, Aktualisierungen und Ende. Vom Aufrufer gewählt und in Home Assistant eindeutig, nur mit Buchstaben, Ziffern, - und _, bis zu 64 Zeichen"
+                },
+                "title": {
+                    "name": "Titel",
+                    "description": "Oben in der Live-Aktivität angezeigt"
+                },
+                "message": {
+                    "name": "Nachricht",
+                    "description": "Was gerade geschieht"
+                },
+                "progress": {
+                    "name": "Fortschritt",
+                    "description": "Wie weit es ist, in Prozent, als Balken angezeigt"
+                },
+                "finish_at": {
+                    "name": "Endzeit",
+                    "description": "Wann es voraussichtlich endet, als Countdown angezeigt"
+                },
+                "icon": {
+                    "name": "Symbol",
+                    "description": "Angezeigt, wo Platz dafür ist"
+                },
+                "url": {
+                    "name": "Link beim Tippen",
+                    "description": "Wohin ein Tippen auf die Live-Aktivität führt"
+                },
+                "target": {
+                    "name": "Ziele",
+                    "description": "Personen oder Telefone, auf denen sie angezeigt wird - alle Telefone jeder Person, die eine anzeigen können, wenn nicht angegeben"
+                },
+                "stale_timeout": {
+                    "name": "Zeitlimit ohne Aktualisierung",
+                    "description": "Wie lange sie ohne Aktualisierung bleiben kann, bevor sie als unbemerkt beendet geschlossen wird - eine Stunde, wenn nicht angegeben"
+                }
+            }
+        },
+        "live_update": {
+            "name": "Live-Aktivität aktualisieren",
+            "description": "Aktualisiert eine Live-Aktivität an Ort und Stelle, ohne Ton, auf den Telefonen, die ihr Start erreicht hat. Was fehlt, behält den zuletzt gesendeten Wert",
+            "fields": {
+                "id": {
+                    "name": "Kennung der Live-Aktivität",
+                    "description": "Die Kennung, mit der die Live-Aktivität gestartet wurde"
+                },
+                "title": {
+                    "name": "Titel",
+                    "description": "Oben in der Live-Aktivität angezeigt"
+                },
+                "message": {
+                    "name": "Nachricht",
+                    "description": "Was gerade geschieht"
+                },
+                "progress": {
+                    "name": "Fortschritt",
+                    "description": "Wie weit es ist, in Prozent, als Balken angezeigt"
+                },
+                "finish_at": {
+                    "name": "Endzeit",
+                    "description": "Wann es voraussichtlich endet, als Countdown angezeigt"
+                },
+                "icon": {
+                    "name": "Symbol",
+                    "description": "Angezeigt, wo Platz dafür ist"
+                },
+                "url": {
+                    "name": "Link beim Tippen",
+                    "description": "Wohin ein Tippen auf die Live-Aktivität führt"
+                }
+            }
+        },
+        "live_end": {
+            "name": "Live-Aktivität beenden",
+            "description": "Zeigt die letzte Nachricht einer Live-Aktivität und schließt sie dann auf den Telefonen, die ihr Start erreicht hat",
+            "fields": {
+                "id": {
+                    "name": "Kennung der Live-Aktivität",
+                    "description": "Die Kennung, mit der die Live-Aktivität gestartet wurde"
+                },
+                "title": {
+                    "name": "Titel",
+                    "description": "Der Titel nach dem Ende - der bisherige, wenn nicht angegeben"
+                },
+                "message": {
+                    "name": "Letzte Nachricht",
+                    "description": "Nach dem Ende angezeigt, bis sie geschlossen wird"
+                },
+                "grace_period": {
+                    "name": "Nachlaufzeit",
+                    "description": "Wie lange die letzte Nachricht bleibt, bevor sie geschlossen wird - 30 Sekunden, wenn das Ende etwas Neues zu sagen hat, sonst keine"
+                }
+            }
+        },
+        "live_status": {
+            "name": "Status der Live-Aktivität",
+            "description": "Was Supernotify zu einer Live-Aktivität speichert, oder zu jeder laufenden oder kürzlich geschlossenen",
+            "fields": {
+                "id": {
+                    "name": "Kennung der Live-Aktivität",
+                    "description": "Nur diese Live-Aktivität - alle, wenn nicht angegeben"
+                }
+            }
         }
     },
     "config": {
@@ -601,6 +710,15 @@
         },
         "not_loaded": {
             "message": "Supernotify ist nicht geladen, daher kann diese Aktion erst nach dem Start ausgeführt werden"
+        },
+        "live_unavailable": {
+            "message": "Live-Aktivitäten brauchen den Transport Mobile Push, der ausgeschaltet oder nicht eingerichtet ist"
+        },
+        "live_no_targets": {
+            "message": "Nichts, worauf die Live-Aktivität {id} angezeigt werden kann - kein Telefon gefunden, das eine anzeigen kann"
+        },
+        "live_not_started": {
+            "message": "Es gibt keine Live-Aktivität {id} - starte sie zuerst mit supernotify.live_start"
         }
     },
     "options": {

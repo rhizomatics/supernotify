@@ -49,7 +49,8 @@
         "logbook_dupe": "skipped duplicate \"{summary}\"",
         "logbook_error": "failed to send \"{summary}\"",
         "logbook_notified": "notified \"{summary}\"",
-        "logbook_via": "{message} via {deliveries}"
+        "logbook_via": "{message} via {deliveries}",
+        "live_end_unknown": "Ended, but the end wasn't reported"
     },
     "entity": {
         "binary_sensor": {
@@ -424,6 +425,114 @@
                     "description": "Return only notifications with one of these priorities."
                 }
             }
+        },
+        "live_start": {
+            "name": "Start live activity",
+            "description": "Open a live activity - a Live Activity on iPhone and Mac, a Live Update on Android - on the phones that can show one, to keep up to date with live_update and close with live_end. It never makes a sound, and isn't archived",
+            "fields": {
+                "id": {
+                    "name": "Live activity ID",
+                    "description": "Ties the start, updates and end together. Chosen by the caller and unique across Home Assistant, with only letters, digits, - and _, up to 64 characters"
+                },
+                "title": {
+                    "name": "Title",
+                    "description": "Shown at the top of the live activity"
+                },
+                "message": {
+                    "name": "Message",
+                    "description": "What is happening now"
+                },
+                "progress": {
+                    "name": "Progress",
+                    "description": "How far through, as a percentage, shown as a bar"
+                },
+                "finish_at": {
+                    "name": "Finish time",
+                    "description": "When it's expected to end, shown as a countdown"
+                },
+                "icon": {
+                    "name": "Icon",
+                    "description": "Shown where there's room for one"
+                },
+                "url": {
+                    "name": "Tap link",
+                    "description": "Where a tap on the live activity goes"
+                },
+                "target": {
+                    "name": "Targets",
+                    "description": "People or phones to show it on - every person's phones that can show one if not given"
+                },
+                "stale_timeout": {
+                    "name": "Stale timeout",
+                    "description": "How long it can go without an update before it's closed as having ended unseen - an hour if not given"
+                }
+            }
+        },
+        "live_update": {
+            "name": "Update live activity",
+            "description": "Update a live activity in place, quietly, on the phones its start reached. Anything left out keeps the value last sent",
+            "fields": {
+                "id": {
+                    "name": "Live activity ID",
+                    "description": "The ID the live activity was started with"
+                },
+                "title": {
+                    "name": "Title",
+                    "description": "Shown at the top of the live activity"
+                },
+                "message": {
+                    "name": "Message",
+                    "description": "What is happening now"
+                },
+                "progress": {
+                    "name": "Progress",
+                    "description": "How far through, as a percentage, shown as a bar"
+                },
+                "finish_at": {
+                    "name": "Finish time",
+                    "description": "When it's expected to end, shown as a countdown"
+                },
+                "icon": {
+                    "name": "Icon",
+                    "description": "Shown where there's room for one"
+                },
+                "url": {
+                    "name": "Tap link",
+                    "description": "Where a tap on the live activity goes"
+                }
+            }
+        },
+        "live_end": {
+            "name": "End live activity",
+            "description": "Show a live activity's final message, then close it on the phones its start reached",
+            "fields": {
+                "id": {
+                    "name": "Live activity ID",
+                    "description": "The ID the live activity was started with"
+                },
+                "title": {
+                    "name": "Title",
+                    "description": "The title once it has ended - the one it had if not given"
+                },
+                "message": {
+                    "name": "Final message",
+                    "description": "Shown once it has ended, until it's closed"
+                },
+                "grace_period": {
+                    "name": "Grace period",
+                    "description": "How long the final message stays before it's closed - 30 seconds if the end has something new to say, otherwise none"
+                }
+            }
+        },
+        "live_status": {
+            "name": "Live activity status",
+            "description": "What Supernotify holds for a live activity, or for every one under way or recently closed",
+            "fields": {
+                "id": {
+                    "name": "Live activity ID",
+                    "description": "Only this live activity - every one if not given"
+                }
+            }
         }
     },
     "config": {
@@ -751,6 +860,15 @@
         },
         "not_loaded": {
             "message": "Supernotify isn't loaded, so this action can't run until it starts"
+        },
+        "live_unavailable": {
+            "message": "Live activities need the Mobile Push transport, which is switched off or not set up"
+        },
+        "live_no_targets": {
+            "message": "Nothing to show live activity {id} on - no phone that can show one was found"
+        },
+        "live_not_started": {
+            "message": "There's no live activity {id} - start it with supernotify.live_start first"
         }
     },
     "selector": {

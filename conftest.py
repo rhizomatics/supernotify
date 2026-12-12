@@ -332,7 +332,7 @@ def mock_context(
     return context
 
 
-def test_image(format: str = "jpeg") -> TestImage:  # ruff: ignore[pytest-parameter-with-default-argument]
+def test_image(format: str = "jpeg") -> TestImage:  # ruff: ignore[pytest-parameter-with-default-value]
     path = IMAGE_PATH / f"example_image.{format}"
     return TestImage(io.FileIO(path, "rb").readall(), path, format, f"image/{format}")
 

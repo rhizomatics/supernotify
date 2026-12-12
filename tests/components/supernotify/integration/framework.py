@@ -44,6 +44,7 @@ class House:
         demo: bool = False,
         alexa_per_area: bool = True,
         stub_send_message: bool = True,
+        os_versions: dict[str, str] | None = None,
     ) -> None:
         # Supernotify YAML config, or None for a zero-YAML install
         self.config: str | None = config
@@ -70,6 +71,8 @@ class House:
         # mobile_apps: device name -> owning account name from `users`
         self.apple_apps: dict[str, str] = apple_apps or {}
         self.android_apps: dict[str, str] = android_apps or {}
+        # device name -> the OS version its Companion App registers, none if not given
+        self.os_versions: dict[str, str] = os_versions or {}
         # cameras/pirs: entity name -> optional area slug from `areas`
         self._cameras: dict[str, str | None] = cameras or {}
         self.pirs: dict[str, str | None] = pirs or {}
@@ -130,6 +133,7 @@ class House:
                     os_name="Android",
                     device_name=device_name,
                     user_id=self.user_ids[owner],
+                    os_version=self.os_versions.get(device_name),
                 )
             await async_setup_component(hass, "mobile_app", {"mobile_app": {}})
 
@@ -144,6 +148,7 @@ class House:
                     manufacturer="Apple",
                     device_name=device_name,
                     user_id=self.user_ids[owner],
+                    os_version=self.os_versions.get(device_name),
                 )
 
         for account_name, person_slug in self.users.items():

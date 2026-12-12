@@ -14,7 +14,8 @@
         "logbook_dupe": "pominięto duplikat \"{summary}\"",
         "logbook_error": "nie udało się wysłać \"{summary}\"",
         "logbook_notified": "powiadomiono \"{summary}\"",
-        "logbook_via": "{message} przez {deliveries}"
+        "logbook_via": "{message} przez {deliveries}",
+        "live_end_unknown": "Zakończona, ale koniec nie został zgłoszony"
     },
     "entity": {
         "binary_sensor": {
@@ -389,6 +390,114 @@
                     "description": "Tylko powiadomienia z jednym z tych priorytetów."
                 }
             }
+        },
+        "live_start": {
+            "name": "Rozpocznij aktywność na żywo",
+            "description": "Otwiera aktywność na żywo - Aktywność na żywo na iPhonie i Macu, Live Update na Androidzie - na telefonach, które mogą ją pokazać, aktualizowaną przez live_update i zamykaną przez live_end. Nigdy nie wydaje dźwięku i nie jest archiwizowana",
+            "fields": {
+                "id": {
+                    "name": "Identyfikator aktywności na żywo",
+                    "description": "Łączy start, aktualizacje i koniec. Wybierany przez wywołującego i unikalny w Home Assistant, tylko litery, cyfry, - i _, do 64 znaków"
+                },
+                "title": {
+                    "name": "Tytuł",
+                    "description": "Pokazywany u góry aktywności na żywo"
+                },
+                "message": {
+                    "name": "Wiadomość",
+                    "description": "Co dzieje się teraz"
+                },
+                "progress": {
+                    "name": "Postęp",
+                    "description": "Jak daleko, w procentach, pokazywany jako pasek"
+                },
+                "finish_at": {
+                    "name": "Czas zakończenia",
+                    "description": "Kiedy ma się zakończyć, pokazywany jako odliczanie"
+                },
+                "icon": {
+                    "name": "Ikona",
+                    "description": "Pokazywana tam, gdzie jest na nią miejsce"
+                },
+                "url": {
+                    "name": "Link po dotknięciu",
+                    "description": "Dokąd prowadzi dotknięcie aktywności na żywo"
+                },
+                "target": {
+                    "name": "Cele",
+                    "description": "Osoby lub telefony, na których ją pokazać - wszystkie telefony każdej osoby, które mogą ją pokazać, jeśli nie podano"
+                },
+                "stale_timeout": {
+                    "name": "Limit czasu bez aktualizacji",
+                    "description": "Jak długo może trwać bez aktualizacji, zanim zostanie zamknięta jako zakończona niezauważenie - godzina, jeśli nie podano"
+                }
+            }
+        },
+        "live_update": {
+            "name": "Aktualizuj aktywność na żywo",
+            "description": "Aktualizuje aktywność na żywo w miejscu, po cichu, na telefonach, do których dotarł jej start. Pominięte pola zachowują ostatnio wysłaną wartość",
+            "fields": {
+                "id": {
+                    "name": "Identyfikator aktywności na żywo",
+                    "description": "Identyfikator, z którym rozpoczęto aktywność na żywo"
+                },
+                "title": {
+                    "name": "Tytuł",
+                    "description": "Pokazywany u góry aktywności na żywo"
+                },
+                "message": {
+                    "name": "Wiadomość",
+                    "description": "Co dzieje się teraz"
+                },
+                "progress": {
+                    "name": "Postęp",
+                    "description": "Jak daleko, w procentach, pokazywany jako pasek"
+                },
+                "finish_at": {
+                    "name": "Czas zakończenia",
+                    "description": "Kiedy ma się zakończyć, pokazywany jako odliczanie"
+                },
+                "icon": {
+                    "name": "Ikona",
+                    "description": "Pokazywana tam, gdzie jest na nią miejsce"
+                },
+                "url": {
+                    "name": "Link po dotknięciu",
+                    "description": "Dokąd prowadzi dotknięcie aktywności na żywo"
+                }
+            }
+        },
+        "live_end": {
+            "name": "Zakończ aktywność na żywo",
+            "description": "Pokazuje końcową wiadomość aktywności na żywo, a potem zamyka ją na telefonach, do których dotarł jej start",
+            "fields": {
+                "id": {
+                    "name": "Identyfikator aktywności na żywo",
+                    "description": "Identyfikator, z którym rozpoczęto aktywność na żywo"
+                },
+                "title": {
+                    "name": "Tytuł",
+                    "description": "Tytuł po zakończeniu - dotychczasowy, jeśli nie podano"
+                },
+                "message": {
+                    "name": "Końcowa wiadomość",
+                    "description": "Pokazywana po zakończeniu, aż do zamknięcia"
+                },
+                "grace_period": {
+                    "name": "Okres karencji",
+                    "description": "Jak długo końcowa wiadomość zostaje przed zamknięciem - 30 sekund, jeśli koniec przynosi coś nowego, w przeciwnym razie wcale"
+                }
+            }
+        },
+        "live_status": {
+            "name": "Stan aktywności na żywo",
+            "description": "Co Supernotify przechowuje o aktywności na żywo, lub o każdej trwającej albo niedawno zamkniętej",
+            "fields": {
+                "id": {
+                    "name": "Identyfikator aktywności na żywo",
+                    "description": "Tylko ta aktywność na żywo - wszystkie, jeśli nie podano"
+                }
+            }
         }
     },
     "config": {
@@ -601,6 +710,15 @@
         },
         "not_loaded": {
             "message": "Supernotify nie jest załadowany, więc ta akcja nie może zostać wykonana, dopóki się nie uruchomi"
+        },
+        "live_unavailable": {
+            "message": "Aktywności na żywo wymagają transportu Mobile Push, który jest wyłączony lub nieskonfigurowany"
+        },
+        "live_no_targets": {
+            "message": "Nie ma gdzie pokazać aktywności na żywo {id} - nie znaleziono telefonu, który może ją pokazać"
+        },
+        "live_not_started": {
+            "message": "Nie ma aktywności na żywo {id} - najpierw rozpocznij ją przez supernotify.live_start"
         }
     },
     "options": {

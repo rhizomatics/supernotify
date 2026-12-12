@@ -59,7 +59,7 @@ from custom_components.supernotify.const import (
 from custom_components.supernotify.context import Context
 from custom_components.supernotify.delivery import Delivery, DeliveryRegistry
 from custom_components.supernotify.engine import TRANSPORTS
-from custom_components.supernotify.hass_api import ATTR_OS_NAME, HomeAssistantAPI
+from custom_components.supernotify.hass_api import ATTR_OS_NAME, ATTR_OS_VERSION, HomeAssistantAPI
 from custom_components.supernotify.media_grab import MediaStorage
 from custom_components.supernotify.notification import Notification
 from custom_components.supernotify.people import PeopleRegistry
@@ -565,6 +565,7 @@ def register_mobile_app(
     source: str = "unit_test",
     os_name: str = "iOS",
     user_id: str | None = None,
+    os_version: str | None = None,
 ) -> DeviceEntry | None:
     """person=None registers the device against a bare user_id, with no Person entity at all -
     as real HA mobile_app itself only requires a User (see CONF_USER_ID in const.py). A user_id
@@ -586,7 +587,7 @@ def register_mobile_app(
 
     config_entry = config_entries.ConfigEntry(
         domain=domain,
-        data={ATTR_USER_ID: user_id, ATTR_OS_NAME: os_name},
+        data={ATTR_USER_ID: user_id, ATTR_OS_NAME: os_name, **({ATTR_OS_VERSION: os_version} if os_version else {})},
         version=1,
         minor_version=1,
         unique_id=None,

@@ -66,6 +66,7 @@ from .context import Context
 from .delivery import DeliveryRegistry
 from .exceptions import UncategorizedTargetError
 from .hass_api import HomeAssistantAPI
+from .live import LiveTracker
 from .media_grab import MediaStorage
 from .model import ConditionVariables, SuppressionReason
 from .notification import Notification
@@ -163,6 +164,8 @@ class SupernotifyEngine:
             cameras=cameras,
             caller_templates=caller_templates,
         )
+        # the live activities under way, kept apart from notifications, see live.py
+        self.live = LiveTracker(hass_api, people_registry, self.context.delivery_registry)
 
     async def initialize(self) -> None:
         await self.context.initialize()
@@ -177,6 +180,7 @@ class SupernotifyEngine:
         await self.context.archive.initialize()
         await self.context.media_storage.initialize(self.context.hass_api)
         await self.context.snoozer.initialize(self.context.hass_api)
+        await self.live.initialize()
 
         # Every entity - switches, binary_sensors and counters - is a real platform entity, added
         # once this method returns (see __init__.py), and keeps its own state current
@@ -206,6 +210,7 @@ class SupernotifyEngine:
 
     def shutdown(self) -> None:
         self.context.receipts.abandon()
+        self.live.shutdown()
         self.context.hass_api.disconnect()
         _LOGGER.info("SUPERNOTIFY Shut down")
 
@@ -523,6 +528,7 @@ class SupernotifyEngine:
         _LOGGER.info("SUPERNOTIFY Housekeeping starting as scheduled at %s", now)
         await self.context.archive.cleanup()
         self.context.snoozer.purge_snoozes()
+        self.live.purge()
         await self.context.media_storage.cleanup()
         _LOGGER.info("SUPERNOTIFY Housekeeping completed")
 

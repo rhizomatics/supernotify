@@ -65,6 +65,19 @@ from .const import (
     OVERRIDE_KINDS,
 )
 from .engine import SupernotifyEngine
+from .live import (
+    ATTR_FINISH_AT,
+    ATTR_GRACE_PERIOD,
+    ATTR_ICON,
+    ATTR_LIVE_ID,
+    ATTR_MESSAGE,
+    ATTR_PROGRESS,
+    ATTR_STALE_TIMEOUT,
+    ATTR_TARGET,
+    ATTR_TITLE,
+    ATTR_URL,
+    LIVE_ID_PATTERN,
+)
 from .model import CommandType, QualifiedTargetType, RecipientType
 from .schema import ACTION_DATA_FIELDS, NOTIFY_ACTION_SCHEMA
 from .snoozer import SNOOZE_SCOPES, snooze_name_error
@@ -206,6 +219,35 @@ SNOOZE_ACTIONS: Final[dict[str, tuple[CommandType, vol.Schema]]] = {
     "silence": (CommandType.SILENCE, vol.Schema({**SNOOZE_TARGET_FIELDS, vol.Optional("reason"): cv.string})),
     "unsnooze": (CommandType.NORMAL, vol.Schema(SNOOZE_TARGET_FIELDS)),
 }
+
+# supernotify.live_start, live_update, live_end and live_status, see live.py
+LIVE_ID_FIELD: Final = vol.All(cv.string, vol.Match(LIVE_ID_PATTERN))
+LIVE_CONTENT_FIELDS: Final[dict[vol.Marker, Any]] = {
+    vol.Optional(ATTR_TITLE): cv.string,
+    vol.Optional(ATTR_MESSAGE): cv.string,
+    vol.Optional(ATTR_PROGRESS): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+    vol.Optional(ATTR_FINISH_AT): cv.datetime,
+    vol.Optional(ATTR_ICON): cv.icon,
+    vol.Optional(ATTR_URL): cv.string,
+}
+LIVE_START_SCHEMA: Final = vol.Schema({
+    vol.Required(ATTR_LIVE_ID): LIVE_ID_FIELD,
+    **LIVE_CONTENT_FIELDS,
+    vol.Required(ATTR_MESSAGE): cv.string,
+    # targets only on the start, every later call going to the devices it reached
+    vol.Optional(ATTR_TARGET): vol.Any(
+        vol.All(cv.ensure_list, [cv.string]), {cv.string: vol.Any(cv.string, [cv.string])}
+    ),
+    vol.Optional(ATTR_STALE_TIMEOUT): vol.All(cv.time_period, cv.positive_timedelta),
+})
+LIVE_UPDATE_SCHEMA: Final = vol.Schema({vol.Required(ATTR_LIVE_ID): LIVE_ID_FIELD, **LIVE_CONTENT_FIELDS})
+LIVE_END_SCHEMA: Final = vol.Schema({
+    vol.Required(ATTR_LIVE_ID): LIVE_ID_FIELD,
+    vol.Optional(ATTR_TITLE): cv.string,
+    vol.Optional(ATTR_MESSAGE): cv.string,
+    vol.Optional(ATTR_GRACE_PERIOD): cv.time_period,
+})
+LIVE_STATUS_SCHEMA: Final = vol.Schema({vol.Optional(ATTR_LIVE_ID): LIVE_ID_FIELD})
 
 ATTR_KIND: Final[str] = "kind"
 RESET_OVERRIDES_SCHEMA: Final = vol.Schema({vol.Optional(ATTR_KIND): vol.In(OVERRIDE_KINDS)})
@@ -475,6 +517,19 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             "days": engine.context.archive.archive_days if days is None else days,
         }
 
+    async def action_live_start(call: ServiceCall) -> dict[str, Any]:
+        return await _loaded_engine(hass).live.start(dict(call.data), call.context)
+
+    async def action_live_update(call: ServiceCall) -> dict[str, Any]:
+        return await _loaded_engine(hass).live.update(dict(call.data), call.context)
+
+    async def action_live_end(call: ServiceCall) -> dict[str, Any]:
+        return await _loaded_engine(hass).live.end(dict(call.data), call.context)
+
+    async def supplemental_action_live_status(call: ServiceCall) -> dict[str, Any]:
+        # a coroutine, as an admin action gives no response from a callback
+        return {"live": _loaded_engine(hass).live.status(call.data.get(ATTR_LIVE_ID))}
+
     async def supplemental_action_purge_media(call: ServiceCall) -> dict[str, Any]:
         engine = _loaded_engine(hass)
         days = call.data.get("days")
@@ -595,6 +650,23 @@ def async_setup_actions(hass: HomeAssistant) -> None:
         "purge_media",
         supplemental_action_purge_media,
         schema=ANY_DATA_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    for action_name, handler, schema in (
+        ("live_start", action_live_start, LIVE_START_SCHEMA),
+        ("live_update", action_live_update, LIVE_UPDATE_SCHEMA),
+        ("live_end", action_live_end, LIVE_END_SCHEMA),
+    ):
+        hass.services.async_register(
+            DOMAIN, action_name, handler, schema=schema, supports_response=SupportsResponse.OPTIONAL
+        )
+    # gives back what live activities show, so for administrators only
+    async_register_admin_service(
+        hass,
+        DOMAIN,
+        "live_status",
+        supplemental_action_live_status,
+        schema=LIVE_STATUS_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(

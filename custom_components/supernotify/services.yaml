@@ -363,3 +363,124 @@ purge_archive:
         number:
           min: 0
           unit_of_measurement: days
+live_start:
+  fields:
+    id:
+      required: true
+      example: appliance_01M4AHCN
+      selector:
+        text:
+    title:
+      required: false
+      example: Oven
+      selector:
+        text:
+    message:
+      required: true
+      example: Preheating
+      selector:
+        text:
+    progress:
+      required: false
+      example: 40
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+          mode: box
+    finish_at:
+      required: false
+      selector:
+        datetime:
+    icon:
+      required: false
+      example: mdi:stove
+      selector:
+        icon:
+    url:
+      required: false
+      example: /dashboard-kitchen
+      selector:
+        text:
+    target:
+      required: false
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: person
+            - domain: notify
+              integration: mobile_app
+    stale_timeout:
+      required: false
+      selector:
+        duration:
+live_update:
+  fields:
+    id:
+      required: true
+      example: appliance_01M4AHCN
+      selector:
+        text:
+    title:
+      required: false
+      example: Oven
+      selector:
+        text:
+    message:
+      required: false
+      example: Hot air 180°C
+      selector:
+        text:
+    progress:
+      required: false
+      example: 40
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+          mode: box
+    finish_at:
+      required: false
+      selector:
+        datetime:
+    icon:
+      required: false
+      example: mdi:stove
+      selector:
+        icon:
+    url:
+      required: false
+      example: /dashboard-kitchen
+      selector:
+        text:
+live_end:
+  fields:
+    id:
+      required: true
+      example: appliance_01M4AHCN
+      selector:
+        text:
+    title:
+      required: false
+      example: Oven
+      selector:
+        text:
+    message:
+      required: false
+      example: Oven is finished
+      selector:
+        text:
+    grace_period:
+      required: false
+      selector:
+        duration:
+live_status:
+  fields:
+    id:
+      required: false
+      example: appliance_01M4AHCN
+      selector:
+        text:

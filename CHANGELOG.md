@@ -4,6 +4,13 @@
 
 [Camera Auto Notify](https://camera-autonotify.rhizomatics.org.uk/) automatic notifications from security cameras, so far supporting Frigate, OpenALPR and ANPR2MQTT. No blueprints, no automations, no YAML.
 
+# v2.21.0
+
+## ✨ Enhancements
+### Live Activities (early access)
+- New `supernotify.live_start`, `live_update` and `live_end` actions start a Live Activity on iPhone, iPad and Mac, or a Live Update on Android, update it in place, and end it, with `live_status` to see what's under way. Supernotify keeps which phones each reached, through a restart, holds updates while an iPhone opens one, and closes any a caller leaves open. They're quiet, and skip deliveries, scenarios, the duplicate check and the archive. See [Live Activities](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/) and [RFC0005](https://supernotify.rhizomatics.org.uk/latest/developer/rfcs/0005-supernotify-tracked-notifications/)
+- Nothing else changes: live activities sent through `supernotify.notify` with mobile push data work as before
+
 # v2.20.1
 
 ## 🚨 Breaking changes

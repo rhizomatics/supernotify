@@ -14,7 +14,8 @@
         "logbook_dupe": "heeft duplicaat \"{summary}\" overgeslagen",
         "logbook_error": "kon \"{summary}\" niet verzenden",
         "logbook_notified": "heeft \"{summary}\" gemeld",
-        "logbook_via": "{message} (via {deliveries})"
+        "logbook_via": "{message} (via {deliveries})",
+        "live_end_unknown": "Geëindigd, maar het einde is niet gemeld"
     },
     "entity": {
         "binary_sensor": {
@@ -389,6 +390,114 @@
                     "description": "Alleen meldingen met een van deze prioriteiten."
                 }
             }
+        },
+        "live_start": {
+            "name": "Live-activiteit starten",
+            "description": "Opent een live-activiteit - een Live Activity op iPhone en Mac, een Live Update op Android - op de telefoons die er een kunnen tonen, bij te werken met live_update en te sluiten met live_end. Maakt nooit geluid en wordt niet gearchiveerd",
+            "fields": {
+                "id": {
+                    "name": "Kenmerk van de live-activiteit",
+                    "description": "Verbindt start, updates en einde. Gekozen door de aanroeper en uniek in Home Assistant, met alleen letters, cijfers, - en _, tot 64 tekens"
+                },
+                "title": {
+                    "name": "Titel",
+                    "description": "Bovenaan de live-activiteit getoond"
+                },
+                "message": {
+                    "name": "Bericht",
+                    "description": "Wat er nu gebeurt"
+                },
+                "progress": {
+                    "name": "Voortgang",
+                    "description": "Hoe ver het is, als percentage, getoond als balk"
+                },
+                "finish_at": {
+                    "name": "Eindtijd",
+                    "description": "Wanneer het naar verwachting eindigt, getoond als aftelling"
+                },
+                "icon": {
+                    "name": "Pictogram",
+                    "description": "Getoond waar er ruimte voor is"
+                },
+                "url": {
+                    "name": "Link bij tikken",
+                    "description": "Waar een tik op de live-activiteit naartoe gaat"
+                },
+                "target": {
+                    "name": "Doelen",
+                    "description": "Personen of telefoons om hem op te tonen - alle telefoons van iedereen die er een kunnen tonen als niet opgegeven"
+                },
+                "stale_timeout": {
+                    "name": "Time-out zonder update",
+                    "description": "Hoe lang hij zonder update kan blijven voordat hij wordt gesloten als ongezien geëindigd - een uur als niet opgegeven"
+                }
+            }
+        },
+        "live_update": {
+            "name": "Live-activiteit bijwerken",
+            "description": "Werkt een live-activiteit ter plekke bij, zonder geluid, op de telefoons die de start bereikte. Wat ontbreekt houdt de laatst verzonden waarde",
+            "fields": {
+                "id": {
+                    "name": "Kenmerk van de live-activiteit",
+                    "description": "Het kenmerk waarmee de live-activiteit is gestart"
+                },
+                "title": {
+                    "name": "Titel",
+                    "description": "Bovenaan de live-activiteit getoond"
+                },
+                "message": {
+                    "name": "Bericht",
+                    "description": "Wat er nu gebeurt"
+                },
+                "progress": {
+                    "name": "Voortgang",
+                    "description": "Hoe ver het is, als percentage, getoond als balk"
+                },
+                "finish_at": {
+                    "name": "Eindtijd",
+                    "description": "Wanneer het naar verwachting eindigt, getoond als aftelling"
+                },
+                "icon": {
+                    "name": "Pictogram",
+                    "description": "Getoond waar er ruimte voor is"
+                },
+                "url": {
+                    "name": "Link bij tikken",
+                    "description": "Waar een tik op de live-activiteit naartoe gaat"
+                }
+            }
+        },
+        "live_end": {
+            "name": "Live-activiteit beëindigen",
+            "description": "Toont het laatste bericht van een live-activiteit en sluit hem daarna op de telefoons die de start bereikte",
+            "fields": {
+                "id": {
+                    "name": "Kenmerk van de live-activiteit",
+                    "description": "Het kenmerk waarmee de live-activiteit is gestart"
+                },
+                "title": {
+                    "name": "Titel",
+                    "description": "De titel na het einde - de vorige als niet opgegeven"
+                },
+                "message": {
+                    "name": "Laatste bericht",
+                    "description": "Getoond na het einde, tot hij wordt gesloten"
+                },
+                "grace_period": {
+                    "name": "Uitlooptijd",
+                    "description": "Hoe lang het laatste bericht blijft voordat hij sluit - 30 seconden als het einde iets nieuws meldt, anders niets"
+                }
+            }
+        },
+        "live_status": {
+            "name": "Status van live-activiteit",
+            "description": "Wat Supernotify van een live-activiteit bijhoudt, of van elke lopende of onlangs gesloten",
+            "fields": {
+                "id": {
+                    "name": "Kenmerk van de live-activiteit",
+                    "description": "Alleen deze live-activiteit - alle als niet opgegeven"
+                }
+            }
         }
     },
     "config": {
@@ -601,6 +710,15 @@
         },
         "not_loaded": {
             "message": "Supernotify is niet geladen, dus deze actie kan pas worden uitgevoerd als het is gestart"
+        },
+        "live_unavailable": {
+            "message": "Live-activiteiten hebben het transport Mobile Push nodig, dat uit staat of niet is ingesteld"
+        },
+        "live_no_targets": {
+            "message": "Niets om live-activiteit {id} op te tonen - geen telefoon gevonden die er een kan tonen"
+        },
+        "live_not_started": {
+            "message": "Er is geen live-activiteit {id} - start hem eerst met supernotify.live_start"
         }
     },
     "options": {

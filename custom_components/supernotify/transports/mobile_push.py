@@ -166,6 +166,7 @@ class MobilePushTransport(Transport):
             | TransportFeature.IMAGES
             | TransportFeature.VIDEO
             | TransportFeature.SNAPSHOT_IMAGE
+            | TransportFeature.LIVE
         )
 
     def extra_attributes(self) -> dict[str, Any]:

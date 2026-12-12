@@ -68,6 +68,7 @@ class TransportFeature(IntFlag):
     SPOKEN = 128
     SOUND = 256  # sirens, chimes, buzzers, all non-spoken audio
     EXTRA_IMAGES = 512  # sends the images of a `media` list after the first, where others send only the first
+    LIVE = 1024  # shows live activities, started, updated in place and ended by the supernotify.live_* actions
 
 
 class TransportConfig:
