@@ -16,8 +16,8 @@ Decision is made directly in the module.
 
 ### Advanced
 - Free text YAML for delivery and media, and selectors for action groups
-  - Consider supporting only presets (see [RFC0014 - Presets](./0014-presets.md)) 
-    - UX penalty that two steps are required for a rule (and possibly more presets created than necessary, for one off rules), but with benefit of simpler form. 
+  - Consider supporting only presets (see [RFC0014 - Presets](./0014-presets.md))
+    - UX penalty that two steps are required for a rule (and possibly more presets created than necessary, for one off rules), but with benefit of simpler form.
     - This may be solved within ConfigFlow by allowing a new preset to be created inside the rule.
 ### Simple
 - Pre-canned action-like outcomes
