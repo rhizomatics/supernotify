@@ -69,7 +69,7 @@ UI-only alternatives to scenarios and deliveries, for people who never write YAM
 
 ### Live Notifications
 
-Supernotify owns the start, update, end and close of a Live Activity, Live Update or persistent notification, from one `live:` mapping on the notify action and a `mobile_live` transport.
+Supernotify owns the start, update, end and close of a Live Activity or Live Update, through four actions: `live_start`, `live_update`, `live_end` and `live_status`. Updates and ends go only to the devices the start reached, send no standard notification and aren't archived, and Supernotify closes any activity a caller leaves open. Deliveries, scenarios, other transports and a `live:` shortcut on the notify action are later phases.
 [RFC0005](../developer/rfcs/0005-supernotify-tracked-notifications.md)
 
 

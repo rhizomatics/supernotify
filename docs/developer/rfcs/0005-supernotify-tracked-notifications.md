@@ -1,7 +1,8 @@
 # RFC 0005: Live Notifications in Supernotify
 
 2026-10-07 · Jey Burrows · Status: Draft.
-Revised 2026-10-12 after Appliance Auto Notify v0.7.0, [#254](https://github.com/rhizomatics/supernotify/issues/254) and [appliances_autonotify#4](https://github.com/rhizomatics/appliances_autonotify/issues/4)
+Revised 2026-10-12 after Appliance Auto Notify v0.7.0, [#254](https://github.com/rhizomatics/supernotify/issues/254) and [appliances_autonotify#4](https://github.com/rhizomatics/appliances_autonotify/issues/4).
+Revised 2026-12-12: the [Revised Proposal](#revised-proposal) replaces the [Original Proposal](#original-proposal-superseded).
 
 ## Requirement
 
@@ -11,37 +12,170 @@ Today the caller has to build that lifecycle itself out of mobile push details, 
 
 ## Revised Proposal
 
-New actions to manage live activities
+Four new actions, beside `supernotify.notify`, manage live activities. It is the simplest version that lets Appliance Auto Notify drop its knowledge of how a live activity is started, updated and closed, and stops progress updates filling the archive.
 
-`supernotify.live_start`
-`supernotify.live_end`
-`supernotify.live_update`
-`supernotify.live_status`
+It aims to:
 
-These end and update don't generate notifications and archives, although optional debug trace.
+- Remove Appliance Auto Notify's overrides for duplicate handling, `force_resend` and `delivery_selection: fixed`
+- Remove the archived notification for every 80%, 85%, ... update
+- Remove the need for callers to know the close procedure
+- Send live calls only to devices that can show a live activity, so Alexa never reads out "80%"
 
-`live_start` returns a tracker ID used for subsequent updates and to end. It contains a superset of fields needed by Apple or Android and uses common terms so that a single call can go to a mix of Apple and Android devices and both behave sensibly even if no platform-specific fields provided. This doesn't preclude adding platform tweaks on top of basic notification, and offering an `extra_data` for any new features not yet exposed by Supernotify.
+### Out of scope
 
-A shortcut form can be included in an existing notification, under a `live:` key. This can take a `start` section, or an `update` or `end` either of which require a tracker. They are identical to the stand alone action, used to simplify automation calls and can share message/targets.
+The first version is deliberately small, and needs no YAML. It leaves room for the simplifications already planned, such as [Presets, Rules and Groups](../../help/roadmap.md#presets-rules-and-groups).
 
-`live_status` reports the state held by Supernotify for the live activity.
+- **Deliveries and scenarios.** Live actions do not use delivery selection or scenarios. Anyone who wants them can keep using `supernotify.notify` with mobile push data, which works for live activities today.
+- **Choice of transport.** Mobile push is the only realistic transport for now. Persistent notifications and others are a later phase.
+- **The `live:` shortcut** in `supernotify.notify`, see [Later phases](#later-phases).
 
-No new transports. Transports that can handle live have a feature enum flag.
+### Assumptions
 
-This will be the simplest implementation that aims to:
+- **Minimal impact on existing code.** The live actions are almost entirely new code. They share what already exists, such as `hass_api`, device discovery and target handling, but leave the notify pipeline, deliveries, scenarios and the archive unchanged.
 
-- Remove overrides from AutoNotify for dupe handling
-- Remove noisy archives for 80%, 85%, ... updates
-- Remove need for upstream callers to know about weird close procedures
-- Live actions go solely to the live activity/update enabled devices, no chance of Alexa trying to read out 80%
+### Actions
 
-If an AutoNotify has been asked to only send Live and no regular notification, then the new actions could be used. If user wants start/end regular notifications too, then either form can be used.
+| Action                   | What it does                                                                                                               | Response                     |
+|--------------------------|----------------------------------------------------------------------------------------------------------------------------|------------------------------|
+| `supernotify.live_start`  | Opens a live activity on each target, and records the targets and content.                                                  | Optional                     |
+| `supernotify.live_update` | Updates the activity in place, quietly, on the targets recorded at the start.                                              | Optional                     |
+| `supernotify.live_end`    | Sends the final content to the recorded targets, then closes the activity after a grace period.                           | Optional                     |
+| `supernotify.live_status` | Reports what Supernotify holds for one id, or for every open activity. For debugging, by people or agents.                | The records                  |
 
-State for in progress trackers should be managed as per snoozes, so survives Supernotify or HA restarts, and gets auto cleaned up. Two types of auto clean up - a) making sure that dead live activities aren't left unclosed on users devices, and b) avoiding build up of resource in Supernotify.
+None of them sends a standard notification or writes to the archive. Each call can be followed in the Home Assistant trace of the automation or script that made it, and in the debug log. A dedicated live archive is possible later, if the trace turns out not to be enough.
 
-Archiving to existing archiver only happen as a side-effect of a `live` block in a regular notification. Preference for live only calls is to rely on Home Assistant tracing - if this is not feasible then optional log level for seeing changes, and a possible future dedicated archive. 
+A caller that wants a standard notification at the start or end as well, such as an Alexa announcement, sends an ordinary `supernotify.notify` beside the live call.
 
-## Original Proposal
+### Fields
+
+| Field                   | Actions                 | Meaning                                                                                                                                           |
+|-------------------------|-------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                    | all                     | Ties the calls together. Required on every action, and chosen by the caller. See [Identity](#identity).                                           |
+| `targets`               | `live_start` only       | Where the activity goes. The schema refuses it on the other actions. See [Targets](#targets).                                                    |
+| `title`, `message`      | all                     | The text shown. On `live_end`, the closing message.                                                                                              |
+| `progress`              | start, update           | 0 to 100. Without it there is no bar.                                                                                                             |
+| `finish_at`             | start, update           | When it is expected to end, for a countdown.                                                                                                      |
+| `icon`                  | start, update           | Shown where the platform has room for one.                                                                                                        |
+| `url`                   | start, update           | Where a tap goes. Kept in the record and sent on every update, since iOS needs it each time.                                                     |
+| `stale_timeout`         | `live_start`            | How long the activity can go without an update before Supernotify closes it as unknown. See [State and clean-up](#state-and-clean-up).          |
+| `grace_period`          | `live_end`              | How long the final content stays before the activity is closed. Zero closes at once. See [Ending](#ending).                                       |
+
+The fields are a superset of what iOS and Android need, in common terms, so one call to a mix of iPhones and Android phones behaves sensibly on both with no platform-specific fields. Supernotify builds the Companion App keys, following the [mapping](#the-mobile_live-transport) worked out for the original proposal. A field left out of an update keeps the value last recorded. All names are placeholders.
+
+### Identity
+
+The caller chooses the id, and it must be unique across Home Assistant. Supernotify uses it as given, with no qualifying by source, and builds a tag from it that iOS accepts: only `[A-Za-z0-9_-]`, and at most 64 characters.
+
+In practice an appliance does one thing at a time, so it has one live activity at a time. Appliance Auto Notify uses the appliance's device id, which is already unique. Ids generated by Supernotify could come later, if there are uses for them.
+
+Because the caller knows the id before it calls, it never has to wait for the response or store what comes back. An automation can start an activity in one run and end it in another, and a caller that restarts mid-cycle can still update and end its activity. Calls can be made without waiting for them to finish.
+
+### Targets
+
+- `targets` is given only on `live_start`. Updates and ends always go to the targets recorded at the start, and are never selected again. That fixes the start and end reaching different devices.
+- With no `targets`, the activity goes to every implicit target from the recipients that can show a live activity. Mobile push is implicit, and device discovery narrows its targets to compatible devices.
+- A recipient's discovered devices already carry `os_name` and `os_version`. Those are enough to tell which devices can show one: iPhones from iOS 17.2, Macs, which show Live Activities too, and Android from version 16 for a basic Live Update. The Home Assistant Companion App docs list the extra Live Update features that come with later Android releases. Older Android versions show an ordinary notification with a bar, updated in place, which is an acceptable fallback.
+- Targets that are given are used as given, even where Supernotify does not think the device can show a live activity. It may work.
+
+### Transports
+
+There are no new transports. A new `TransportFeature` flag marks a transport that can show live activities, and `mobile_push` is the first to have it.
+
+### Ending
+
+`live_end` sends the closing message as the activity's final content, then closes it after the grace period. The Companion App offers only a basic clear, with none of Apple's dismissal policy, so Supernotify runs the grace period on its own timer and sends the clear when it is up. If Home Assistant later exposes a dismissal time, the device could do this itself, with no change for callers.
+
+With no `grace_period`, the default depends on the content. If the end carries no new information, such as a new phase or task in the title or message, the activity closes at once. Otherwise it stays for 30 seconds, so the new information has a chance to be seen.
+
+### State and clean-up
+
+Each id has a record: the targets, the last content, the start time, the time of the last call, and whether it is open, ending or closed. Records are stored the way snoozes are, so they survive a restart of Supernotify or Home Assistant. Calls for one id are handled one at a time, which replaces the lock Appliance Auto Notify holds today.
+
+There are two kinds of clean-up, on different timescales:
+
+- **On the phone, within minutes.** If an open activity has had no update or end within its stale timeout, Supernotify closes it with a canned message saying the end is not known, so a caller that died never leaves an activity on someone's phone. This needs timers that are set again at startup from the stored records, not the nightly purge snoozes use.
+- **In Supernotify, within hours.** A closed record is kept for a few hours, so a late `live_update` for it is dropped instead of opening a new activity, then purged.
+
+Both use defaults hard-coded in Supernotify at first. `live_start` can set a stale timeout for its own activity, since a cycle with long silent phases needs longer than one with steady progress.
+
+### What Appliance Auto Notify sends
+
+```yaml
+action: supernotify.live_start
+data:
+  id: 0c9b4f6e1d2a4c8e9f3b7a6d5e4c3b2a   # the oven's device id
+  title: Oven
+  message: Preheating
+  icon: mdi:stove
+  url: /dashboard-kitchen
+  stale_timeout: "00:30:00"
+```
+```yaml
+action: supernotify.live_update
+data:
+  id: 0c9b4f6e1d2a4c8e9f3b7a6d5e4c3b2a
+  message: Hot air 180°C
+  progress: 40
+  finish_at: "2026-10-07T11:15:00+01:00"
+```
+```yaml
+action: supernotify.live_end
+data:
+  id: 0c9b4f6e1d2a4c8e9f3b7a6d5e4c3b2a
+  message: Oven is finished
+```
+
+The end has a new message and no `grace_period`, so it stays for 30 seconds. Along with these, it sends an ordinary `supernotify.notify` for "Oven started" and "Oven is finished" when the user has asked for them. Targets are added to `live_start` only when the user picked some.
+
+Once the live actions are its default, Appliance Auto Notify can drop: `deliveries_by_transport` and both enquiries, the `mobile_only` path, `fixed` and `force_resend`, every Companion App key, the `mobile_push` transport name, the separate clear, and the send lock.
+
+### Rollout
+
+1. **Built in tandem.** The Supernotify actions and the Appliance Auto Notify option are built together, so the handoff between the two is clear at every step. Both test against one shared set of calls, start, updates and end for each kind of cycle: Appliance Auto Notify's tests check that it produces them, and Supernotify's tests check that it accepts them and what reaches the phone.
+2. **Technical release.** The actions are early access, so each app ships them in a minor release, not a major one. They go in a production Supernotify release beside the existing code, which is unchanged. Live activities sent through `supernotify.notify` with mobile push data keep working as now. They are new actions that nothing calls until someone chooses to, so they need no feature flag. In Appliance Auto Notify, a setting under its advanced options switches it to the live actions, with the current behaviour as the default.
+3. **Open beta and trial.** Anyone who wants to can switch the option on. Apart from a smaller archive there is little to tempt people yet, so most of the testing is expected to come from the author's house: an oven, a dishwasher and a robot vacuum, covering a cycle with a finish time, one with progress only, and one with neither. Results go into the platform notes.
+4. **Default.** Only after the trial does Appliance Auto Notify make the live actions its default, and drop the code they replace.
+
+### Later phases
+
+- **A `live:` shortcut in `supernotify.notify`,** mainly for automation authors. It takes a `start`, `update` or `end` section, the last two needing an id. Each is the same as the action of that name, but can share the message and targets of the notification it is in. Live calls made this way are archived, as part of their notification. Appliance Auto Notify keeps making two calls.
+- **`extra_data`** on `live_start` and `live_update`, for Companion App keys Supernotify does not expose yet.
+- **Configurable defaults** for the stale timeout and grace period, in a new config flow screen on the same menu as archiving and duplicate detection.
+- **Ids generated by Supernotify,** returned by `live_start`, if there are uses for them.
+- **Other transports,** starting with persistent notifications.
+- **Choice of deliveries and scenarios,** if there is demand that `supernotify.notify` does not already meet.
+
+### Settled
+
+- [x] **Stale timeout.** Set on `live_start`, with a hard-coded default, later configurable. See [State and clean-up](#state-and-clean-up).
+- [x] **Grace period default.** Immediate when the end brings no new information, otherwise 30 seconds. See [Ending](#ending).
+- [x] **Ids.** Chosen by the caller and unique across Home Assistant, with no namespacing by source. Appliance Auto Notify uses the device id.
+- [x] **Compatible devices.** Told from the `os_name` and `os_version` Supernotify already holds for each device: iOS 17.2 and later, Macs, and Android 16 and later.
+- [x] **Apple dismissal policy.** Not exposed by the Companion App, which offers only a basic clear. Supernotify runs the grace period itself.
+- [x] **Minimum interval.** Left to the caller.
+
+### Open questions
+
+- The [manual testing plan](#manual-testing-plan) still applies, apart from the checks on scenarios, action groups and the one alert per phone rule.
+
+## Terms
+
+| Term                | Meaning                                                                                                              |
+|---------------------|----------------------------------------------------------------------------------------------------------------------|
+| Live activity       | What one device shows for an ongoing thing: a Live Activity on iOS, a Live Update or progress notification on Android. |
+| Id                  | The caller's name for a live activity, unique across Home Assistant. For an appliance, its device id.               |
+| Tag                 | The identifier Supernotify gives the transport, built from the id to fit iOS's rules.                                |
+| Record              | What Supernotify stores for an id, so later calls need not repeat it.                                                |
+| Start, update, end  | The three commands, one action each.                                                                                 |
+| Grace period        | How long an ended activity shows its final content before it is closed.                                             |
+| Stale timeout       | How long an open activity can go without an update before Supernotify closes it as unknown.                          |
+| Live capable        | A transport with the live `TransportFeature` flag, or a device that can show a live activity.                       |
+| Cycle               | An external event, such as one use of an appliance. Event is an overloaded term.                                     |
+
+## Original Proposal (superseded)
+
+!!! note
+    Superseded by the [Revised Proposal](#revised-proposal). Everything from here to the manual testing plan describes the original design, and is kept for its findings: what the caller has to know today, what went wrong in practice, the Companion App mapping, and the smaller fixes, which all still apply.
 
 The proposal adds one `live:` mapping to `supernotify.notify`, a `mobile_live` transport beside `mobile_push`. With them:
 
@@ -58,36 +192,7 @@ Supernotify does not decide what is happening in the real world. For a gate left
 
 After the change, Appliance Auto Notify passes message, title, the `live:` mapping, and targets or deliveries only if the user chose some. It makes no enquiries, names no transport and sends no Companion App keys.
 
-## Terms
-
-This RFC introduces, extends or refines the terms below. Once the names are agreed, documentation, configuration keys, code and log messages use them with these meanings and no others.
-
-| Term                      | Status   | Meaning                                                                                                                                                  |
-|---------------------------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Live notification         | New      | One ongoing thing reported over several `notify` calls: a cycle, an open gate, a delivery at the door.                                                   |
-| Live item                 | New      | What one device shows for a live notification: a Live Activity on iOS, a Live Update or progress notification on Android, a card in the persistent list. |
-| Live part                 | New      | The part of a `notify` call that opens, updates or closes live items. Described by `live:`.                                                              |
-| Standard part             | New      | The part of a `notify` call that is an ordinary notification: spoken, chimed, e-mailed or pushed.                                                        |
-| Live delivery             | New      | A delivery whose transport can show a live item.                                                                                                         |
-| `mobile_live`             | New      | The transport for live items on phones. `mobile_push` keeps to standard notifications.                                                                   |                                       |
-| Id                        | New      | The caller's name for a live notification, unique only within its source.                                                                                |
-| Tag                       | Refined  | The identifier Supernotify gives transports, built from source and id. Was the caller's `mobile_push_notification_tag`.                                  |
-| Record                    | New      | What Supernotify stores for a tag, so later calls need not repeat it.                                                                                    |
-| Start, update, end, clear | New      | The four commands.                                                                                                                                       |
-| End                       | New      | The caller saying the ongoing thing is over. The live item gets its final content. It does not by itself remove the item.                                |
-| Finished                  | New      | The state of a live item after an end and before it is closed.                                                                                           |
-| Close                     | New      | Supernotify removing a live item, whatever caused it.                                                                                                    |
-| Close rule                | New      | When a finished live item is closed: at once, after a time, or when cleared.                                                                             |
-| Clear                     | Refined  | A request to close now, from the caller's `clear` command or a person's *Clear* button. Was `mobile_push_clear_notification`.                            |
-| Expiry                    | New      | The limit after which Supernotify closes a live item that nothing else has.                                                                              |
-| Announce                  | New      | Whether a call alerts: sends the standard part, and lets the live item make a sound.                                                                     |
-| Quiet update              | New      | An update that is not announced. The default.                                                                                                            |
-| Action group              | Extended | Now either standard or live. A live action group is only ever shown on live items.                                                                       |
-| Scenario                  | Refined  | Now either standard or live, see [Scenarios](#scenarios).                                                                                                |
-| Programme | New  | A type of cycle, or phase within an appliance cycle, like pre-heat or rinse |
-| Cycle | New |  An external event such as usage of an appliance. Event is overloaded term.|
-
-
+The original proposal's terms, such as live part, standard part, close rule and `mobile_live`, are used in the sections below with the meanings they had there. The table above has the terms of the revised proposal.
 
 ## What the caller has to know today
 
@@ -140,11 +245,6 @@ action:
         tag: washer_cycle
         live_update: true
 ```
-
-##
-
-
-
 
 ## Proposal: the `live:` mapping
 
@@ -422,7 +522,7 @@ Answered by the Appliance Auto Notify work up to v0.7.0 and its platform notes, 
 - [x] **End and close.** An end sends final content to the same live item, which is closed later under a close rule.
 
 
-## Open questions
+## Open questions on the original proposal
 
 - [ ] **Naming.** The field names and the [terms](#terms): `live`, `id`, `source`, `command`, `close`, `announce` and `mobile_live`, or something closer to existing Supernotify vocabulary? `tag` is avoided as a field name because Home Assistant also uses it for scanned tags.
 - [ ] **An id is required.** Could `live: true` be enough for an automation, with the id left out and the source alone as the tag? That allows one live notification per automation.

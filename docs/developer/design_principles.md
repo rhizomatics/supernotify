@@ -154,6 +154,13 @@ The application of this principle in the `mobile_push` case is:
     - Implicit recipients are used only when nothing else gives a target
     - Scenarios apply last, with their own merge rules
 
+16. Updating what was already sent is not a new notification
+
+    A live activity is started once, then updated and ended in place. Its updates and end go to the devices the start reached,
+    and skip delivery selection, scenarios, the duplicate check and the archive, which are all for deciding whether and where
+    to notify. A caller only says what has changed, and Supernotify keeps what is needed to update or close it, cleaning up
+    whatever a caller leaves behind. See [RFC0005](rfcs/0005-supernotify-tracked-notifications.md).
+
 ## How the design changes
 
 - Major changes are planned as [RFCs](rfcs/index.md) ([design policy](https://hq.rhizomatics.org.uk/policies/design/)). They're
