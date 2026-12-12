@@ -28,6 +28,7 @@ The first version is deliberately small, and needs no YAML. It leaves room for t
 - **Deliveries and scenarios.** Live actions do not use delivery selection or scenarios. Anyone who wants them can keep using `supernotify.notify` with mobile push data, which works for live activities today.
 - **Choice of transport.** Mobile push is the only realistic transport for now. Persistent notifications and others are a later phase.
 - **The `live:` shortcut** in `supernotify.notify`, see [Later phases](#later-phases).
+- **Non Device Use Cases** - only the Appliance AutoNotify cases are initially supported, where some Home Assistant known device is the origin of the activity. Live Activity/Update can be used for many other things - like flights, or sports matches, or perhaps an ongoing Frigate event. Some form of unique ID will be a future phase to allow arbitrary use.
 
 ### Assumptions
 
