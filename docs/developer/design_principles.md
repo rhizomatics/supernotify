@@ -161,6 +161,12 @@ The application of this principle in the `mobile_push` case is:
     to notify. A caller only says what has changed, and Supernotify keeps what is needed to update or close it, cleaning up
     whatever a caller leaves behind. See [RFC0005](rfcs/0005-supernotify-tracked-notifications.md).
 
+17. Every decision leaves a trace
+
+    Whatever Supernotify decides, such as which deliveries, targets or devices are used and why others aren't, can be found
+    afterwards. For a notification it's in the archive, and its debug trace. For what isn't archived, like a live activity,
+    it's in the log at `INFO`, once, when the decision is made, and not repeated for each call that changes nothing.
+
 ## How the design changes
 
 - Major changes are planned as [RFCs](rfcs/index.md) ([design policy](https://hq.rhizomatics.org.uk/policies/design/)). They're

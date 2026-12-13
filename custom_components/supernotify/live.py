@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from .delivery import DeliveryRegistry
     from .hass_api import HomeAssistantAPI
     from .people import PeopleRegistry
+    from .snoozer import Snoozer
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -68,6 +69,7 @@ ATTR_URL: Final[str] = "url"
 ATTR_TARGET: Final[str] = "target"
 ATTR_STALE_TIMEOUT: Final[str] = "stale_timeout"
 ATTR_GRACE_PERIOD: Final[str] = "grace_period"
+ATTR_INCLUDE_IDLE_DEVICES: Final[str] = "include_idle_devices"
 CONTENT_FIELDS: Final[tuple[str, ...]] = (ATTR_TITLE, ATTR_MESSAGE, ATTR_PROGRESS, ATTR_FINISH_AT, ATTR_ICON, ATTR_URL)
 
 
@@ -213,11 +215,16 @@ class LiveTracker:
     """The live activities under way, and those recently closed"""
 
     def __init__(
-        self, hass_api: HomeAssistantAPI, people_registry: PeopleRegistry, delivery_registry: DeliveryRegistry
+        self,
+        hass_api: HomeAssistantAPI,
+        people_registry: PeopleRegistry,
+        delivery_registry: DeliveryRegistry,
+        snoozer: Snoozer,
     ) -> None:
         self.hass_api = hass_api
         self.people_registry = people_registry
         self.delivery_registry = delivery_registry
+        self.snoozer = snoozer
         self.activities: dict[str, LiveActivity] = {}
         self._locks: dict[str, asyncio.Lock] = {}
         # the timer of each activity, whether to send what was held, close it, or forget it
@@ -274,40 +281,71 @@ class LiveTracker:
             for t in self.delivery_registry.transports.values()
         )
 
-    def _device_capable(self, mobile_app_id: str, registered: dict[str, Any] | None = None) -> bool:
+    def _incapable(self, mobile_app_id: str, registered: dict[str, Any]) -> str | None:
+        """Why a device can't show a live activity, or None if it can"""
         info = self.hass_api.mobile_app_by_id(mobile_app_id)
         if info is not None:
-            return live_capable(info.os_name, info.os_version)
-        registered = registered or {}
-        return live_capable(registered.get("os_name"), registered.get("os_version"))
+            os_name, os_version = info.os_name, info.os_version
+        else:
+            os_name, os_version = registered.get("os_name"), registered.get("os_version")
+        if live_capable(os_name, os_version):
+            return None
+        return f"can't show one, {os_name or 'unknown OS'} {os_version or ''}".strip()
 
-    def _recipient_devices(self, person_ids: list[str] | None = None) -> list[str]:
+    def _recipient_devices(
+        self, left_out: dict[str, str], person_ids: list[str] | None = None, include_idle: bool = False
+    ) -> list[str]:
+        """The live capable devices of these people, or of every recipient, less any nobody is using, as for a
+        notification, with the reason each other one of their devices is left out"""
+        recipients = {r.entity_id: r for r in self.people_registry.enabled_recipients()}
+        for person_id in person_ids or []:
+            if person_id not in recipients:
+                left_out[person_id] = "not an enabled recipient"
         devices: list[str] = []
-        for recipient in self.people_registry.enabled_recipients():
+        for recipient in recipients.values():
             if person_ids is not None and recipient.entity_id not in person_ids:
                 continue
-            devices.extend(
-                mobile_app_id
-                for mobile_app_id, registered in recipient.enabled_mobile_devices.items()
-                if self._device_capable(mobile_app_id, registered)
-            )
+            enabled = recipient.enabled_mobile_devices
+            for mobile_app_id in sorted(recipient.mobile_devices.keys() - enabled.keys()):
+                left_out[mobile_app_id] = "disabled"
+            capable: list[str] = []
+            for mobile_app_id, registered in enabled.items():
+                if reason := self._incapable(mobile_app_id, registered):
+                    left_out[mobile_app_id] = reason
+                else:
+                    capable.append(mobile_app_id)
+            idle = {} if include_idle else recipient.idle_mobile_app_ids(capable, self.hass_api)
+            for mobile_app_id, in_use_entity in idle.items():
+                left_out[mobile_app_id] = f"not in use, {in_use_entity} off"
+            devices.extend(d for d in capable if d not in idle)
         return devices
 
-    def resolve_targets(self, given: Any) -> list[str]:  # ruff: ignore[any-type]
-        """The mobile apps a start goes to: those given, as given, and the live capable devices of any person given.
-        With none given, the live capable devices of every recipient"""
+    def resolve_targets(self, given: Any, include_idle: bool = False) -> tuple[list[str], dict[str, str]]:  # ruff: ignore[any-type]
+        """The mobile apps a start goes to: those given, as given, and the live capable devices in use of any person
+        given. With none given, the live capable devices in use of every recipient. Either way, less any device snoozed.
+        Also, why each other device, or target given, is left out"""
+        left_out: dict[str, str] = {}
+        devices = self._given_devices(given, left_out, include_idle)
+        snoozed = self.snoozer.snoozed_mobile_app_ids()
+        left_out.update({d: "snoozed" for d in devices if d in snoozed})
+        return [d for d in dict.fromkeys(devices) if d not in snoozed], left_out
+
+    def _given_devices(self, given: Any, left_out: dict[str, str], include_idle: bool) -> list[str]:  # ruff: ignore[any-type]
         if not given:
-            return list(dict.fromkeys(self._recipient_devices()))
+            return self._recipient_devices(left_out, include_idle=include_idle)
         if isinstance(given, dict):
             given = [v for values in given.values() for v in ensure_list(values)]
-        target = Target(ensure_list(given))
+        given = ensure_list(given)
+        target = Target(given)
         devices: list[str] = [
             *target.mobile_app_ids,
             *(e.removeprefix("notify.") for e in target.entity_ids if e.startswith("notify.mobile_app_")),
         ]
+        used = {*target.mobile_app_ids, *target.person_ids, *(f"notify.{d}" for d in devices)}
+        left_out.update({t: "not a person or mobile app" for t in given if t not in used})
         if target.person_ids:
-            devices.extend(self._recipient_devices(target.person_ids))
-        return list(dict.fromkeys(devices))
+            devices.extend(self._recipient_devices(left_out, target.person_ids, include_idle))
+        return devices
 
     # actions
 
@@ -315,8 +353,11 @@ class LiveTracker:
         live_id: str = data[ATTR_LIVE_ID]
         if not self._live_transport_enabled():
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="live_unavailable")
-        targets = self.resolve_targets(data.get(ATTR_TARGET))
+        targets, left_out = self.resolve_targets(data.get(ATTR_TARGET), data.get(ATTR_INCLUDE_IDLE_DEVICES, False))
         if not targets:
+            _LOGGER.warning(
+                "SUPERNOTIFY Live activity %s not started, no device to show it, left out %s", live_id, left_out
+            )
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="live_no_targets", translation_placeholders={"id": live_id}
             )
@@ -326,6 +367,8 @@ class LiveTracker:
             if previous is not None and previous.state != LiveState.CLOSED:
                 # its devices left out this time are no longer told anything, so closed now
                 dropped = [t for t in previous.targets if t not in targets]
+                if dropped:
+                    _LOGGER.info("SUPERNOTIFY Live activity %s started again, closed on %s", live_id, dropped)
                 await self._clear(previous, dropped, context)
             now = dt_util.utcnow()
             activity = LiveActivity(
@@ -340,7 +383,9 @@ class LiveTracker:
             await self._send(activity, activity.content, context)
             self._schedule(activity)
             self._persist()
-            _LOGGER.debug("SUPERNOTIFY Live activity %s started on %s", live_id, targets)
+            _LOGGER.info(
+                "SUPERNOTIFY Live activity %s started on %s, left out %s", live_id, targets, left_out or "none"
+            )
             return activity.status()
 
     async def update(self, data: dict[str, Any], context: HomeAssistantContext | None = None) -> dict[str, Any]:
@@ -349,7 +394,7 @@ class LiveTracker:
             activity = self._known(live_id)
             if activity.state != LiveState.OPEN:
                 # a late update would otherwise open it again
-                _LOGGER.debug("SUPERNOTIFY Live activity %s is %s, update dropped", live_id, activity.state)
+                _LOGGER.info("SUPERNOTIFY Live activity %s is %s, update dropped", live_id, activity.state)
                 return activity.status() | {"dropped": True}
             changes = _content(data)
             now = dt_util.utcnow()
@@ -360,6 +405,7 @@ class LiveTracker:
                 result = activity.status() | {"held": True}
             else:
                 activity.content |= changes
+                _LOGGER.debug("SUPERNOTIFY Live activity %s updated with %s", live_id, changes)
                 await self._send(activity, activity.content, context)
                 result = activity.status()
             self._schedule(activity)
@@ -371,6 +417,7 @@ class LiveTracker:
         async with self._lock(live_id):
             activity = self._known(live_id)
             if activity.state != LiveState.OPEN:
+                _LOGGER.info("SUPERNOTIFY Live activity %s is %s, end dropped", live_id, activity.state)
                 return activity.status() | {"dropped": True}
             final = {k: data[k] for k in (ATTR_TITLE, ATTR_MESSAGE) if data.get(k)}
             grace: dt.timedelta | None = data.get(ATTR_GRACE_PERIOD)
@@ -396,6 +443,7 @@ class LiveTracker:
         self._cancel_timer(activity.id)
         activity.held = None
         new_info = any(activity.content.get(k) != v for k, v in final.items())
+        given = grace
         if grace is None:
             grace = GRACE_PERIOD_DEFAULT if new_info else dt.timedelta(0)
         now = dt_util.utcnow()
@@ -407,8 +455,10 @@ class LiveTracker:
             await self._send(activity, activity.content, context, final=True)
             activity.state = LiveState.ENDING
             activity.due = now + grace
-            _LOGGER.debug("SUPERNOTIFY Live activity %s ended, closing at %s", activity.id, activity.due)
+            _LOGGER.info("SUPERNOTIFY Live activity %s %s, showing its end until %s", activity.id, reason, activity.due)
         else:
+            why = "still opening" if grace else "no grace period given" if given is not None else "nothing new to show"
+            _LOGGER.info("SUPERNOTIFY Live activity %s %s, closed at once, %s", activity.id, reason, why)
             await self._close(activity, context)
         self._schedule(activity)
         self._persist()

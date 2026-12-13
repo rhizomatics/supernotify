@@ -430,6 +430,10 @@
                 "stale_timeout": {
                     "name": "Limit czasu bez aktualizacji",
                     "description": "Jak długo może trwać bez aktualizacji, zanim zostanie zamknięta jako zakończona niezauważenie - godzina, jeśli nie podano"
+                },
+                "include_idle_devices": {
+                    "name": "Uwzględnij nieaktywne urządzenia",
+                    "description": "Wyślij także na urządzenia mobilne odbiorców, z których nikt nie korzysta, np. uśpiony Mac lub niezałożony zegarek."
                 }
             }
         },

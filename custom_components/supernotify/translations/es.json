@@ -430,6 +430,10 @@
                 "stale_timeout": {
                     "name": "Tiempo sin actualizaciones",
                     "description": "Cuánto puede pasar sin una actualización antes de cerrarse como terminada sin verse - una hora si no se indica"
+                },
+                "include_idle_devices": {
+                    "name": "Incluir dispositivos inactivos",
+                    "description": "Envía también a los dispositivos móviles de los destinatarios que nadie está usando, como un Mac en reposo o un reloj que no se lleva puesto."
                 }
             }
         },

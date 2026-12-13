@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import logging
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -20,6 +21,7 @@ from custom_components.supernotify.live import (
     companion_data,
     live_capable,
 )
+from custom_components.supernotify.model import CommandType, QualifiedTargetType, RecipientType
 from tests.components.supernotify.ha_testing import async_fire_time_changed
 
 from .integration.framework import House
@@ -147,6 +149,92 @@ async def test_start_with_nowhere_to_go_is_an_error(hass: HomeAssistant) -> None
     with pytest.raises(ServiceValidationError) as e:
         await _live(hass, "live_start", {"id": "oven", "message": "Preheating", "target": ["person.nobody"]})
     assert e.value.translation_key == "live_no_targets"
+
+
+async def test_start_logs_where_it_went_and_why_others_left_out(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    await _house(hass)
+
+    with caplog.at_level(logging.INFO, logger="custom_components.supernotify.live"):
+        await _live(
+            hass,
+            "live_start",
+            {"id": "oven", "message": "Preheating", "target": ["person.alice", "person.nobody", "light.kitchen"]},
+        )
+
+    (line,) = [r.getMessage() for r in caplog.records if "started on" in r.getMessage()]
+    assert f"started on ['{IPHONE}']" in line
+    assert f"'{OLD_IPHONE}': \"can't show one, iOS 16.4\"" in line
+    assert "'person.nobody': 'not an enabled recipient'" in line
+    assert "'light.kitchen': 'not a person or mobile app'" in line
+
+
+async def test_start_leaves_out_snoozed_devices(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
+    house = await _house(hass)
+    _engine(hass).context.snoozer.register_snooze(
+        CommandType.SNOOZE, QualifiedTargetType.MOBILE, PIXEL, RecipientType.USER, "person.bob", dt.timedelta(hours=1)
+    )
+
+    with caplog.at_level(logging.INFO, logger="custom_components.supernotify.live"):
+        response = await _live(hass, "live_start", {"id": "oven", "message": "Preheating"})
+
+    assert response["targets"] == [IPHONE]
+    assert [c.service for c in _pushes(house)] == [IPHONE]
+    assert f"'{PIXEL}': 'snoozed'" in caplog.text
+
+
+async def test_start_with_no_device_left_is_a_warning(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
+    await _house(hass)
+
+    with pytest.raises(ServiceValidationError):
+        await _live(hass, "live_start", {"id": "oven", "message": "Preheating", "target": ["person.nobody"]})
+
+    (record,) = [r for r in caplog.records if "not started" in r.getMessage()]
+    assert record.levelno == logging.WARNING
+    assert "'person.nobody': 'not an enabled recipient'" in record.getMessage()
+
+
+# devices nobody is using, as for a notification
+
+WATCH = "mobile_app_bob_watch"
+WATCH_SENSOR = "binary_sensor.bob_watch_on_body"
+
+
+async def _house_with_watch(hass: HomeAssistant, **device: Any) -> House:
+    house = House(
+        users={"bob": "bob"},
+        android_apps={"bob_pixel": "bob", "bob_watch": "bob"},
+        os_versions={"bob_pixel": "16", "bob_watch": "16"},
+        alexa_per_area=False,
+    )
+    await house.setup(hass)
+    recipient = _engine(hass).context.people_registry.people["person.bob"]
+    recipient.mobile_devices[WATCH] |= {"in_use_entity": WATCH_SENSOR, **device}
+    hass.states.async_set(WATCH_SENSOR, "off")
+    return house
+
+
+async def test_start_leaves_out_devices_not_in_use(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
+    house = await _house_with_watch(hass)
+
+    with caplog.at_level(logging.INFO, logger="custom_components.supernotify.live"):
+        response = await _live(hass, "live_start", {"id": "vacuum", "message": "Cleaning"})
+
+    assert response["targets"] == [PIXEL]
+    assert [c.service for c in _pushes(house)] == [PIXEL]
+    assert f"'{WATCH}': 'not in use, {WATCH_SENSOR} off'" in caplog.text
+
+
+@pytest.mark.parametrize(("device", "call"), [({}, {"include_idle_devices": True}), ({"send_when_idle": True}, {})])
+async def test_start_to_devices_not_in_use_when_asked(
+    hass: HomeAssistant, device: dict[str, Any], call: dict[str, Any]
+) -> None:
+    await _house_with_watch(hass, **device)
+
+    response = await _live(hass, "live_start", {"id": "vacuum", "message": "Cleaning", **call})
+
+    assert response["targets"] == [PIXEL, WATCH]
 
 
 async def test_start_needs_mobile_push_switched_on(hass: HomeAssistant) -> None:
@@ -295,6 +383,21 @@ async def test_end_with_grace_period_given(hass: HomeAssistant, freezer: FrozenD
     await _later(hass, freezer, dt.timedelta(minutes=1))
 
     assert _engine(hass).live.activities["oven"].state == "closed"
+
+
+async def test_end_with_no_grace_period_closes_at_once_whatever_it_says(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture
+) -> None:
+    # as when the end is told by a notification of its own
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+
+    with caplog.at_level(logging.INFO, logger="custom_components.supernotify.live"):
+        response = await _live(hass, "live_end", {"id": "oven", "message": "Oven is finished", "grace_period": 0})
+
+    assert response["state"] == "closed"
+    assert [c.data["message"] for c in _pushes(house)] == ["clear_notification", "clear_notification"]
+    assert "oven ended, closed at once, no grace period given" in caplog.text
 
 
 async def test_end_while_opening_closes_at_once(hass: HomeAssistant) -> None:

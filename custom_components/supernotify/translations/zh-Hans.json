@@ -430,6 +430,10 @@
                 "stale_timeout": {
                     "name": "无更新超时",
                     "description": "在没有更新的情况下，多久之后将其视为未被看到地结束并关闭 - 未提供时为一小时"
+                },
+                "include_idle_devices": {
+                    "name": "包括闲置设备",
+                    "description": "也发送到无人使用的接收者移动设备，例如休眠的 Mac 或未佩戴的手表。"
                 }
             }
         },

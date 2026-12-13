@@ -165,7 +165,7 @@ class SupernotifyEngine:
             caller_templates=caller_templates,
         )
         # the live activities under way, kept apart from notifications, see live.py
-        self.live = LiveTracker(hass_api, people_registry, self.context.delivery_registry)
+        self.live = LiveTracker(hass_api, people_registry, self.context.delivery_registry, self.context.snoozer)
 
     async def initialize(self) -> None:
         await self.context.initialize()
