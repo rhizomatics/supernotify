@@ -430,9 +430,13 @@
             "name": "Avvia attività in tempo reale",
             "description": "Apre un'attività in tempo reale - un'Attività in tempo reale su iPhone e Mac, un Live Update su Android - sui telefoni che possono mostrarla, da aggiornare con live_update e chiudere con live_end. Non emette mai suoni e non viene archiviata",
             "fields": {
-                "id": {
-                    "name": "ID dell'attività in tempo reale",
-                    "description": "Collega avvio, aggiornamenti e fine. Scelto da chi chiama e unico in Home Assistant, solo con lettere, cifre, - e _, fino a 64 caratteri"
+                "tracker_device_id": {
+                    "name": "Dispositivo tracciato",
+                    "description": "Il dispositivo a cui si riferisce l'attività in tempo reale, come un elettrodomestico, non dove viene mostrata. Home Assistant lo mantiene unico"
+                },
+                "tracker_id": {
+                    "name": "ID di tracciamento",
+                    "description": "Scelto da chi chiama, che lo mantiene unico, idealmente un ULID. Con un dispositivo, distingue più attività in tempo reale su di esso"
                 },
                 "title": {
                     "name": "Titolo",
@@ -470,15 +474,25 @@
                     "name": "Includi i dispositivi inattivi",
                     "description": "Invia anche ai dispositivi mobili dei destinatari che nessuno sta usando, come un Mac in stop o un orologio non indossato."
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Tracciamento",
+                    "description": "Quale attività in tempo reale è: il dispositivo a cui si riferisce, un ID, o entrambi"
+                }
             }
         },
         "live_update": {
             "name": "Aggiorna attività in tempo reale",
             "description": "Aggiorna un'attività in tempo reale sul posto, in silenzio, sui telefoni raggiunti dal suo avvio. Ciò che manca mantiene l'ultimo valore inviato",
             "fields": {
-                "id": {
-                    "name": "ID dell'attività in tempo reale",
-                    "description": "L'ID con cui è stata avviata l'attività in tempo reale"
+                "tracker_device_id": {
+                    "name": "Dispositivo tracciato",
+                    "description": "Il dispositivo a cui si riferisce l'attività in tempo reale, come un elettrodomestico, non dove viene mostrata. Home Assistant lo mantiene unico"
+                },
+                "tracker_id": {
+                    "name": "ID di tracciamento",
+                    "description": "Scelto da chi chiama, che lo mantiene unico, idealmente un ULID. Con un dispositivo, distingue più attività in tempo reale su di esso"
                 },
                 "title": {
                     "name": "Titolo",
@@ -504,15 +518,25 @@
                     "name": "Link al tocco",
                     "description": "Dove porta un tocco sull'attività in tempo reale"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Tracciamento",
+                    "description": "Quale attività in tempo reale è: il dispositivo a cui si riferisce, un ID, o entrambi"
+                }
             }
         },
         "live_end": {
             "name": "Termina attività in tempo reale",
             "description": "Mostra il messaggio finale di un'attività in tempo reale, poi la chiude sui telefoni raggiunti dal suo avvio",
             "fields": {
-                "id": {
-                    "name": "ID dell'attività in tempo reale",
-                    "description": "L'ID con cui è stata avviata l'attività in tempo reale"
+                "tracker_device_id": {
+                    "name": "Dispositivo tracciato",
+                    "description": "Il dispositivo a cui si riferisce l'attività in tempo reale, come un elettrodomestico, non dove viene mostrata. Home Assistant lo mantiene unico"
+                },
+                "tracker_id": {
+                    "name": "ID di tracciamento",
+                    "description": "Scelto da chi chiama, che lo mantiene unico, idealmente un ULID. Con un dispositivo, distingue più attività in tempo reale su di esso"
                 },
                 "title": {
                     "name": "Titolo",
@@ -526,15 +550,31 @@
                     "name": "Periodo di tolleranza",
                     "description": "Quanto resta il messaggio finale prima della chiusura - 30 secondi se la fine porta qualcosa di nuovo, altrimenti niente"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Tracciamento",
+                    "description": "Quale attività in tempo reale è: il dispositivo a cui si riferisce, un ID, o entrambi"
+                }
             }
         },
         "live_status": {
             "name": "Stato attività in tempo reale",
             "description": "Cosa conserva Supernotify di un'attività in tempo reale, o di ognuna in corso o chiusa di recente",
             "fields": {
-                "id": {
-                    "name": "ID dell'attività in tempo reale",
-                    "description": "Solo questa attività in tempo reale - tutte se non indicato"
+                "tracker_device_id": {
+                    "name": "Dispositivo tracciato",
+                    "description": "Il dispositivo a cui si riferisce l'attività in tempo reale, come un elettrodomestico, non dove viene mostrata. Home Assistant lo mantiene unico"
+                },
+                "tracker_id": {
+                    "name": "ID di tracciamento",
+                    "description": "Scelto da chi chiama, che lo mantiene unico, idealmente un ULID. Con un dispositivo, distingue più attività in tempo reale su di esso"
+                }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Tracciamento",
+                    "description": "Solo le attività in tempo reale con questo dispositivo, questo ID, o entrambi - tutte se nessuno è indicato"
                 }
             }
         }
@@ -758,6 +798,9 @@
         },
         "live_not_started": {
             "message": "Non esiste un'attività in tempo reale {id} - avviala prima con supernotify.live_start"
+        },
+        "live_unknown_device": {
+            "message": "Non esiste un dispositivo {device} in Home Assistant per cui avviare un'attività in tempo reale"
         }
     },
     "options": {

@@ -10,6 +10,8 @@
 ### Live Activities (early access)
 - New `supernotify.live_start`, `live_update` and `live_end` actions start a Live Activity on iPhone, iPad and Mac, or a Live Update on Android, update it in place, and end it, with `live_status` to see what's under way. Supernotify keeps which phones each reached, through a restart, holds updates while an iPhone opens one, and closes any a caller leaves open. They're quiet, and skip deliveries, scenarios, the duplicate check and the archive. See [Live Activities](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/) and [RFC0005](https://supernotify.rhizomatics.org.uk/latest/developer/rfcs/0005-supernotify-tracked-notifications/)
 - Nothing else changes: live activities sent through `supernotify.notify` with mobile push data work as before
+- Each live activity is named by its tracker: `tracker_device_id`, the device it's about, which Home Assistant keeps unique, `tracker_id`, free form, ideally a ULID, or both, for more than one on a device
+- The actions' forms suit automations: a device picker for the tracker, and a picker of people and phones for targets
 - `live_start` leaves out a person's devices that nobody is using, as a notification does, unless set to `send_when_idle`, or given `include_idle_devices: true`, and any device snoozed
 - Each start is logged at `INFO` with the devices it went to and why any others were left out, as a warning if none is left, and each end with when it closes, since live activities aren't archived. A new design principle, *Every decision leaves a trace*, makes this the rule
 

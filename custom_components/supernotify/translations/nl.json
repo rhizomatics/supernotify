@@ -395,9 +395,13 @@
             "name": "Live-activiteit starten",
             "description": "Opent een live-activiteit - een Live Activity op iPhone en Mac, een Live Update op Android - op de telefoons die er een kunnen tonen, bij te werken met live_update en te sluiten met live_end. Maakt nooit geluid en wordt niet gearchiveerd",
             "fields": {
-                "id": {
-                    "name": "Kenmerk van de live-activiteit",
-                    "description": "Verbindt start, updates en einde. Gekozen door de aanroeper en uniek in Home Assistant, met alleen letters, cijfers, - en _, tot 64 tekens"
+                "tracker_device_id": {
+                    "name": "Gekoppeld apparaat",
+                    "description": "Het apparaat waar de live-activiteit om gaat, zoals een huishoudapparaat, niet waar ze wordt getoond. Home Assistant houdt het uniek"
+                },
+                "tracker_id": {
+                    "name": "Koppelingskenmerk",
+                    "description": "Gekozen door de aanroeper, die het uniek houdt, bij voorkeur een ULID. Met een apparaat onderscheidt het meerdere live-activiteiten daarop"
                 },
                 "title": {
                     "name": "Titel",
@@ -435,15 +439,25 @@
                     "name": "Inactieve apparaten meenemen",
                     "description": "Ook verzenden naar mobiele apparaten van de ontvangers die niemand gebruikt, zoals een slapende Mac of een horloge dat niet gedragen wordt."
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Koppeling",
+                    "description": "Welke live-activiteit dit is: het apparaat waar het om gaat, een kenmerk, of beide"
+                }
             }
         },
         "live_update": {
             "name": "Live-activiteit bijwerken",
             "description": "Werkt een live-activiteit ter plekke bij, zonder geluid, op de telefoons die de start bereikte. Wat ontbreekt houdt de laatst verzonden waarde",
             "fields": {
-                "id": {
-                    "name": "Kenmerk van de live-activiteit",
-                    "description": "Het kenmerk waarmee de live-activiteit is gestart"
+                "tracker_device_id": {
+                    "name": "Gekoppeld apparaat",
+                    "description": "Het apparaat waar de live-activiteit om gaat, zoals een huishoudapparaat, niet waar ze wordt getoond. Home Assistant houdt het uniek"
+                },
+                "tracker_id": {
+                    "name": "Koppelingskenmerk",
+                    "description": "Gekozen door de aanroeper, die het uniek houdt, bij voorkeur een ULID. Met een apparaat onderscheidt het meerdere live-activiteiten daarop"
                 },
                 "title": {
                     "name": "Titel",
@@ -469,15 +483,25 @@
                     "name": "Link bij tikken",
                     "description": "Waar een tik op de live-activiteit naartoe gaat"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Koppeling",
+                    "description": "Welke live-activiteit dit is: het apparaat waar het om gaat, een kenmerk, of beide"
+                }
             }
         },
         "live_end": {
             "name": "Live-activiteit beëindigen",
             "description": "Toont het laatste bericht van een live-activiteit en sluit hem daarna op de telefoons die de start bereikte",
             "fields": {
-                "id": {
-                    "name": "Kenmerk van de live-activiteit",
-                    "description": "Het kenmerk waarmee de live-activiteit is gestart"
+                "tracker_device_id": {
+                    "name": "Gekoppeld apparaat",
+                    "description": "Het apparaat waar de live-activiteit om gaat, zoals een huishoudapparaat, niet waar ze wordt getoond. Home Assistant houdt het uniek"
+                },
+                "tracker_id": {
+                    "name": "Koppelingskenmerk",
+                    "description": "Gekozen door de aanroeper, die het uniek houdt, bij voorkeur een ULID. Met een apparaat onderscheidt het meerdere live-activiteiten daarop"
                 },
                 "title": {
                     "name": "Titel",
@@ -491,15 +515,31 @@
                     "name": "Uitlooptijd",
                     "description": "Hoe lang het laatste bericht blijft voordat hij sluit - 30 seconden als het einde iets nieuws meldt, anders niets"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Koppeling",
+                    "description": "Welke live-activiteit dit is: het apparaat waar het om gaat, een kenmerk, of beide"
+                }
             }
         },
         "live_status": {
             "name": "Status van live-activiteit",
             "description": "Wat Supernotify van een live-activiteit bijhoudt, of van elke lopende of onlangs gesloten",
             "fields": {
-                "id": {
-                    "name": "Kenmerk van de live-activiteit",
-                    "description": "Alleen deze live-activiteit - alle als niet opgegeven"
+                "tracker_device_id": {
+                    "name": "Gekoppeld apparaat",
+                    "description": "Het apparaat waar de live-activiteit om gaat, zoals een huishoudapparaat, niet waar ze wordt getoond. Home Assistant houdt het uniek"
+                },
+                "tracker_id": {
+                    "name": "Koppelingskenmerk",
+                    "description": "Gekozen door de aanroeper, die het uniek houdt, bij voorkeur een ULID. Met een apparaat onderscheidt het meerdere live-activiteiten daarop"
+                }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Koppeling",
+                    "description": "Alleen de live-activiteiten met dit apparaat, dit kenmerk, of beide - alle als geen van beide is opgegeven"
                 }
             }
         }
@@ -723,6 +763,9 @@
         },
         "live_not_started": {
             "message": "Er is geen live-activiteit {id} - start hem eerst met supernotify.live_start"
+        },
+        "live_unknown_device": {
+            "message": "Er is geen apparaat {device} in Home Assistant om een live-activiteit voor te starten"
         }
     },
     "options": {

@@ -395,9 +395,13 @@
             "name": "Live-Aktivität starten",
             "description": "Öffnet eine Live-Aktivität - eine Live-Aktivität auf iPhone und Mac, ein Live-Update auf Android - auf den Telefonen, die eine anzeigen können, aktualisiert mit live_update und geschlossen mit live_end. Sie macht nie einen Ton und wird nicht archiviert",
             "fields": {
-                "id": {
-                    "name": "Kennung der Live-Aktivität",
-                    "description": "Verbindet Start, Aktualisierungen und Ende. Vom Aufrufer gewählt und in Home Assistant eindeutig, nur mit Buchstaben, Ziffern, - und _, bis zu 64 Zeichen"
+                "tracker_device_id": {
+                    "name": "Zugeordnetes Gerät",
+                    "description": "Das Gerät, um das es bei der Live-Aktivität geht, etwa ein Haushaltsgerät, nicht wo sie angezeigt wird. Home Assistant hält es eindeutig"
+                },
+                "tracker_id": {
+                    "name": "Zuordnungskennung",
+                    "description": "Vom Aufrufer gewählt, der sie eindeutig hält, am besten eine ULID. Mit einem Gerät unterscheidet sie mehrere Live-Aktivitäten darauf"
                 },
                 "title": {
                     "name": "Titel",
@@ -435,15 +439,25 @@
                     "name": "Inaktive Geräte einbeziehen",
                     "description": "Auch an die Mobilgeräte der Empfänger senden, die gerade niemand verwendet, etwa ein schlafender Mac oder eine nicht getragene Uhr."
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Zuordnung",
+                    "description": "Welche Live-Aktivität das ist: das Gerät, um das es geht, eine Kennung oder beides"
+                }
             }
         },
         "live_update": {
             "name": "Live-Aktivität aktualisieren",
             "description": "Aktualisiert eine Live-Aktivität an Ort und Stelle, ohne Ton, auf den Telefonen, die ihr Start erreicht hat. Was fehlt, behält den zuletzt gesendeten Wert",
             "fields": {
-                "id": {
-                    "name": "Kennung der Live-Aktivität",
-                    "description": "Die Kennung, mit der die Live-Aktivität gestartet wurde"
+                "tracker_device_id": {
+                    "name": "Zugeordnetes Gerät",
+                    "description": "Das Gerät, um das es bei der Live-Aktivität geht, etwa ein Haushaltsgerät, nicht wo sie angezeigt wird. Home Assistant hält es eindeutig"
+                },
+                "tracker_id": {
+                    "name": "Zuordnungskennung",
+                    "description": "Vom Aufrufer gewählt, der sie eindeutig hält, am besten eine ULID. Mit einem Gerät unterscheidet sie mehrere Live-Aktivitäten darauf"
                 },
                 "title": {
                     "name": "Titel",
@@ -469,15 +483,25 @@
                     "name": "Link beim Tippen",
                     "description": "Wohin ein Tippen auf die Live-Aktivität führt"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Zuordnung",
+                    "description": "Welche Live-Aktivität das ist: das Gerät, um das es geht, eine Kennung oder beides"
+                }
             }
         },
         "live_end": {
             "name": "Live-Aktivität beenden",
             "description": "Zeigt die letzte Nachricht einer Live-Aktivität und schließt sie dann auf den Telefonen, die ihr Start erreicht hat",
             "fields": {
-                "id": {
-                    "name": "Kennung der Live-Aktivität",
-                    "description": "Die Kennung, mit der die Live-Aktivität gestartet wurde"
+                "tracker_device_id": {
+                    "name": "Zugeordnetes Gerät",
+                    "description": "Das Gerät, um das es bei der Live-Aktivität geht, etwa ein Haushaltsgerät, nicht wo sie angezeigt wird. Home Assistant hält es eindeutig"
+                },
+                "tracker_id": {
+                    "name": "Zuordnungskennung",
+                    "description": "Vom Aufrufer gewählt, der sie eindeutig hält, am besten eine ULID. Mit einem Gerät unterscheidet sie mehrere Live-Aktivitäten darauf"
                 },
                 "title": {
                     "name": "Titel",
@@ -491,15 +515,31 @@
                     "name": "Nachlaufzeit",
                     "description": "Wie lange die letzte Nachricht bleibt, bevor sie geschlossen wird - 30 Sekunden, wenn das Ende etwas Neues zu sagen hat, sonst keine"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Zuordnung",
+                    "description": "Welche Live-Aktivität das ist: das Gerät, um das es geht, eine Kennung oder beides"
+                }
             }
         },
         "live_status": {
             "name": "Status der Live-Aktivität",
             "description": "Was Supernotify zu einer Live-Aktivität speichert, oder zu jeder laufenden oder kürzlich geschlossenen",
             "fields": {
-                "id": {
-                    "name": "Kennung der Live-Aktivität",
-                    "description": "Nur diese Live-Aktivität - alle, wenn nicht angegeben"
+                "tracker_device_id": {
+                    "name": "Zugeordnetes Gerät",
+                    "description": "Das Gerät, um das es bei der Live-Aktivität geht, etwa ein Haushaltsgerät, nicht wo sie angezeigt wird. Home Assistant hält es eindeutig"
+                },
+                "tracker_id": {
+                    "name": "Zuordnungskennung",
+                    "description": "Vom Aufrufer gewählt, der sie eindeutig hält, am besten eine ULID. Mit einem Gerät unterscheidet sie mehrere Live-Aktivitäten darauf"
+                }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Zuordnung",
+                    "description": "Nur die Live-Aktivitäten mit diesem Gerät, dieser Kennung oder beidem - alle, wenn nichts angegeben"
                 }
             }
         }
@@ -723,6 +763,9 @@
         },
         "live_not_started": {
             "message": "Es gibt keine Live-Aktivität {id} - starte sie zuerst mit supernotify.live_start"
+        },
+        "live_unknown_device": {
+            "message": "Es gibt kein Gerät {device} in Home Assistant, für das eine Live-Aktivität gestartet werden kann"
         }
     },
     "options": {
