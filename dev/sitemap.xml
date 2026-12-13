@@ -386,6 +386,11 @@
         <changefreq>daily</changefreq>
     </url>
     <url>
+        <loc>https://supernotify.rhizomatics.org.uk/latest/developer/rfcs/0018-shared-library/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+    </url>
+    <url>
         <loc>https://supernotify.rhizomatics.org.uk/latest/developer/rfcs/appendices/0003a-auto_notifier_support/</loc>
         <lastmod>2026-12-13</lastmod>
         <changefreq>daily</changefreq>
