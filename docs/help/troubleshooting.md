@@ -106,7 +106,7 @@ reaches Supernotify unrendered, such as from AppDaemon or a `{% raw %}` block, i
   - Easiest way to do this is using the [Studio Code Server](https://github.com/hassio-addons/app-vscode) app for Home Assistant
   - Switch on debug mode to get much more detailed archives,
     - `debug: true` can be added to a notification `data` section, or onto any `delivery` config
--
+- Use the **Enable Debug Logging** on Supernotify integration, or any other integration involved. This is set from the top-right 3-dot menu on each integration, see [Enabling Debug Logging](https://www.home-assistant.io/docs/configuration/troubleshooting/#enabling-debug-logging)
 - Supernotify has a [Diagnostics](https://www.home-assistant.io/integrations/diagnostics/) bundle available from the integration page
 - Have a look at the [What's New](https://supernotify.rhizomatics.org.uk/latest/changelog/), including any breaking changes, and any of the known [Issues](https://github.com/rhizomatics/supernotify/issues) or [Support Discussions](https://github.com/rhizomatics/supernotify/discussions).
 - Use the [Tools](https://www.home-assistant.io/docs/tools/dev-tools/) to call the action directly, listen to events, or view states
