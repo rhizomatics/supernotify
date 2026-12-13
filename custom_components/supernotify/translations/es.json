@@ -395,9 +395,13 @@
             "name": "Iniciar actividad en vivo",
             "description": "Abre una actividad en vivo - una Actividad en Vivo en iPhone y Mac, una Live Update en Android - en los teléfonos que pueden mostrarla, para actualizarla con live_update y cerrarla con live_end. Nunca suena y no se archiva",
             "fields": {
-                "id": {
-                    "name": "ID de la actividad en vivo",
-                    "description": "Une el inicio, las actualizaciones y el final. Elegido por quien llama y único en Home Assistant, solo con letras, dígitos, - y _, hasta 64 caracteres"
+                "tracker_device_id": {
+                    "name": "Dispositivo de seguimiento",
+                    "description": "El dispositivo del que trata la actividad en vivo, como un electrodoméstico, no dónde se muestra. Home Assistant lo mantiene único"
+                },
+                "tracker_id": {
+                    "name": "ID de seguimiento",
+                    "description": "Elegido por quien llama, que lo mantiene único, idealmente un ULID. Con un dispositivo, distingue más de una actividad en vivo en él"
                 },
                 "title": {
                     "name": "Título",
@@ -435,15 +439,25 @@
                     "name": "Incluir dispositivos inactivos",
                     "description": "Envía también a los dispositivos móviles de los destinatarios que nadie está usando, como un Mac en reposo o un reloj que no se lleva puesto."
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Seguimiento",
+                    "description": "Qué actividad en vivo es: el dispositivo del que trata, un ID o ambos"
+                }
             }
         },
         "live_update": {
             "name": "Actualizar actividad en vivo",
             "description": "Actualiza una actividad en vivo en su sitio, sin sonido, en los teléfonos a los que llegó su inicio. Lo que falte conserva el último valor enviado",
             "fields": {
-                "id": {
-                    "name": "ID de la actividad en vivo",
-                    "description": "El ID con el que se inició la actividad en vivo"
+                "tracker_device_id": {
+                    "name": "Dispositivo de seguimiento",
+                    "description": "El dispositivo del que trata la actividad en vivo, como un electrodoméstico, no dónde se muestra. Home Assistant lo mantiene único"
+                },
+                "tracker_id": {
+                    "name": "ID de seguimiento",
+                    "description": "Elegido por quien llama, que lo mantiene único, idealmente un ULID. Con un dispositivo, distingue más de una actividad en vivo en él"
                 },
                 "title": {
                     "name": "Título",
@@ -469,15 +483,25 @@
                     "name": "Enlace al tocar",
                     "description": "Adónde lleva tocar la actividad en vivo"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Seguimiento",
+                    "description": "Qué actividad en vivo es: el dispositivo del que trata, un ID o ambos"
+                }
             }
         },
         "live_end": {
             "name": "Terminar actividad en vivo",
             "description": "Muestra el mensaje final de una actividad en vivo y luego la cierra en los teléfonos a los que llegó su inicio",
             "fields": {
-                "id": {
-                    "name": "ID de la actividad en vivo",
-                    "description": "El ID con el que se inició la actividad en vivo"
+                "tracker_device_id": {
+                    "name": "Dispositivo de seguimiento",
+                    "description": "El dispositivo del que trata la actividad en vivo, como un electrodoméstico, no dónde se muestra. Home Assistant lo mantiene único"
+                },
+                "tracker_id": {
+                    "name": "ID de seguimiento",
+                    "description": "Elegido por quien llama, que lo mantiene único, idealmente un ULID. Con un dispositivo, distingue más de una actividad en vivo en él"
                 },
                 "title": {
                     "name": "Título",
@@ -491,15 +515,31 @@
                     "name": "Periodo de gracia",
                     "description": "Cuánto se queda el mensaje final antes de cerrarse - 30 segundos si el final trae algo nuevo, si no ninguno"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Seguimiento",
+                    "description": "Qué actividad en vivo es: el dispositivo del que trata, un ID o ambos"
+                }
             }
         },
         "live_status": {
             "name": "Estado de actividad en vivo",
             "description": "Lo que Supernotify guarda de una actividad en vivo, o de cada una en curso o cerrada hace poco",
             "fields": {
-                "id": {
-                    "name": "ID de la actividad en vivo",
-                    "description": "Solo esta actividad en vivo - todas si no se indica"
+                "tracker_device_id": {
+                    "name": "Dispositivo de seguimiento",
+                    "description": "El dispositivo del que trata la actividad en vivo, como un electrodoméstico, no dónde se muestra. Home Assistant lo mantiene único"
+                },
+                "tracker_id": {
+                    "name": "ID de seguimiento",
+                    "description": "Elegido por quien llama, que lo mantiene único, idealmente un ULID. Con un dispositivo, distingue más de una actividad en vivo en él"
+                }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Seguimiento",
+                    "description": "Solo las actividades en vivo con este dispositivo, este ID o ambos - todas si no se indica ninguno"
                 }
             }
         }
@@ -723,6 +763,9 @@
         },
         "live_not_started": {
             "message": "No hay ninguna actividad en vivo {id} - iníciala primero con supernotify.live_start"
+        },
+        "live_unknown_device": {
+            "message": "No hay ningún dispositivo {device} en Home Assistant para el que iniciar una actividad en vivo"
         }
     },
     "options": {

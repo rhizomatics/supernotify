@@ -430,9 +430,13 @@
             "name": "Start live activity",
             "description": "Open a live activity - a Live Activity on iPhone and Mac, a Live Update on Android - on the phones that can show one, to keep up to date with live_update and close with live_end. It never makes a sound, and isn't archived",
             "fields": {
-                "id": {
-                    "name": "Live activity ID",
-                    "description": "Ties the start, updates and end together. Chosen by the caller and unique across Home Assistant, with only letters, digits, - and _, up to 64 characters"
+                "tracker_device_id": {
+                    "name": "Tracker device",
+                    "description": "The device the live activity is about, such as an appliance, not where it's shown. Home Assistant keeps it unique"
+                },
+                "tracker_id": {
+                    "name": "Tracker ID",
+                    "description": "Chosen by the caller, who keeps it unique, ideally a ULID. With a device, tells apart more than one live activity on it"
                 },
                 "title": {
                     "name": "Title",
@@ -470,15 +474,25 @@
                     "name": "Include idle devices",
                     "description": "Also send to the recipients' mobile devices that nobody is using, like a sleeping Mac or a watch not worn."
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Tracker",
+                    "description": "Which live activity this is: the device it's about, an ID, or both"
+                }
             }
         },
         "live_update": {
             "name": "Update live activity",
             "description": "Update a live activity in place, quietly, on the phones its start reached. Anything left out keeps the value last sent",
             "fields": {
-                "id": {
-                    "name": "Live activity ID",
-                    "description": "The ID the live activity was started with"
+                "tracker_device_id": {
+                    "name": "Tracker device",
+                    "description": "The device the live activity is about, such as an appliance, not where it's shown. Home Assistant keeps it unique"
+                },
+                "tracker_id": {
+                    "name": "Tracker ID",
+                    "description": "Chosen by the caller, who keeps it unique, ideally a ULID. With a device, tells apart more than one live activity on it"
                 },
                 "title": {
                     "name": "Title",
@@ -504,15 +518,25 @@
                     "name": "Tap link",
                     "description": "Where a tap on the live activity goes"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Tracker",
+                    "description": "Which live activity this is: the device it's about, an ID, or both"
+                }
             }
         },
         "live_end": {
             "name": "End live activity",
             "description": "Show a live activity's final message, then close it on the phones its start reached",
             "fields": {
-                "id": {
-                    "name": "Live activity ID",
-                    "description": "The ID the live activity was started with"
+                "tracker_device_id": {
+                    "name": "Tracker device",
+                    "description": "The device the live activity is about, such as an appliance, not where it's shown. Home Assistant keeps it unique"
+                },
+                "tracker_id": {
+                    "name": "Tracker ID",
+                    "description": "Chosen by the caller, who keeps it unique, ideally a ULID. With a device, tells apart more than one live activity on it"
                 },
                 "title": {
                     "name": "Title",
@@ -526,15 +550,31 @@
                     "name": "Grace period",
                     "description": "How long the final message stays before it's closed - 30 seconds if the end has something new to say, otherwise none"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Tracker",
+                    "description": "Which live activity this is: the device it's about, an ID, or both"
+                }
             }
         },
         "live_status": {
             "name": "Live activity status",
             "description": "What Supernotify holds for a live activity, or for every one under way or recently closed",
             "fields": {
-                "id": {
-                    "name": "Live activity ID",
-                    "description": "Only this live activity - every one if not given"
+                "tracker_device_id": {
+                    "name": "Tracker device",
+                    "description": "The device the live activity is about, such as an appliance, not where it's shown. Home Assistant keeps it unique"
+                },
+                "tracker_id": {
+                    "name": "Tracker ID",
+                    "description": "Chosen by the caller, who keeps it unique, ideally a ULID. With a device, tells apart more than one live activity on it"
+                }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Tracker",
+                    "description": "Only the live activities with this device, ID, or both - all if neither is given"
                 }
             }
         }
@@ -873,6 +913,9 @@
         },
         "live_not_started": {
             "message": "There's no live activity {id} - start it with supernotify.live_start first"
+        },
+        "live_unknown_device": {
+            "message": "There's no device {device} in Home Assistant to start a live activity for"
         }
     },
     "selector": {

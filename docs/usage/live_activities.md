@@ -24,7 +24,7 @@ starts, updates and ends one with three actions, and closes it if the caller nev
 ```yaml
 action: supernotify.live_start
 data:
-  id: oven
+  tracker_device_id: 0c9b4f6e1d2a4c8e9f3b7a6d5e4c3b2a   # the oven
   title: Oven
   message: Preheating
   icon: mdi:stove
@@ -34,7 +34,7 @@ data:
 ```yaml
 action: supernotify.live_update
 data:
-  id: oven
+  tracker_device_id: 0c9b4f6e1d2a4c8e9f3b7a6d5e4c3b2a
   message: Hot air 180°C
   progress: 40
   finish_at: "2026-10-07T11:15:00+01:00"
@@ -43,17 +43,48 @@ data:
 ```yaml
 action: supernotify.live_end
 data:
-  id: oven
+  tracker_device_id: 0c9b4f6e1d2a4c8e9f3b7a6d5e4c3b2a
   message: Oven is finished
 ```
 
+## From an automation
+
+The actions have forms in the automation editor, with a device picker for the tracker and a people and phones picker
+for targets. A washing machine with a progress sensor might use:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: sensor.washer_progress
+actions:
+  - if: "{{ trigger.from_state.state in ['0', 'unknown', 'unavailable'] }}"
+    then:
+      - action: supernotify.live_start
+        data:
+          tracker_device_id: "{{ device_id('sensor.washer_progress') }}"
+          title: Washing machine
+          message: Washing
+          icon: mdi:washing-machine
+          target: person.alice
+    else:
+      - action: supernotify.live_update
+        data:
+          tracker_device_id: "{{ device_id('sensor.washer_progress') }}"
+          progress: "{{ states('sensor.washer_progress') | int }}"
+```
+
+A time from the form's date and time picker, with no timezone, is taken as Home Assistant's own.
+
 ## How it behaves
 
-- **The id ties the calls together.** You choose it, and it must be unique across Home Assistant, using only
-  letters, digits, `-` and `_`, up to 64 characters.
+- **A tracker ties the calls together.** Give each call the same tracker as its start:
+    - `tracker_device_id`, the device the activity is about, such as an appliance, not a phone to show it on. Home
+      Assistant keeps it unique, so this is the easy choice. The start is refused if Home Assistant doesn't know it.
+    - `tracker_id`, any text you choose, which you keep unique. A ULID is best.
+    - Both, for more than one live activity on the same device.
 - **Targets only on the start.** With none, it goes to every person's phones that can show one: iPhones and iPads
   from iOS 17.2, Macs, and Android phones (older Android shows an ordinary notification with a bar, updated in place).
-  Given targets, people or `notify.mobile_app_` entities, are used as given. Updates and the end always go to the
+  Given targets, people, or phones picked as devices or named as `mobile_app_` actions, are used as given. Updates and the end always go to the
   phones the start reached.
 - **Not to devices nobody is using.** As for a notification, a person's device whose in-use sensor is `off`, like a
   sleeping Mac, is left out, unless it's set to `send_when_idle`, or the start has `include_idle_devices: true`. See
