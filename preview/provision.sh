@@ -7,6 +7,9 @@ cd "$(dirname "$0")/.."
 
 incus delete "$name" --force 2>/dev/null || true
 incus launch ghcr:home-assistant/home-assistant:stable "$name" -c boot.autostart=true </dev/null
+# Without a nic device the instance gets no network at all, which leaves its own loopback down
+# too, so the proxy device below can't reach 127.0.0.1:8123 inside it.
+incus config device add "$name" eth0 nic network=incusbr0
 incus config device add "$name" ha9123 proxy "listen=tcp:0.0.0.0:${HA_PORT:-9123}" connect=tcp:127.0.0.1:8123
 
 for _ in $(seq 1 30); do incus exec "$name" -- test -d /config && break; sleep 2; done
