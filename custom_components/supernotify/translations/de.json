@@ -430,6 +430,10 @@
                 "stale_timeout": {
                     "name": "Zeitlimit ohne Aktualisierung",
                     "description": "Wie lange sie ohne Aktualisierung bleiben kann, bevor sie als unbemerkt beendet geschlossen wird - eine Stunde, wenn nicht angegeben"
+                },
+                "include_idle_devices": {
+                    "name": "Inaktive Geräte einbeziehen",
+                    "description": "Auch an die Mobilgeräte der Empfänger senden, die gerade niemand verwendet, etwa ein schlafender Mac oder eine nicht getragene Uhr."
                 }
             }
         },

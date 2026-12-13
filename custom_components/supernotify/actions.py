@@ -69,6 +69,7 @@ from .live import (
     ATTR_FINISH_AT,
     ATTR_GRACE_PERIOD,
     ATTR_ICON,
+    ATTR_INCLUDE_IDLE_DEVICES,
     ATTR_LIVE_ID,
     ATTR_MESSAGE,
     ATTR_PROGRESS,
@@ -239,6 +240,7 @@ LIVE_START_SCHEMA: Final = vol.Schema({
         vol.All(cv.ensure_list, [cv.string]), {cv.string: vol.Any(cv.string, [cv.string])}
     ),
     vol.Optional(ATTR_STALE_TIMEOUT): vol.All(cv.time_period, cv.positive_timedelta),
+    vol.Optional(ATTR_INCLUDE_IDLE_DEVICES): cv.boolean,
 })
 LIVE_UPDATE_SCHEMA: Final = vol.Schema({vol.Required(ATTR_LIVE_ID): LIVE_ID_FIELD, **LIVE_CONTENT_FIELDS})
 LIVE_END_SCHEMA: Final = vol.Schema({

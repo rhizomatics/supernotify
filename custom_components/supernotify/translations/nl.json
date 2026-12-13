@@ -430,6 +430,10 @@
                 "stale_timeout": {
                     "name": "Time-out zonder update",
                     "description": "Hoe lang hij zonder update kan blijven voordat hij wordt gesloten als ongezien geëindigd - een uur als niet opgegeven"
+                },
+                "include_idle_devices": {
+                    "name": "Inactieve apparaten meenemen",
+                    "description": "Ook verzenden naar mobiele apparaten van de ontvangers die niemand gebruikt, zoals een slapende Mac of een horloge dat niet gedragen wordt."
                 }
             }
         },

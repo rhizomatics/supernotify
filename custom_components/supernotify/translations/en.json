@@ -465,6 +465,10 @@
                 "stale_timeout": {
                     "name": "Stale timeout",
                     "description": "How long it can go without an update before it's closed as having ended unseen - an hour if not given"
+                },
+                "include_idle_devices": {
+                    "name": "Include idle devices",
+                    "description": "Also send to the recipients' mobile devices that nobody is using, like a sleeping Mac or a watch not worn."
                 }
             }
         },

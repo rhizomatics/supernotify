@@ -59,6 +59,7 @@ A caller that wants a standard notification at the start or end as well, such as
 | `icon`                  | start, update           | Shown where the platform has room for one.                                                                                                        |
 | `url`                   | start, update           | Where a tap goes. Kept in the record and sent on every update, since iOS needs it each time.                                                     |
 | `stale_timeout`         | `live_start`            | How long the activity can go without an update before Supernotify closes it as unknown. See [State and clean-up](#state-and-clean-up).          |
+| `include_idle_devices`  | `live_start`            | Also start it on devices nobody is using, as for a notification. See [Targets](#targets).                                                        |
 | `grace_period`          | `live_end`              | How long the final content stays before the activity is closed. Zero closes at once. See [Ending](#ending).                                       |
 
 The fields are a superset of what iOS and Android need, in common terms, so one call to a mix of iPhones and Android phones behaves sensibly on both with no platform-specific fields. Supernotify builds the Companion App keys, following the [mapping](#the-mobile_live-transport) worked out for the original proposal. A field left out of an update keeps the value last recorded. All names are placeholders.
@@ -77,6 +78,8 @@ Because the caller knows the id before it calls, it never has to wait for the re
 - With no `target`, the activity goes to every implicit target from the recipients that can show a live activity. Mobile push is implicit, and device discovery narrows its targets to compatible devices.
 - A recipient's discovered devices already carry `os_name` and `os_version`. Those are enough to tell which devices can show one: iPhones from iOS 17.2, Macs, which show Live Activities too, and Android from version 16 for a basic Live Update. The Home Assistant Companion App docs list the extra Live Update features that come with later Android releases. Older Android versions show an ordinary notification with a bar, updated in place, which is an acceptable fallback.
 - Targets that are given are used as given, even where Supernotify does not think the device can show a live activity. It may work.
+- A person's devices that nobody is using are left out, as for a notification: a device whose in-use sensor is `off`, unless it's set to `send_when_idle` or the start has `include_idle_devices`. A snoozed device is left out too, as it has no priority or delivery for any other snooze to apply to. Both are decided once, at the start.
+- The start is logged at `INFO` with the devices it went to, and why each other device or target was left out, since there's no archive to show it, and as a warning when that leaves no device. Each end is logged with when the activity closes. Updates are logged only at `DEBUG`, as they change no decision.
 
 ### Transports
 
@@ -134,7 +137,9 @@ data:
   message: Oven is finished
 ```
 
-The end has a new message and no `grace_period`, so it stays for 30 seconds. Along with these, it sends an ordinary `supernotify.notify` for "Oven started" and "Oven is finished" when the user has asked for them. Targets are added to `live_start` only when the user picked some.
+Each update has only what has changed since the last call, here a new phase, the progress, and a finish time. The title, icon and url aren't sent again, since Supernotify keeps them.
+
+The end has a new message and no `grace_period`, so it stays for 30 seconds. Along with these, it sends an ordinary `supernotify.notify` for "Oven started" and "Oven is finished" when the user has asked for them. When the end is told that way, the notification is what's seen and kept, so the live end has `grace_period: 0` and no message, and the activity closes at once. Targets are added to `live_start` only when the user picked some.
 
 Once the live actions are its default, Appliance Auto Notify can drop: `deliveries_by_transport` and both enquiries, the `mobile_only` path, `fixed` and `force_resend`, every Companion App key, the `mobile_push` transport name, the separate clear, and the send lock.
 
@@ -167,6 +172,10 @@ Once the live actions are its default, Appliance Auto Notify can drop: `deliveri
 - [x] **Ids that don't fit a tag.** Refused, not changed to fit. See [Identity](#identity).
 - [x] **Where the choice is in Appliance Auto Notify.** A collapsed *Advanced* section of each appliance's settings.
 - [x] **Releases.** Feature releases of both apps, published as betas.
+- [x] **Updates carry only changes.** Seen in the first trial, where every update repeated the title, icon, url and an unchanged message. A caller can still send any field again to change it.
+- [x] **An end told by a notification closes at once.** Seen in the first trial, where the activity stayed for its grace period beside the "finished" notification. Appliance Auto Notify sends `grace_period: 0` when it sends the notification.
+- [x] **Devices nobody is using.** Left out at the start, as for a notification, with `include_idle_devices` to include them. See [Targets](#targets).
+- [x] **A log trace for every decision.** With no archive, the start and end are logged at `INFO`, with the devices left out and why. See [Targets](#targets).
 
 ### Open questions
 

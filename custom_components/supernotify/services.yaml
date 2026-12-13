@@ -416,6 +416,10 @@ live_start:
       required: false
       selector:
         duration:
+    include_idle_devices:
+      required: false
+      selector:
+        boolean:
 live_update:
   fields:
     id:

@@ -430,6 +430,10 @@
                 "stale_timeout": {
                     "name": "Délai sans mise à jour",
                     "description": "Combien de temps elle peut rester sans mise à jour avant d'être fermée comme terminée sans être vue - une heure si non indiqué"
+                },
+                "include_idle_devices": {
+                    "name": "Inclure les appareils inactifs",
+                    "description": "Envoyer aussi aux appareils mobiles des destinataires que personne n'utilise, comme un Mac en veille ou une montre non portée."
                 }
             }
         },

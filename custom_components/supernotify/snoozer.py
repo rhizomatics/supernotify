@@ -380,6 +380,14 @@ class Snoozer:
 
         return inscope_snoozes
 
+    def snoozed_mobile_app_ids(self) -> set[str]:
+        """The mobile devices snoozed, whatever the priority or delivery, as for something that has neither"""
+        return {
+            str(s.target)
+            for s in self.snoozes.values()
+            if s.active() and s.target_type == QualifiedTargetType.MOBILE and s.target
+        }
+
     def has_tag_snooze(self) -> bool:
         return any(s.active() and s.target_type == QualifiedTargetType.TAG for s in self.snoozes.values())
 

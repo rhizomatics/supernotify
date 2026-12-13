@@ -465,6 +465,10 @@
                 "stale_timeout": {
                     "name": "Tempo massimo senza aggiornamenti",
                     "description": "Quanto può restare senza aggiornamenti prima di essere chiusa come terminata senza essere vista - un'ora se non indicato"
+                },
+                "include_idle_devices": {
+                    "name": "Includi i dispositivi inattivi",
+                    "description": "Invia anche ai dispositivi mobili dei destinatari che nessuno sta usando, come un Mac in stop o un orologio non indossato."
                 }
             }
         },

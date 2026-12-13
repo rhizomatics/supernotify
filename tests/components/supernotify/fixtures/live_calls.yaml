@@ -9,10 +9,13 @@
 # is sent, the keys of its `data` listed being sent with those values, and its `lacks` keys of `data` not sent at
 # all. No `phone` means nothing is sent.
 #
+# An update has only what has changed, the phone still being sent all of it. An end told by an ordinary notification
+# as well has no grace period, and one that isn't keeps its final message on screen for a moment.
+#
 # Appliance Auto Notify's id is the appliance's device id. Readable ids are used here, the checks being of shape.
 
 finish_time:
-  # an oven or dishwasher, which says when it will finish
+  # an oven or dishwasher, which says when it will finish, with no notification of its own at the end
   - call: live_start
     data:
       id: appliance_oven
@@ -38,8 +41,6 @@ finish_time:
     # held while the activity opens, sent once it has
     data:
       id: appliance_oven
-      title: Oven
-      icon: mdi:stove
       message: Hot air 180°C
       progress: 10
   - after: 180
@@ -54,9 +55,6 @@ finish_time:
     after: 600
     data:
       id: appliance_oven
-      title: Oven
-      icon: mdi:stove
-      message: Hot air 180°C
       progress: 40
       finish_at: "2026-10-07T11:20:00+00:00"
     phone:
@@ -85,7 +83,7 @@ finish_time:
         tag: appliance_oven
 
 progress_only:
-  # a washing machine reporting how far through it is, but not when it will finish
+  # a washing machine reporting how far through it is, but not when it will finish, with a notification at the end
   - call: live_start
     data:
       id: appliance_washer
@@ -102,8 +100,6 @@ progress_only:
     after: 200
     data:
       id: appliance_washer
-      title: Washing machine
-      icon: mdi:washing-machine
       message: Rinse
       progress: 60
     phone:
@@ -114,17 +110,11 @@ progress_only:
         critical_text: 60%
       lacks: [chronometer, when]
   - call: live_end
+    # the notification is what's seen and kept, so closed at once
     after: 600
     data:
       id: appliance_washer
-      title: Washing machine
-      message: Washing machine is finished
-    phone:
-      message: Washing machine is finished
-      data:
-        tag: appliance_washer
-      lacks: [progress, critical_text]
-  - after: 30
+      grace_period: 0
     phone:
       message: clear_notification
       data:
@@ -148,8 +138,6 @@ neither:
     after: 200
     data:
       id: appliance_vacuum
-      title: Robot vacuum
-      icon: mdi:robot-vacuum
       message: Kitchen
     phone:
       title: Robot vacuum
