@@ -395,9 +395,13 @@
             "name": "开始实时活动",
             "description": "在能显示实时活动的手机上打开它 - iPhone 和 Mac 上的实时活动，Android 上的 Live Update - 用 live_update 更新，用 live_end 关闭。它从不发出声音，也不会存档",
             "fields": {
-                "id": {
-                    "name": "实时活动 ID",
-                    "description": "将开始、更新和结束联系在一起。由调用方选择，在 Home Assistant 中唯一，只含字母、数字、- 和 _，最多 64 个字符"
+                "tracker_device_id": {
+                    "name": "跟踪设备",
+                    "description": "实时活动所关于的设备，例如家电，而不是显示它的地方。Home Assistant 保证其唯一"
+                },
+                "tracker_id": {
+                    "name": "跟踪 ID",
+                    "description": "由调用方选择并保证唯一，最好是 ULID。与设备一起使用时，可区分该设备上的多个实时活动"
                 },
                 "title": {
                     "name": "标题",
@@ -435,15 +439,25 @@
                     "name": "包括闲置设备",
                     "description": "也发送到无人使用的接收者移动设备，例如休眠的 Mac 或未佩戴的手表。"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "跟踪",
+                    "description": "这是哪个实时活动: 它所关于的设备、ID 或两者"
+                }
             }
         },
         "live_update": {
             "name": "更新实时活动",
             "description": "在开始时送达的手机上，静默地原地更新实时活动。未提供的内容保留上次发送的值",
             "fields": {
-                "id": {
-                    "name": "实时活动 ID",
-                    "description": "开始实时活动时使用的 ID"
+                "tracker_device_id": {
+                    "name": "跟踪设备",
+                    "description": "实时活动所关于的设备，例如家电，而不是显示它的地方。Home Assistant 保证其唯一"
+                },
+                "tracker_id": {
+                    "name": "跟踪 ID",
+                    "description": "由调用方选择并保证唯一，最好是 ULID。与设备一起使用时，可区分该设备上的多个实时活动"
                 },
                 "title": {
                     "name": "标题",
@@ -469,15 +483,25 @@
                     "name": "点按链接",
                     "description": "点按实时活动后前往的位置"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "跟踪",
+                    "description": "这是哪个实时活动: 它所关于的设备、ID 或两者"
+                }
             }
         },
         "live_end": {
             "name": "结束实时活动",
             "description": "显示实时活动的最后一条消息，然后在开始时送达的手机上关闭它",
             "fields": {
-                "id": {
-                    "name": "实时活动 ID",
-                    "description": "开始实时活动时使用的 ID"
+                "tracker_device_id": {
+                    "name": "跟踪设备",
+                    "description": "实时活动所关于的设备，例如家电，而不是显示它的地方。Home Assistant 保证其唯一"
+                },
+                "tracker_id": {
+                    "name": "跟踪 ID",
+                    "description": "由调用方选择并保证唯一，最好是 ULID。与设备一起使用时，可区分该设备上的多个实时活动"
                 },
                 "title": {
                     "name": "标题",
@@ -491,15 +515,31 @@
                     "name": "宽限期",
                     "description": "最后一条消息在关闭前保留多久 - 如果结束时有新内容则为 30 秒，否则不保留"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "跟踪",
+                    "description": "这是哪个实时活动: 它所关于的设备、ID 或两者"
+                }
             }
         },
         "live_status": {
             "name": "实时活动状态",
             "description": "Supernotify 为某个实时活动，或每个进行中或最近关闭的实时活动保存的内容",
             "fields": {
-                "id": {
-                    "name": "实时活动 ID",
-                    "description": "仅此实时活动 - 未提供时为全部"
+                "tracker_device_id": {
+                    "name": "跟踪设备",
+                    "description": "实时活动所关于的设备，例如家电，而不是显示它的地方。Home Assistant 保证其唯一"
+                },
+                "tracker_id": {
+                    "name": "跟踪 ID",
+                    "description": "由调用方选择并保证唯一，最好是 ULID。与设备一起使用时，可区分该设备上的多个实时活动"
+                }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "跟踪",
+                    "description": "仅具有此设备、此 ID 或两者的实时活动 - 都未提供时为全部"
                 }
             }
         }
@@ -723,6 +763,9 @@
         },
         "live_not_started": {
             "message": "没有实时活动 {id} - 请先用 supernotify.live_start 开始它"
+        },
+        "live_unknown_device": {
+            "message": "Home Assistant 中没有可为其启动实时活动的设备 {device}"
         }
     },
     "options": {

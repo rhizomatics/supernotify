@@ -365,11 +365,17 @@ purge_archive:
           unit_of_measurement: days
 live_start:
   fields:
-    id:
-      required: true
-      example: appliance_01M4AHCN
-      selector:
-        text:
+    tracker:
+      fields:
+        tracker_device_id:
+          required: false
+          selector:
+            device:
+        tracker_id:
+          required: false
+          example: 01JF8Z6T3R7Q9W2E4N5M6K8P0A
+          selector:
+            text:
     title:
       required: false
       example: Oven
@@ -406,12 +412,11 @@ live_start:
     target:
       required: false
       selector:
-        entity:
-          multiple: true
-          filter:
+        target:
+          entity:
             - domain: person
-            - domain: notify
-              integration: mobile_app
+          device:
+            - integration: mobile_app
     stale_timeout:
       required: false
       selector:
@@ -422,11 +427,17 @@ live_start:
         boolean:
 live_update:
   fields:
-    id:
-      required: true
-      example: appliance_01M4AHCN
-      selector:
-        text:
+    tracker:
+      fields:
+        tracker_device_id:
+          required: false
+          selector:
+            device:
+        tracker_id:
+          required: false
+          example: 01JF8Z6T3R7Q9W2E4N5M6K8P0A
+          selector:
+            text:
     title:
       required: false
       example: Oven
@@ -462,11 +473,17 @@ live_update:
         text:
 live_end:
   fields:
-    id:
-      required: true
-      example: appliance_01M4AHCN
-      selector:
-        text:
+    tracker:
+      fields:
+        tracker_device_id:
+          required: false
+          selector:
+            device:
+        tracker_id:
+          required: false
+          example: 01JF8Z6T3R7Q9W2E4N5M6K8P0A
+          selector:
+            text:
     title:
       required: false
       example: Oven
@@ -483,8 +500,14 @@ live_end:
         duration:
 live_status:
   fields:
-    id:
-      required: false
-      example: appliance_01M4AHCN
-      selector:
-        text:
+    tracker:
+      fields:
+        tracker_device_id:
+          required: false
+          selector:
+            device:
+        tracker_id:
+          required: false
+          example: 01JF8Z6T3R7Q9W2E4N5M6K8P0A
+          selector:
+            text:

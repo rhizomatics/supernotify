@@ -70,14 +70,14 @@ from .live import (
     ATTR_GRACE_PERIOD,
     ATTR_ICON,
     ATTR_INCLUDE_IDLE_DEVICES,
-    ATTR_LIVE_ID,
     ATTR_MESSAGE,
     ATTR_PROGRESS,
     ATTR_STALE_TIMEOUT,
     ATTR_TARGET,
     ATTR_TITLE,
+    ATTR_TRACKER_DEVICE_ID,
+    ATTR_TRACKER_ID,
     ATTR_URL,
-    LIVE_ID_PATTERN,
 )
 from .model import CommandType, QualifiedTargetType, RecipientType
 from .schema import ACTION_DATA_FIELDS, NOTIFY_ACTION_SCHEMA
@@ -222,34 +222,46 @@ SNOOZE_ACTIONS: Final[dict[str, tuple[CommandType, vol.Schema]]] = {
 }
 
 # supernotify.live_start, live_update, live_end and live_status, see live.py
-LIVE_ID_FIELD: Final = vol.All(cv.string, vol.Match(LIVE_ID_PATTERN))
+# which live activity: a device, an id, or both, each call naming it as its start did
+LIVE_TRACKER_FIELDS: Final[dict[vol.Marker, Any]] = {
+    vol.Optional(ATTR_TRACKER_DEVICE_ID): vol.All(cv.string, vol.Length(min=1)),
+    vol.Optional(ATTR_TRACKER_ID): vol.All(cv.string, vol.Length(min=1)),
+}
+LIVE_TRACKER_REQUIRED: Final = cv.has_at_least_one_key(ATTR_TRACKER_DEVICE_ID, ATTR_TRACKER_ID)
 LIVE_CONTENT_FIELDS: Final[dict[vol.Marker, Any]] = {
     vol.Optional(ATTR_TITLE): cv.string,
     vol.Optional(ATTR_MESSAGE): cv.string,
     vol.Optional(ATTR_PROGRESS): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
-    vol.Optional(ATTR_FINISH_AT): cv.datetime,
+    # the action form's picker gives a time with no zone, which is Home Assistant's own
+    vol.Optional(ATTR_FINISH_AT): vol.All(cv.datetime, dt_util.as_utc),
     vol.Optional(ATTR_ICON): cv.icon,
     vol.Optional(ATTR_URL): cv.string,
 }
-LIVE_START_SCHEMA: Final = vol.Schema({
-    vol.Required(ATTR_LIVE_ID): LIVE_ID_FIELD,
-    **LIVE_CONTENT_FIELDS,
-    vol.Required(ATTR_MESSAGE): cv.string,
-    # targets only on the start, every later call going to the devices it reached
-    vol.Optional(ATTR_TARGET): vol.Any(
-        vol.All(cv.ensure_list, [cv.string]), {cv.string: vol.Any(cv.string, [cv.string])}
-    ),
-    vol.Optional(ATTR_STALE_TIMEOUT): vol.All(cv.time_period, cv.positive_timedelta),
-    vol.Optional(ATTR_INCLUDE_IDLE_DEVICES): cv.boolean,
-})
-LIVE_UPDATE_SCHEMA: Final = vol.Schema({vol.Required(ATTR_LIVE_ID): LIVE_ID_FIELD, **LIVE_CONTENT_FIELDS})
-LIVE_END_SCHEMA: Final = vol.Schema({
-    vol.Required(ATTR_LIVE_ID): LIVE_ID_FIELD,
-    vol.Optional(ATTR_TITLE): cv.string,
-    vol.Optional(ATTR_MESSAGE): cv.string,
-    vol.Optional(ATTR_GRACE_PERIOD): cv.time_period,
-})
-LIVE_STATUS_SCHEMA: Final = vol.Schema({vol.Optional(ATTR_LIVE_ID): LIVE_ID_FIELD})
+LIVE_START_SCHEMA: Final = vol.All(
+    vol.Schema({
+        **LIVE_TRACKER_FIELDS,
+        **LIVE_CONTENT_FIELDS,
+        vol.Required(ATTR_MESSAGE): cv.string,
+        # targets only on the start, every later call going to the devices it reached
+        vol.Optional(ATTR_TARGET): vol.Any(
+            vol.All(cv.ensure_list, [cv.string]), {cv.string: vol.Any(cv.string, [cv.string])}
+        ),
+        vol.Optional(ATTR_STALE_TIMEOUT): vol.All(cv.time_period, cv.positive_timedelta),
+        vol.Optional(ATTR_INCLUDE_IDLE_DEVICES): cv.boolean,
+    }),
+    LIVE_TRACKER_REQUIRED,
+)
+LIVE_UPDATE_SCHEMA: Final = vol.All(vol.Schema({**LIVE_TRACKER_FIELDS, **LIVE_CONTENT_FIELDS}), LIVE_TRACKER_REQUIRED)
+LIVE_END_SCHEMA: Final = vol.All(
+    vol.Schema({
+        **LIVE_TRACKER_FIELDS,
+        vol.Optional(ATTR_TITLE): cv.string,
+        vol.Optional(ATTR_MESSAGE): cv.string,
+        vol.Optional(ATTR_GRACE_PERIOD): cv.time_period,
+    }),
+    LIVE_TRACKER_REQUIRED,
+)
+LIVE_STATUS_SCHEMA: Final = vol.Schema(LIVE_TRACKER_FIELDS)
 
 ATTR_KIND: Final[str] = "kind"
 RESET_OVERRIDES_SCHEMA: Final = vol.Schema({vol.Optional(ATTR_KIND): vol.In(OVERRIDE_KINDS)})
@@ -530,7 +542,7 @@ def async_setup_actions(hass: HomeAssistant) -> None:
 
     async def supplemental_action_live_status(call: ServiceCall) -> dict[str, Any]:
         # a coroutine, as an admin action gives no response from a callback
-        return {"live": _loaded_engine(hass).live.status(call.data.get(ATTR_LIVE_ID))}
+        return {"live": _loaded_engine(hass).live.status(dict(call.data))}
 
     async def supplemental_action_purge_media(call: ServiceCall) -> dict[str, Any]:
         engine = _loaded_engine(hass)
@@ -654,13 +666,13 @@ def async_setup_actions(hass: HomeAssistant) -> None:
         schema=ANY_DATA_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
-    for action_name, handler, schema in (
+    for action_name, handler, live_schema in (
         ("live_start", action_live_start, LIVE_START_SCHEMA),
         ("live_update", action_live_update, LIVE_UPDATE_SCHEMA),
         ("live_end", action_live_end, LIVE_END_SCHEMA),
     ):
         hass.services.async_register(
-            DOMAIN, action_name, handler, schema=schema, supports_response=SupportsResponse.OPTIONAL
+            DOMAIN, action_name, handler, schema=live_schema, supports_response=SupportsResponse.OPTIONAL
         )
     # gives back what live activities show, so for administrators only
     async_register_admin_service(

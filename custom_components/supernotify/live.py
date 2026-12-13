@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import hashlib
 import logging
 import re
 from dataclasses import dataclass, field
@@ -38,8 +39,6 @@ _LOGGER = logging.getLogger(__name__)
 STORAGE_KEY: Final[str] = f"{DOMAIN}.live"
 STORAGE_VERSION: Final[int] = 1
 
-# an id is used as the Companion App tag, which iOS refuses with any other characters, or longer
-LIVE_ID_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # how long an open activity can go without an update before it's closed as having ended unseen
 STALE_TIMEOUT_DEFAULT: Final[dt.timedelta] = dt.timedelta(hours=1)
 # how long an end with something new to say leaves it on screen
@@ -59,7 +58,10 @@ PROGRESS_CHIP: Final[str] = "{progress}%"
 # iOS from this version can be sent a Live Activity by the Companion App
 IOS_MIN_VERSION: Final[tuple[int, ...]] = (17, 2)
 
-ATTR_LIVE_ID: Final[str] = "id"
+# what a live activity is about, a device, which Home Assistant keeps unique, a free form id the caller keeps unique,
+# or both, for more than one on a device
+ATTR_TRACKER_DEVICE_ID: Final[str] = "tracker_device_id"
+ATTR_TRACKER_ID: Final[str] = "tracker_id"
 ATTR_TITLE: Final[str] = "title"
 ATTR_MESSAGE: Final[str] = "message"
 ATTR_PROGRESS: Final[str] = "progress"
@@ -112,13 +114,32 @@ def live_capable(os_name: str | None, os_version: str | None) -> bool:
     return False
 
 
+def tracker_key(tracker_device_id: str | None, tracker_id: str | None) -> str:
+    """What a live activity is known by, also its Companion App tag, which iOS takes only as letters, digits, - and _,
+    up to 64 characters. A device's id is already that, and the caller's id, free form, goes in as a digest. Each kind is
+    kept apart: a device's is hex alone, with an id it's followed by `_`, and an id alone starts `id_`"""
+    if tracker_id is None:
+        return str(tracker_device_id)
+    digest = hashlib.sha256(tracker_id.encode()).hexdigest()[:16]
+    return f"{tracker_device_id}_{digest}" if tracker_device_id else f"id_{digest}"
+
+
+def tracker_label(tracker_device_id: str | None, tracker_id: str | None) -> str:
+    """A live activity's tracker as the caller gave it, for logs and errors"""
+    return ", ".join(
+        f"{name} {value}" for name, value in (("device", tracker_device_id), ("id", tracker_id)) if value is not None
+    )
+
+
 @dataclass
 class LiveActivity:
-    id: str
+    key: str
     # the mobile apps the start reached, e.g. `mobile_app_pixel`, which every later call goes to
     targets: list[str]
     started_at: dt.datetime
     stale_timeout: dt.timedelta
+    tracker_device_id: str | None = None
+    tracker_id: str | None = None
     state: LiveState = LiveState.OPEN
     # what was last sent, kept so an update need only say what has changed
     content: dict[str, Any] = field(default_factory=dict)
@@ -130,12 +151,24 @@ class LiveActivity:
     held: dict[str, Any] | None = None
 
     @property
+    def label(self) -> str:
+        return tracker_label(self.tracker_device_id, self.tracker_id)
+
+    def tracker(self) -> dict[str, str]:
+        return {
+            k: v
+            for k, v in ((ATTR_TRACKER_DEVICE_ID, self.tracker_device_id), (ATTR_TRACKER_ID, self.tracker_id))
+            if v is not None
+        }
+
+    @property
     def settled_at(self) -> dt.datetime:
         return self.started_at + START_SETTLE
 
     def as_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id,
+            "key": self.key,
+            **self.tracker(),
             "state": self.state.value,
             "targets": list(self.targets),
             "started_at": self.started_at.isoformat(),
@@ -148,7 +181,7 @@ class LiveActivity:
 
     def status(self) -> dict[str, Any]:
         """What a start, update or end gives back to its caller"""
-        return {"id": self.id, "state": self.state.value, "targets": list(self.targets)}
+        return {**self.tracker(), "state": self.state.value, "targets": list(self.targets)}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> LiveActivity | None:
@@ -159,8 +192,12 @@ class LiveActivity:
             started_at = dt_util.parse_datetime(data["started_at"])
             if started_at is None:
                 raise ValueError("no start time")
+            # from before trackers, an id that was its key
+            legacy: str | None = data.get("id")
             return cls(
-                id=data["id"],
+                key=data.get("key") or str(legacy),
+                tracker_device_id=data.get(ATTR_TRACKER_DEVICE_ID),
+                tracker_id=data.get(ATTR_TRACKER_ID, legacy),
                 targets=list(data["targets"]),
                 started_at=started_at,
                 stale_timeout=dt.timedelta(seconds=data["stale_timeout"]),
@@ -178,7 +215,7 @@ class LiveActivity:
 def companion_data(activity: LiveActivity, content: dict[str, Any], final: bool = False) -> dict[str, Any]:
     """The Companion App's `data` for a live activity, the same for iOS and Android, each ignoring the other's keys"""
     data: dict[str, Any] = {
-        "tag": activity.id,
+        "tag": activity.key,
         "live_update": True,
         # nothing a live activity is sent makes a sound, an ordinary notification beside it being what alerts
         "silent": True,
@@ -239,7 +276,7 @@ class LiveTracker:
                 continue
             if activity.state == LiveState.CLOSED and activity.due and activity.due <= dt_util.utcnow():
                 continue
-            self.activities[activity.id] = activity
+            self.activities[activity.key] = activity
             self._schedule(activity, restored=True)
         if self.activities:
             _LOGGER.info("SUPERNOTIFY Restored %s live activities from storage", len(self.activities))
@@ -252,23 +289,22 @@ class LiveTracker:
     def _persist(self) -> None:
         self.hass_api.save_storage(STORAGE_KEY, [a.as_dict() for a in self.activities.values()], STORAGE_VERSION)
 
-    def _lock(self, live_id: str) -> asyncio.Lock:
-        return self._locks.setdefault(live_id, asyncio.Lock())
+    def _lock(self, key: str) -> asyncio.Lock:
+        return self._locks.setdefault(key, asyncio.Lock())
 
-    def status(self, live_id: str | None = None) -> list[dict[str, Any]]:
-        if live_id is not None:
-            activity = self.activities.get(live_id)
-            return [activity.as_dict()] if activity else []
-        return [a.as_dict() for a in self.activities.values()]
+    def status(self, tracker: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+        """Every activity held, or those with the tracker fields given, such as all of one device's"""
+        given = {k: v for k, v in (tracker or {}).items() if k in (ATTR_TRACKER_DEVICE_ID, ATTR_TRACKER_ID)}
+        return [a.as_dict() for a in self.activities.values() if a.tracker().items() >= given.items()]
 
     def purge(self) -> int:
         """Forget closed activities past their time, as a backstop to their own timers"""
         now = dt_util.utcnow()
         gone = [
-            a.id for a in self.activities.values() if a.state == LiveState.CLOSED and (a.due is None or a.due <= now)
+            a.key for a in self.activities.values() if a.state == LiveState.CLOSED and (a.due is None or a.due <= now)
         ]
-        for live_id in gone:
-            self._forget(live_id)
+        for key in gone:
+            self._forget(key)
         if gone:
             self._persist()
         return len(gone)
@@ -321,7 +357,7 @@ class LiveTracker:
         return devices
 
     def resolve_targets(self, given: Any, include_idle: bool = False) -> tuple[list[str], dict[str, str]]:  # ruff: ignore[any-type]
-        """The mobile apps a start goes to: those given, as given, and the live capable devices in use of any person
+        """The mobile apps a start goes to: those given, as given or as their devices, and the live capable devices in use of any person
         given. With none given, the live capable devices in use of every recipient. Either way, less any device snoozed.
         Also, why each other device, or target given, is left out"""
         left_out: dict[str, str] = {}
@@ -337,11 +373,15 @@ class LiveTracker:
             given = [v for values in given.values() for v in ensure_list(values)]
         given = ensure_list(given)
         target = Target(given)
+        # a phone picked as a device, as the action's form gives it
+        picked = {d: self.hass_api.mobile_app_by_device_id(d) for d in target.device_ids}
+        phones = {d: info.mobile_app_id for d, info in picked.items() if info is not None and info.mobile_app_id}
         devices: list[str] = [
             *target.mobile_app_ids,
             *(e.removeprefix("notify.") for e in target.entity_ids if e.startswith("notify.mobile_app_")),
+            *phones.values(),
         ]
-        used = {*target.mobile_app_ids, *target.person_ids, *(f"notify.{d}" for d in devices)}
+        used = {*target.mobile_app_ids, *target.person_ids, *phones, *(f"notify.{d}" for d in devices)}
         left_out.update({t: "not a person or mobile app" for t in given if t not in used})
         if target.person_ids:
             devices.extend(self._recipient_devices(left_out, target.person_ids, include_idle))
@@ -350,62 +390,71 @@ class LiveTracker:
     # actions
 
     async def start(self, data: dict[str, Any], context: HomeAssistantContext | None = None) -> dict[str, Any]:
-        live_id: str = data[ATTR_LIVE_ID]
+        key, label = _tracker(data)
         if not self._live_transport_enabled():
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="live_unavailable")
+        device_id: str | None = data.get(ATTR_TRACKER_DEVICE_ID)
+        # Home Assistant keeps a device unique, so it must be one it knows, checked only at the start, since a device
+        # gone mid cycle is no reason to leave its activity open
+        if device_id is not None and self.hass_api.find_device(device_id) is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="live_unknown_device",
+                translation_placeholders={"device": device_id},
+            )
         targets, left_out = self.resolve_targets(data.get(ATTR_TARGET), data.get(ATTR_INCLUDE_IDLE_DEVICES, False))
         if not targets:
             _LOGGER.warning(
-                "SUPERNOTIFY Live activity %s not started, no device to show it, left out %s", live_id, left_out
+                "SUPERNOTIFY Live activity %s not started, no device to show it, left out %s", label, left_out
             )
             raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key="live_no_targets", translation_placeholders={"id": live_id}
+                translation_domain=DOMAIN, translation_key="live_no_targets", translation_placeholders={"id": label}
             )
-        async with self._lock(live_id):
-            previous = self.activities.get(live_id)
-            self._cancel_timer(live_id)
+        async with self._lock(key):
+            previous = self.activities.get(key)
+            self._cancel_timer(key)
             if previous is not None and previous.state != LiveState.CLOSED:
                 # its devices left out this time are no longer told anything, so closed now
                 dropped = [t for t in previous.targets if t not in targets]
                 if dropped:
-                    _LOGGER.info("SUPERNOTIFY Live activity %s started again, closed on %s", live_id, dropped)
+                    _LOGGER.info("SUPERNOTIFY Live activity %s started again, closed on %s", label, dropped)
                 await self._clear(previous, dropped, context)
             now = dt_util.utcnow()
             activity = LiveActivity(
-                id=live_id,
+                key=key,
+                tracker_device_id=device_id,
+                tracker_id=data.get(ATTR_TRACKER_ID),
                 targets=targets,
                 started_at=now,
                 last_call=now,
                 stale_timeout=data.get(ATTR_STALE_TIMEOUT) or STALE_TIMEOUT_DEFAULT,
                 content=_content(data),
             )
-            self.activities[live_id] = activity
+            self.activities[key] = activity
             await self._send(activity, activity.content, context)
             self._schedule(activity)
             self._persist()
-            _LOGGER.info(
-                "SUPERNOTIFY Live activity %s started on %s, left out %s", live_id, targets, left_out or "none"
-            )
+            _LOGGER.info("SUPERNOTIFY Live activity %s started on %s, left out %s", label, targets, left_out or "none")
             return activity.status()
 
     async def update(self, data: dict[str, Any], context: HomeAssistantContext | None = None) -> dict[str, Any]:
-        live_id: str = data[ATTR_LIVE_ID]
-        async with self._lock(live_id):
-            activity = self._known(live_id)
+        key, label = _tracker(data)
+        async with self._lock(key):
+            activity = self._known(key, label)
             if activity.state != LiveState.OPEN:
                 # a late update would otherwise open it again
-                _LOGGER.info("SUPERNOTIFY Live activity %s is %s, update dropped", live_id, activity.state)
+                _LOGGER.info("SUPERNOTIFY Live activity %s is %s, update dropped", label, activity.state)
                 return activity.status() | {"dropped": True}
             changes = _content(data)
             now = dt_util.utcnow()
             activity.last_call = now
             if now < activity.settled_at:
                 activity.held = (activity.held or {}) | changes
-                _LOGGER.debug("SUPERNOTIFY Live activity %s opening, update held", live_id)
+                _LOGGER.debug("SUPERNOTIFY Live activity %s opening, update held", label)
                 result = activity.status() | {"held": True}
             else:
                 activity.content |= changes
-                _LOGGER.debug("SUPERNOTIFY Live activity %s updated with %s", live_id, changes)
+                _LOGGER.debug("SUPERNOTIFY Live activity %s updated with %s", label, changes)
                 await self._send(activity, activity.content, context)
                 result = activity.status()
             self._schedule(activity)
@@ -413,22 +462,22 @@ class LiveTracker:
             return result
 
     async def end(self, data: dict[str, Any], context: HomeAssistantContext | None = None) -> dict[str, Any]:
-        live_id: str = data[ATTR_LIVE_ID]
-        async with self._lock(live_id):
-            activity = self._known(live_id)
+        key, label = _tracker(data)
+        async with self._lock(key):
+            activity = self._known(key, label)
             if activity.state != LiveState.OPEN:
-                _LOGGER.info("SUPERNOTIFY Live activity %s is %s, end dropped", live_id, activity.state)
+                _LOGGER.info("SUPERNOTIFY Live activity %s is %s, end dropped", label, activity.state)
                 return activity.status() | {"dropped": True}
             final = {k: data[k] for k in (ATTR_TITLE, ATTR_MESSAGE) if data.get(k)}
             grace: dt.timedelta | None = data.get(ATTR_GRACE_PERIOD)
             await self._end(activity, final, grace, EndReason.ENDED, context)
             return activity.status()
 
-    def _known(self, live_id: str) -> LiveActivity:
-        activity = self.activities.get(live_id)
+    def _known(self, key: str, label: str) -> LiveActivity:
+        activity = self.activities.get(key)
         if activity is None:
             raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key="live_not_started", translation_placeholders={"id": live_id}
+                translation_domain=DOMAIN, translation_key="live_not_started", translation_placeholders={"id": label}
             )
         return activity
 
@@ -440,7 +489,7 @@ class LiveTracker:
         reason: EndReason,
         context: HomeAssistantContext | None = None,
     ) -> None:
-        self._cancel_timer(activity.id)
+        self._cancel_timer(activity.key)
         activity.held = None
         new_info = any(activity.content.get(k) != v for k, v in final.items())
         given = grace
@@ -455,10 +504,12 @@ class LiveTracker:
             await self._send(activity, activity.content, context, final=True)
             activity.state = LiveState.ENDING
             activity.due = now + grace
-            _LOGGER.info("SUPERNOTIFY Live activity %s %s, showing its end until %s", activity.id, reason, activity.due)
+            _LOGGER.info(
+                "SUPERNOTIFY Live activity %s %s, showing its end until %s", activity.label, reason, activity.due
+            )
         else:
             why = "still opening" if grace else "no grace period given" if given is not None else "nothing new to show"
-            _LOGGER.info("SUPERNOTIFY Live activity %s %s, closed at once, %s", activity.id, reason, why)
+            _LOGGER.info("SUPERNOTIFY Live activity %s %s, closed at once, %s", activity.label, reason, why)
             await self._close(activity, context)
         self._schedule(activity)
         self._persist()
@@ -467,14 +518,14 @@ class LiveTracker:
         await self._clear(activity, activity.targets, context)
         activity.state = LiveState.CLOSED
         activity.due = dt_util.utcnow() + CLOSED_KEEP
-        _LOGGER.debug("SUPERNOTIFY Live activity %s closed", activity.id)
+        _LOGGER.debug("SUPERNOTIFY Live activity %s closed", activity.label)
 
     # timers
 
     def _schedule(self, activity: LiveActivity, restored: bool = False) -> None:
         """The one timer an activity has: to send what was held while it opened, to close it as stale, to close it
         once ended, or to forget it once closed"""
-        self._cancel_timer(activity.id)
+        self._cancel_timer(activity.key)
         due: dt.datetime | None
         if activity.state == LiveState.OPEN:
             stale_at = (activity.last_call or activity.started_at) + activity.stale_timeout
@@ -486,21 +537,21 @@ class LiveTracker:
         delay = max(0.0, (due - dt_util.utcnow()).total_seconds())
         if restored and activity.state != LiveState.CLOSED:
             delay = max(delay, RESTORE_DELAY)
-        live_id = activity.id
+        key = activity.key
 
         async def fire(_now: dt.datetime) -> None:
-            self._timers.pop(live_id, None)
-            await self._timer_due(live_id)
+            self._timers.pop(key, None)
+            await self._timer_due(key)
 
-        self._timers[live_id] = self.hass_api.call_later(delay, fire)
+        self._timers[key] = self.hass_api.call_later(delay, fire)
 
-    def _cancel_timer(self, live_id: str) -> None:
-        if cancel := self._timers.pop(live_id, None):
+    def _cancel_timer(self, key: str) -> None:
+        if cancel := self._timers.pop(key, None):
             cancel()
 
-    async def _timer_due(self, live_id: str) -> None:
-        async with self._lock(live_id):
-            activity = self.activities.get(live_id)
+    async def _timer_due(self, key: str) -> None:
+        async with self._lock(key):
+            activity = self.activities.get(key)
             if activity is None:
                 return
             now = dt_util.utcnow()
@@ -513,7 +564,9 @@ class LiveTracker:
                     self._persist()
                 elif (activity.last_call or activity.started_at) + activity.stale_timeout <= now:
                     _LOGGER.info(
-                        "SUPERNOTIFY Live activity %s heard nothing for %s, closing", live_id, activity.stale_timeout
+                        "SUPERNOTIFY Live activity %s heard nothing for %s, closing",
+                        activity.label,
+                        activity.stale_timeout,
                     )
                     message = await self._common_string("live_end_unknown")
                     await self._end(activity, {ATTR_MESSAGE: message}, GRACE_PERIOD_DEFAULT, EndReason.STALE)
@@ -524,13 +577,13 @@ class LiveTracker:
                 self._schedule(activity)
                 self._persist()
             else:
-                self._forget(live_id)
+                self._forget(key)
                 self._persist()
 
-    def _forget(self, live_id: str) -> None:
-        self._cancel_timer(live_id)
-        self.activities.pop(live_id, None)
-        self._locks.pop(live_id, None)
+    def _forget(self, key: str) -> None:
+        self._cancel_timer(key)
+        self.activities.pop(key, None)
+        self._locks.pop(key, None)
 
     async def _common_string(self, key: str) -> str:
         strings: dict[str, str] = await self.hass_api.translations("common")
@@ -558,7 +611,9 @@ class LiveTracker:
         self, activity: LiveActivity, targets: list[str], context: HomeAssistantContext | None = None
     ) -> None:
         for mobile_app_id in targets:
-            await self._call(mobile_app_id, {ATTR_MESSAGE: "clear_notification", "data": {"tag": activity.id}}, context)
+            await self._call(
+                mobile_app_id, {ATTR_MESSAGE: "clear_notification", "data": {"tag": activity.key}}, context
+            )
 
     async def _call(
         self, mobile_app_id: str, action_data: dict[str, Any], context: HomeAssistantContext | None = None
@@ -569,6 +624,12 @@ class LiveTracker:
             )
         except Exception as e:
             _LOGGER.warning("SUPERNOTIFY Live activity not sent to %s: %s", mobile_app_id, e)
+
+
+def _tracker(data: dict[str, Any]) -> tuple[str, str]:
+    """The key and label of the live activity a call is for"""
+    device_id, tracker_id = data.get(ATTR_TRACKER_DEVICE_ID), data.get(ATTR_TRACKER_ID)
+    return tracker_key(device_id, tracker_id), tracker_label(device_id, tracker_id)
 
 
 def _content(data: dict[str, Any]) -> dict[str, Any]:

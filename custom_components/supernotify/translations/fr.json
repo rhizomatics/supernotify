@@ -395,9 +395,13 @@
             "name": "Démarrer une activité en direct",
             "description": "Ouvre une activité en direct - une Activité en direct sur iPhone et Mac, une Live Update sur Android - sur les téléphones qui peuvent en afficher une, à mettre à jour avec live_update et à fermer avec live_end. Elle ne sonne jamais et n'est pas archivée",
             "fields": {
-                "id": {
-                    "name": "Identifiant de l'activité en direct",
-                    "description": "Relie le démarrage, les mises à jour et la fin. Choisi par l'appelant et unique dans Home Assistant, avec seulement des lettres, chiffres, - et _, jusqu'à 64 caractères"
+                "tracker_device_id": {
+                    "name": "Appareil suivi",
+                    "description": "L'appareil que concerne l'activité en direct, comme un électroménager, pas celui où elle s'affiche. Home Assistant le garde unique"
+                },
+                "tracker_id": {
+                    "name": "Identifiant de suivi",
+                    "description": "Choisi par l'appelant, qui le garde unique, idéalement un ULID. Avec un appareil, distingue plusieurs activités en direct sur celui-ci"
                 },
                 "title": {
                     "name": "Titre",
@@ -435,15 +439,25 @@
                     "name": "Inclure les appareils inactifs",
                     "description": "Envoyer aussi aux appareils mobiles des destinataires que personne n'utilise, comme un Mac en veille ou une montre non portée."
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Suivi",
+                    "description": "Quelle activité en direct c'est : l'appareil qu'elle concerne, un identifiant, ou les deux"
+                }
             }
         },
         "live_update": {
             "name": "Mettre à jour une activité en direct",
             "description": "Met à jour une activité en direct sur place, sans bruit, sur les téléphones atteints par son démarrage. Ce qui est omis garde la dernière valeur envoyée",
             "fields": {
-                "id": {
-                    "name": "Identifiant de l'activité en direct",
-                    "description": "L'identifiant avec lequel l'activité en direct a démarré"
+                "tracker_device_id": {
+                    "name": "Appareil suivi",
+                    "description": "L'appareil que concerne l'activité en direct, comme un électroménager, pas celui où elle s'affiche. Home Assistant le garde unique"
+                },
+                "tracker_id": {
+                    "name": "Identifiant de suivi",
+                    "description": "Choisi par l'appelant, qui le garde unique, idéalement un ULID. Avec un appareil, distingue plusieurs activités en direct sur celui-ci"
                 },
                 "title": {
                     "name": "Titre",
@@ -469,15 +483,25 @@
                     "name": "Lien au toucher",
                     "description": "Où mène un toucher sur l'activité en direct"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Suivi",
+                    "description": "Quelle activité en direct c'est : l'appareil qu'elle concerne, un identifiant, ou les deux"
+                }
             }
         },
         "live_end": {
             "name": "Terminer une activité en direct",
             "description": "Affiche le message final d'une activité en direct, puis la ferme sur les téléphones atteints par son démarrage",
             "fields": {
-                "id": {
-                    "name": "Identifiant de l'activité en direct",
-                    "description": "L'identifiant avec lequel l'activité en direct a démarré"
+                "tracker_device_id": {
+                    "name": "Appareil suivi",
+                    "description": "L'appareil que concerne l'activité en direct, comme un électroménager, pas celui où elle s'affiche. Home Assistant le garde unique"
+                },
+                "tracker_id": {
+                    "name": "Identifiant de suivi",
+                    "description": "Choisi par l'appelant, qui le garde unique, idéalement un ULID. Avec un appareil, distingue plusieurs activités en direct sur celui-ci"
                 },
                 "title": {
                     "name": "Titre",
@@ -491,15 +515,31 @@
                     "name": "Délai de grâce",
                     "description": "Combien de temps le message final reste avant la fermeture - 30 secondes si la fin apporte du nouveau, sinon aucun"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Suivi",
+                    "description": "Quelle activité en direct c'est : l'appareil qu'elle concerne, un identifiant, ou les deux"
+                }
             }
         },
         "live_status": {
             "name": "État d'une activité en direct",
             "description": "Ce que Supernotify garde d'une activité en direct, ou de chacune en cours ou récemment fermée",
             "fields": {
-                "id": {
-                    "name": "Identifiant de l'activité en direct",
-                    "description": "Seulement cette activité en direct - toutes si non indiqué"
+                "tracker_device_id": {
+                    "name": "Appareil suivi",
+                    "description": "L'appareil que concerne l'activité en direct, comme un électroménager, pas celui où elle s'affiche. Home Assistant le garde unique"
+                },
+                "tracker_id": {
+                    "name": "Identifiant de suivi",
+                    "description": "Choisi par l'appelant, qui le garde unique, idéalement un ULID. Avec un appareil, distingue plusieurs activités en direct sur celui-ci"
+                }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "Suivi",
+                    "description": "Seulement les activités en direct avec cet appareil, cet identifiant, ou les deux - toutes si aucun n'est indiqué"
                 }
             }
         }
@@ -723,6 +763,9 @@
         },
         "live_not_started": {
             "message": "Il n'y a pas d'activité en direct {id} - démarrez-la d'abord avec supernotify.live_start"
+        },
+        "live_unknown_device": {
+            "message": "Il n'y a pas d'appareil {device} dans Home Assistant pour lequel démarrer une activité en direct"
         }
     },
     "options": {

@@ -12,13 +12,14 @@
 # An update has only what has changed, the phone still being sent all of it. An end told by an ordinary notification
 # as well has no grace period, and one that isn't keeps its final message on screen for a moment.
 #
-# Appliance Auto Notify's id is the appliance's device id. Readable ids are used here, the checks being of shape.
+# Appliance Auto Notify's tracker is its own device for the appliance. Readable names stand in for the device ids here,
+# and for the tags, which are the same as those ids, the checks being of shape.
 
 finish_time:
   # an oven or dishwasher, which says when it will finish, with no notification of its own at the end
   - call: live_start
     data:
-      id: appliance_oven
+      tracker_device_id: appliance_oven
       title: Oven
       message: Preheating
       icon: mdi:stove
@@ -40,7 +41,7 @@ finish_time:
   - call: live_update
     # held while the activity opens, sent once it has
     data:
-      id: appliance_oven
+      tracker_device_id: appliance_oven
       message: Hot air 180°C
       progress: 10
   - after: 180
@@ -54,7 +55,7 @@ finish_time:
   - call: live_update
     after: 600
     data:
-      id: appliance_oven
+      tracker_device_id: appliance_oven
       progress: 40
       finish_at: "2026-10-07T11:20:00+00:00"
     phone:
@@ -67,7 +68,7 @@ finish_time:
   - call: live_end
     after: 600
     data:
-      id: appliance_oven
+      tracker_device_id: appliance_oven
       title: Oven
       message: Oven is finished
     phone:
@@ -86,7 +87,7 @@ progress_only:
   # a washing machine reporting how far through it is, but not when it will finish, with a notification at the end
   - call: live_start
     data:
-      id: appliance_washer
+      tracker_device_id: appliance_washer
       title: Washing machine
       message: Started
       icon: mdi:washing-machine
@@ -99,7 +100,7 @@ progress_only:
   - call: live_update
     after: 200
     data:
-      id: appliance_washer
+      tracker_device_id: appliance_washer
       message: Rinse
       progress: 60
     phone:
@@ -113,7 +114,7 @@ progress_only:
     # the notification is what's seen and kept, so closed at once
     after: 600
     data:
-      id: appliance_washer
+      tracker_device_id: appliance_washer
       grace_period: 0
     phone:
       message: clear_notification
@@ -124,7 +125,7 @@ neither:
   # a robot vacuum, with only what it's doing to show
   - call: live_start
     data:
-      id: appliance_vacuum
+      tracker_device_id: appliance_vacuum
       title: Robot vacuum
       message: Cleaning
       icon: mdi:robot-vacuum
@@ -137,7 +138,7 @@ neither:
   - call: live_update
     after: 200
     data:
-      id: appliance_vacuum
+      tracker_device_id: appliance_vacuum
       message: Kitchen
     phone:
       title: Robot vacuum
@@ -149,7 +150,7 @@ neither:
     # aborted, with nothing new to say, so closed at once
     after: 300
     data:
-      id: appliance_vacuum
+      tracker_device_id: appliance_vacuum
     phone:
       message: clear_notification
       data:

@@ -395,9 +395,13 @@
             "name": "ライブアクティビティを開始",
             "description": "表示できる電話でライブアクティビティを開きます - iPhone と Mac ではライブアクティビティ、Android では Live Update - live_update で更新し、live_end で閉じます。音は鳴らず、アーカイブもされません",
             "fields": {
-                "id": {
-                    "name": "ライブアクティビティの ID",
-                    "description": "開始・更新・終了を結びつけます。呼び出し側が選び、Home Assistant 内で一意で、英字・数字・- と _ のみ、最大 64 文字"
+                "tracker_device_id": {
+                    "name": "トラッカーデバイス",
+                    "description": "ライブアクティビティの対象となるデバイス (家電など)。表示先ではありません。Home Assistant が一意に保ちます"
+                },
+                "tracker_id": {
+                    "name": "トラッカー ID",
+                    "description": "呼び出し側が選び、一意に保ちます。ULID が最適です。デバイスと併用すると、そのデバイス上の複数のライブアクティビティを区別します"
                 },
                 "title": {
                     "name": "タイトル",
@@ -435,15 +439,25 @@
                     "name": "非アクティブなデバイスを含める",
                     "description": "スリープ中の Mac や着用していない腕時計など、誰も使っていない受信者のモバイルデバイスにも送信します。"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "トラッカー",
+                    "description": "どのライブアクティビティか: 対象のデバイス、ID、またはその両方"
+                }
             }
         },
         "live_update": {
             "name": "ライブアクティビティを更新",
             "description": "開始が届いた電話で、ライブアクティビティをその場で静かに更新します。省略した項目は最後に送った値のままです",
             "fields": {
-                "id": {
-                    "name": "ライブアクティビティの ID",
-                    "description": "ライブアクティビティを開始したときの ID"
+                "tracker_device_id": {
+                    "name": "トラッカーデバイス",
+                    "description": "ライブアクティビティの対象となるデバイス (家電など)。表示先ではありません。Home Assistant が一意に保ちます"
+                },
+                "tracker_id": {
+                    "name": "トラッカー ID",
+                    "description": "呼び出し側が選び、一意に保ちます。ULID が最適です。デバイスと併用すると、そのデバイス上の複数のライブアクティビティを区別します"
                 },
                 "title": {
                     "name": "タイトル",
@@ -469,15 +483,25 @@
                     "name": "タップ時のリンク",
                     "description": "ライブアクティビティをタップしたときの移動先"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "トラッカー",
+                    "description": "どのライブアクティビティか: 対象のデバイス、ID、またはその両方"
+                }
             }
         },
         "live_end": {
             "name": "ライブアクティビティを終了",
             "description": "ライブアクティビティの最後のメッセージを表示し、開始が届いた電話で閉じます",
             "fields": {
-                "id": {
-                    "name": "ライブアクティビティの ID",
-                    "description": "ライブアクティビティを開始したときの ID"
+                "tracker_device_id": {
+                    "name": "トラッカーデバイス",
+                    "description": "ライブアクティビティの対象となるデバイス (家電など)。表示先ではありません。Home Assistant が一意に保ちます"
+                },
+                "tracker_id": {
+                    "name": "トラッカー ID",
+                    "description": "呼び出し側が選び、一意に保ちます。ULID が最適です。デバイスと併用すると、そのデバイス上の複数のライブアクティビティを区別します"
                 },
                 "title": {
                     "name": "タイトル",
@@ -491,15 +515,31 @@
                     "name": "猶予期間",
                     "description": "最後のメッセージを閉じるまで表示しておく時間 - 終了時に新しい内容があれば 30 秒、なければなし"
                 }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "トラッカー",
+                    "description": "どのライブアクティビティか: 対象のデバイス、ID、またはその両方"
+                }
             }
         },
         "live_status": {
             "name": "ライブアクティビティの状態",
             "description": "Supernotify がライブアクティビティ、または進行中や最近閉じたすべてについて保持している内容",
             "fields": {
-                "id": {
-                    "name": "ライブアクティビティの ID",
-                    "description": "このライブアクティビティのみ - 指定しない場合はすべて"
+                "tracker_device_id": {
+                    "name": "トラッカーデバイス",
+                    "description": "ライブアクティビティの対象となるデバイス (家電など)。表示先ではありません。Home Assistant が一意に保ちます"
+                },
+                "tracker_id": {
+                    "name": "トラッカー ID",
+                    "description": "呼び出し側が選び、一意に保ちます。ULID が最適です。デバイスと併用すると、そのデバイス上の複数のライブアクティビティを区別します"
+                }
+            },
+            "sections": {
+                "tracker": {
+                    "name": "トラッカー",
+                    "description": "このデバイス、この ID、またはその両方を持つライブアクティビティのみ - どちらも指定しない場合はすべて"
                 }
             }
         }
@@ -723,6 +763,9 @@
         },
         "live_not_started": {
             "message": "ライブアクティビティ {id} はありません - 先に supernotify.live_start で開始してください"
+        },
+        "live_unknown_device": {
+            "message": "ライブアクティビティを開始するデバイス {device} が Home Assistant にありません"
         }
     },
     "options": {
