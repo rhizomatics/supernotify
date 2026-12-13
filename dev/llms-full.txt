@@ -631,17 +631,30 @@ Source: https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/
 ## Options
 
 - [AI Agents](https://supernotify.rhizomatics.org.uk/latest/help/ai_help/index.md) can give very good help these days, even the free one built into [Google Search](https://supernotify.rhizomatics.org.uk/latest/help/ai_help/#google-and-ai-assisted-help).
+
 - [Troubleshooting your configuration](https://www.home-assistant.io/docs/configuration/troubleshooting/) has the generic Home Assistant advice
+
 - Use the [Archive](https://supernotify.rhizomatics.org.uk/latest/configuration/archiving/index.md) to browse the existing notification
+
 - Easiest way to do this is using the [Studio Code Server](https://github.com/hassio-addons/app-vscode) app for Home Assistant
+
 - Switch on debug mode to get much more detailed archives,
-  - `debug: true` can be added to a notification `data` section, or onto any `delivery` config
+
+  ## - `debug: true` can be added to a notification `data` section, or onto any `delivery` config
+
 - Supernotify has a [Diagnostics](https://www.home-assistant.io/integrations/diagnostics/) bundle available from the integration page
+
 - Have a look at the [What's New](https://supernotify.rhizomatics.org.uk/latest/changelog/), including any breaking changes, and any of the known [Issues](https://github.com/rhizomatics/supernotify/issues) or [Support Discussions](https://github.com/rhizomatics/supernotify/discussions).
+
 - Use the [Tools](https://www.home-assistant.io/docs/tools/dev-tools/) to call the action directly, listen to events, or view states
+
 - Since Supernotify manages Home Assistant contexts, you can see the entire history of a why a notification happened, what the original trigger was, and also downstream things like moving and zooming a camera, all laid out in the state history
+
 - Supernotify also has lots of additional [actions](https://supernotify.rhizomatics.org.uk/latest/usage/actions/index.md) to enquire about the internals, and offers lots of diagnostic entities
-- The [Debugging a Transport Integration](https://supernotify.rhizomatics.org.uk/latest/recipes/debug_integration/index.md) has an example of working through issues with one of the underlying notification transports
+
+- The [Debugging a Transport Integration](https://supernotify.rhizomatics.org.uk/latest/recipes/debug_integration/index.md) recipe has an example of working through issues with one of the underlying notification transports
+
+- The [OTEL Event Generation](https://supernotify.rhizomatics.org.uk/latest/recipes/otel_events/index.md) recipe explains how to log events to a log aggregation service, this can make it easy to see every action call, and to understand their sequence better.
 
 ## Advanced Agent Usage
 
@@ -995,12 +1008,12 @@ These actions are new, and may change before they settle. The design is in [RFC0
 
 A live activity shows something under way, like an appliance cycle, on a phone's Lock Screen and status bar, and is updated in place as it goes: a Live Activity on iPhone, iPad and Mac, a Live Update on Android. Supernotify starts, updates and ends one with three actions, and closes it if the caller never does.
 
-| Action                    | What it does                                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------ |
-| `supernotify.live_start`  | Opens a live activity on each phone that can show one, and remembers which they were |
-| `supernotify.live_update` | Updates it on those phones. Anything left out keeps the value last sent              |
-| `supernotify.live_end`    | Shows a final message, then closes it                                                |
-| `supernotify.live_status` | Lists what Supernotify holds, for administrators                                     |
+| Action                    | What it does                                                                                       |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `supernotify.live_start`  | Opens a live activity on each phone that can show one, and remembers which they were               |
+| `supernotify.live_update` | Updates it on those phones with only what has changed. Anything left out keeps the value last sent |
+| `supernotify.live_end`    | Shows a final message, then closes it                                                              |
+| `supernotify.live_status` | Lists what Supernotify holds, for administrators                                                   |
 
 ```yaml
 action: supernotify.live_start
@@ -1032,10 +1045,11 @@ data:
 
 - **The id ties the calls together.** You choose it, and it must be unique across Home Assistant, using only letters, digits, `-` and `_`, up to 64 characters.
 - **Targets only on the start.** With none, it goes to every person's phones that can show one: iPhones and iPads from iOS 17.2, Macs, and Android phones (older Android shows an ordinary notification with a bar, updated in place). Given targets, people or `notify.mobile_app_` entities, are used as given. Updates and the end always go to the phones the start reached.
+- **Not to devices nobody is using.** As for a notification, a person's device whose in-use sensor is `off`, like a sleeping Mac, is left out, unless it's set to `send_when_idle`, or the start has `include_idle_devices: true`. See [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use). A snoozed device is left out too.
 - **Always quiet.** A live activity never makes a sound. For an alert at the start or end, send an ordinary `supernotify.notify` beside it.
-- **Not a notification.** Live calls skip deliveries, scenarios, the duplicate check and the archive. Follow them in the trace of the automation or script that made them, or the debug log.
+- **Not a notification.** Live calls skip deliveries, scenarios, the duplicate check and the archive. Follow them in the trace of the automation or script that made them, or the log: each start is logged at `INFO` with the devices it went to, and why any others were left out, as a warning if that leaves none, and each end with when it closes.
 - **Updates wait while it opens.** For 3 minutes after a start, updates are held and only the latest is sent, since until an iPhone reports the new activity, Home Assistant sends each update as another start.
-- **Ending.** With a `message` that's new, the final message stays for 30 seconds before it's closed, or for its `grace_period`. With nothing new, it closes at once. An update after the end is ignored.
+- **Ending.** With a `message` that's new, the final message stays for 30 seconds before it's closed, or for its `grace_period`. With nothing new, or a `grace_period` of `0`, it closes at once, as suits an end told by an ordinary notification. An update after the end is ignored.
 - **Cleaned up.** An activity with no update for an hour, or its `stale_timeout`, is closed with a message saying the end wasn't reported. What Supernotify holds survives a restart of Home Assistant.
 
 Mobile Push must be switched on, as it's the transport that sends them.
@@ -8226,7 +8240,7 @@ If you have Supernotify Cards already installed, go to **Settings | Dashboards**
 
 Example YAML and instructions to create and tune your own dashboard are at [Dashboard Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/dashboard/index.md)
 
-# Recipe - OTEL Event Generation
+# Recipe - Generate OpenTelemetry (OTEL) Events from Archived Notifications
 
 Source: https://supernotify.rhizomatics.org.uk/latest/recipes/otel_events/
 
@@ -8235,6 +8249,8 @@ Source: https://supernotify.rhizomatics.org.uk/latest/recipes/otel_events/
 Debug issues with notifications by sending the archived notification details and traces to an OpenTelemetry logging (OTLP) aggregator.
 
 Consolidate the notification events with Home Assistant's own system logs, so full context available for any issues - all without any YAML config if using [Remote Logger](https://remote-logger.rhizomatics.org.uk).
+
+The archived notification has much more than just the message and action data - it has a full record of the decisions made about which transports to use, who gets the message, and any overrides that happened. It can be even more detailed if **Diagnostics** are switched on in Archive configuration, which is on by default for notifications that had errors in delivery.
 
 ## Implementation
 
@@ -8252,14 +8268,16 @@ In the Home Assistant integration dialog, select custom event generation, and ad
 
 ### If you don't have a log aggregator
 
-[OpenObserve](https://openobserve.ai) has a free, open source logging service that natively supports OTLP without the need for an ingestion tool like Vector or Fluentd, and will run in Docker. See *Remote Logger* for some example configurations.
+[OpenObserve](https://openobserve.ai) has a free, open source logging service that natively supports OTLP without the need for an ingestion tool like Vector or Fluentd, and will run in Docker. See *Remote Logger* for some example configurations. It is also available as a Home Assistant Community App using the [ha-addon-openobserve](https://github.com/Sm0by/ha-addon-openobserve) custom repository.
 
 Many other logging ingestors, transformers, databases and more are available, too many to name.
 
 ## Variations
 
-- *Remote Logger* makes it easy to also send off Syslog messages, if an OTLP aggregator not available.
+- *Remote Logger* makes it easy to also send off **Syslog** messages, if an OTLP aggregator not available.
 - *Remote Logger* can also generate OTLP or Syslog events for any, or indeed all, Home Assistant events, so full log context available including service calls and even state changes.
+
+The single most useful thing to do is selecting the **Home Assistant Core Activity** in Remote Logger. This gives you every service call, including all those made to Supernotify, and all the ones that Supernotify makes out to other integrations, with all the event data exactly as it was sent.
 
 # Recipe - Notify Whoever's Home, Fall Back to Everyone
 

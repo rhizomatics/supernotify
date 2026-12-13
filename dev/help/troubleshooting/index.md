@@ -82,17 +82,30 @@ Source: https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/
 ## Options
 
 - [AI Agents](https://supernotify.rhizomatics.org.uk/latest/help/ai_help/index.md) can give very good help these days, even the free one built into [Google Search](https://supernotify.rhizomatics.org.uk/latest/help/ai_help/#google-and-ai-assisted-help).
+
 - [Troubleshooting your configuration](https://www.home-assistant.io/docs/configuration/troubleshooting/) has the generic Home Assistant advice
+
 - Use the [Archive](https://supernotify.rhizomatics.org.uk/latest/configuration/archiving/index.md) to browse the existing notification
+
 - Easiest way to do this is using the [Studio Code Server](https://github.com/hassio-addons/app-vscode) app for Home Assistant
+
 - Switch on debug mode to get much more detailed archives,
-  - `debug: true` can be added to a notification `data` section, or onto any `delivery` config
+
+  ## - `debug: true` can be added to a notification `data` section, or onto any `delivery` config
+
 - Supernotify has a [Diagnostics](https://www.home-assistant.io/integrations/diagnostics/) bundle available from the integration page
+
 - Have a look at the [What's New](https://supernotify.rhizomatics.org.uk/latest/changelog/), including any breaking changes, and any of the known [Issues](https://github.com/rhizomatics/supernotify/issues) or [Support Discussions](https://github.com/rhizomatics/supernotify/discussions).
+
 - Use the [Tools](https://www.home-assistant.io/docs/tools/dev-tools/) to call the action directly, listen to events, or view states
+
 - Since Supernotify manages Home Assistant contexts, you can see the entire history of a why a notification happened, what the original trigger was, and also downstream things like moving and zooming a camera, all laid out in the state history
+
 - Supernotify also has lots of additional [actions](https://supernotify.rhizomatics.org.uk/latest/usage/actions/index.md) to enquire about the internals, and offers lots of diagnostic entities
-- The [Debugging a Transport Integration](https://supernotify.rhizomatics.org.uk/latest/recipes/debug_integration/index.md) has an example of working through issues with one of the underlying notification transports
+
+- The [Debugging a Transport Integration](https://supernotify.rhizomatics.org.uk/latest/recipes/debug_integration/index.md) recipe has an example of working through issues with one of the underlying notification transports
+
+- The [OTEL Event Generation](https://supernotify.rhizomatics.org.uk/latest/recipes/otel_events/index.md) recipe explains how to log events to a log aggregation service, this can make it easy to see every action call, and to understand their sequence better.
 
 ## Advanced Agent Usage
 
