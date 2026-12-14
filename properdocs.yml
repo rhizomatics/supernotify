@@ -236,6 +236,7 @@ hooks:
   - docs_hooks/child_pills.py
   - docs_hooks/external_links.py
   - docs_hooks/translation_fallback.py
+  - docs_hooks/serve_link_check.py
 
 watch:
   - custom_components/supernotify
