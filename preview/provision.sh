@@ -11,6 +11,8 @@ incus launch ghcr:home-assistant/home-assistant:stable "$name" -c boot.autostart
 # too, so the proxy device below can't reach 127.0.0.1:8123 inside it.
 incus config device add "$name" eth0 nic network=incusbr0
 incus config device add "$name" ha9123 proxy "listen=tcp:0.0.0.0:${HA_PORT:-9123}" connect=tcp:127.0.0.1:8123
+# an OCI instance only configures its network when it starts, so a nic added while running stays down
+incus restart "$name"
 
 for _ in $(seq 1 30); do incus exec "$name" -- test -d /config && break; sleep 2; done
 
