@@ -1,0 +1,30 @@
+# Managed by rhizomatics/hq (admin/sync-admin.sh) - edit there, not here.
+# Tests against the newest Home Assistant on PyPI, beta included, when it's newer than uv.lock's; a failure opens
+# an `ha-beta` issue here. Kept out of CI: a beta may break, and that must not fail a build or a release.
+name: HA beta
+
+on:
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+    inputs:
+      ha-version:
+        description: Test this Home Assistant version instead of the newest (e.g. 2027.1.0b0)
+        type: string
+        default: ""
+
+# Nothing by default; each job grants only what it needs (OpenSSF Scorecard Token-Permissions).
+permissions: {}
+
+concurrency:
+  group: ha-beta
+  cancel-in-progress: false
+
+jobs:
+  ha-beta:
+    permissions:
+      contents: read
+      issues: write
+    uses: rhizomatics/hq/.github/workflows/reusable-ha-beta.yml@833bc697b29f0ab1b4173ff2297941c1e21f9499 # v1.3.0
+    with:
+      ha-version: ${{ inputs.ha-version || '' }}
