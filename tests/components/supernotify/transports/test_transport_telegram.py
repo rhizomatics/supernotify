@@ -1066,6 +1066,8 @@ SCHEMA_CASES: dict[str, SchemaCase] = {
             "telegram_reply_to_message_id": 42,
             "telegram_inline_keyboard": [[{"text": "Open", "callback_data": "/open"}]],
         },
+        # the maximal notification has a camera, so its image is sent as a photo
+        maximal_expected={"telegram_bot.send_photo"},
     ),
     "photo": SchemaCase(
         TelegramTransport,

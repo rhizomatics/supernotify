@@ -476,8 +476,11 @@ class MobilePushTransport(Transport):
                 )
         if not data["actions"]:
             del data["actions"]
-        # tapping the notification itself opens the uri of a notification level action
+        # tapping the notification itself opens the uri of a notification level action,
+        # or else the camera the snapshot came from, rather than the app's default dashboard
         notification_uri: str | None = envelope.notification_uri()
+        if not notification_uri and camera_entity_id:
+            notification_uri = f"/?more-info-entity-id={camera_entity_id}"
         if notification_uri:
             if "url" not in data:
                 ios_data["url"] = notification_uri

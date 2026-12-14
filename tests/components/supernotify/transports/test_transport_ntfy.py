@@ -412,6 +412,23 @@ async def test_target_data_uses_device_id() -> None:
 # ---------------------------------------------------------------------------
 
 
+async def test_attach_image_false_leaves_out_snapshot_url() -> None:
+    """ntfy_attach_image=False switches the image off, even one given as a snapshot_url."""
+    ctx = _ctx()
+    await ctx.test_initialize()
+    uut = ctx.transport(TRANSPORT_NTFY)
+
+    e = _envelope(
+        ctx,
+        data={"ntfy_device_id": "dev1", "ntfy_attach_image": False},
+        media={"snapshot_url": "/api/camera_proxy/camera.ingresso"},
+    )
+    await uut.deliver(e)
+
+    assert e.calls[0].action_data
+    assert "attach" not in e.calls[0].action_data
+
+
 async def test_attach_image_with_snapshot_url() -> None:
     """ntfy_attach_image=True + snapshot_url -> 'attach' present in payload."""
     ctx = _ctx()

@@ -20,7 +20,7 @@ Supported data keys (all optional):
                                     passed through unchanged and may be
                                     rejected downstream by nextcord.
     discord_attach_image     bool   Attach camera snapshot as a local file
-                                    path in `data.images` (default: False)
+                                    path in `data.images` (default: True)
     discord_image_urls       list   Image URLs forwarded as `data.urls`
                                     (a single string is wrapped into a list)
     discord_verify_ssl       bool   SSL verification for `data.urls`
@@ -163,7 +163,7 @@ class DiscordTransport(Transport):
 
         # Pop Discord-specific data keys
         embed = raw_data.pop("discord_embed", None)
-        attach_image = boolify(raw_data.pop("discord_attach_image", False), default=False)
+        attach_image = boolify(raw_data.pop("discord_attach_image", True), default=True)
         image_urls = raw_data.pop("discord_image_urls", None)
         verify_ssl_raw = raw_data.pop("discord_verify_ssl", None)
         priority_prefix = boolify(raw_data.pop("discord_priority_prefix", False), default=False)

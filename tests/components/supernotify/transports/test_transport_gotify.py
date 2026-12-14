@@ -605,6 +605,25 @@ async def test_image_url_takes_precedence_over_attach_image() -> None:
 # ---------------------------------------------------------------------------
 
 
+async def test_attach_image_false_leaves_out_snapshot_url() -> None:
+    """gotify_attach_image=False switches the image off, even one given as a snapshot_url."""
+    ctx = _ctx()
+    await ctx.test_initialize()
+    uut = ctx.transport(TRANSPORT_GOTIFY)
+    uut.hass_api = _mock_hass_api("https://my.home")
+
+    e = _envelope(
+        ctx,
+        data={"gotify_attach_image": False},
+        media={"snapshot_url": "/api/camera_proxy/camera.ingresso"},
+    )
+    await uut.deliver(e)
+
+    assert e.calls[0].action_data
+    extras = e.calls[0].action_data[ATTR_DATA].get("extras", {})
+    assert "bigImageUrl" not in extras.get("client::notification", {})
+
+
 async def test_attach_image_with_snapshot_url() -> None:
     """attach_image=True + snapshot_url -> abs_url chiamato, bigImageUrl nel payload."""
     ctx = _ctx()

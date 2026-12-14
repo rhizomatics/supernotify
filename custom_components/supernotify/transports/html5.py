@@ -21,7 +21,7 @@ Supported data keys (all optional):
                                           `html5_notification.clicked`
                                           events with the `action` value
     html5_attach_image         bool       attach camera snapshot as `image`
-                                          URL (default: False). Uses the
+                                          URL (default: True). Uses the
                                           shared media pipeline; the URL must
                                           be reachable by the browser, so an
                                           HTTPS external_url (or HA Cloud)
@@ -174,7 +174,7 @@ class HTML5Transport(Transport):
         urgency_override = raw_data.pop("html5_urgency", None)
         tag = raw_data.pop("html5_tag", None)
         actions = raw_data.pop("html5_actions", None)
-        attach_image = boolify(raw_data.pop("html5_attach_image", False), default=False)
+        attach_image = boolify(raw_data.pop("html5_attach_image", True), default=True)
         icon = raw_data.pop("html5_icon", None)
         badge = raw_data.pop("html5_badge", None)
         click_url = raw_data.pop("html5_url", None)

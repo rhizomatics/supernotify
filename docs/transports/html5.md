@@ -29,8 +29,7 @@ mapped natively from the SuperNotify priority.
   buttons, only a [notification level action](../usage/mobile_actions.md#notification-level-actions)'s
   `uri`, as the click URL.
 * `lang` is set to the Home Assistant language.
-* Camera snapshot as the notification image (`html5_attach_image: true`) using the shared media
-  pipeline — the URL must be reachable by the browser, so an HTTPS `external_url` (or Home
+* The notification's camera snapshot as its image, unless `html5_attach_image: false` — the URL must be reachable by the browser, so an HTTPS `external_url` (or Home
   Assistant Cloud) is usually required.
 * `silent` and `vibrate` are mutually exclusive in the core schema (`vol.Exclusive`): the transport
   never sends both, and logs a warning when it has to drop one.
@@ -61,7 +60,7 @@ delivery:
 * `html5_urgency` — `low` | `normal` | `high` (default mapped from priority)
 * `html5_tag` — notifications sharing a tag replace each other
 * `html5_actions` — list of `{action, title, icon}` buttons
-* `html5_attach_image` — camera snapshot as `image` URL (default `false`)
+* `html5_attach_image` — camera snapshot as `image` URL (default `true`, `false` to switch it off)
 * `html5_icon`, `html5_badge` — icon / badge URLs
 * `html5_url` — URL opened on click (sent as `data.url`), defaults to the `uri` of a [notification level action](../usage/mobile_actions.md#notification-level-actions)
 * `html5_require_interaction` — keep on screen until the user interacts

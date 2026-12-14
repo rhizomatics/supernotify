@@ -14,7 +14,7 @@ Supported data keys (all optional):
     telegram_chat_id            str|int|list Override target chat ids (default: None)
     telegram_reply_to_message_id int       Reply to message ID (default: None)
     telegram_inline_keyboard    list       Custom action buttons in [[{text, callback_data}]] format
-    telegram_attach_image       bool       Attach camera snapshot (default: False)
+    telegram_attach_image       bool       Attach camera snapshot (default: True)
     telegram_image_as_document  bool       Send image as document without compression (default: False)
 
 Notes on the HA telegram_bot service schema:
@@ -260,7 +260,7 @@ class TelegramTransport(Transport):
         chat_id_override = raw_data.pop("telegram_chat_id", None)
         reply_to_message_id = raw_data.pop("telegram_reply_to_message_id", None)
         custom_keyboard = raw_data.pop("telegram_inline_keyboard", None)
-        attach_image = boolify(raw_data.pop("telegram_attach_image", False), default=False)
+        attach_image = boolify(raw_data.pop("telegram_attach_image", True), default=True)
         image_as_document = boolify(raw_data.pop("telegram_image_as_document", False), default=False)
 
         # Chat ids from the data override, else the envelope's own `telegram_chat_id` targets, else

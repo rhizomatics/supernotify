@@ -15,6 +15,7 @@ Coverage:
 - html=True -> "html": 1 in payload
 - pushover_ttl non-numeric -> ignored with warning
 - pushover_* keys NOT present in the final payload
+- no pushover_attach_image -> grab_image() called, as for other transports
 - pushover_attach_image=True -> grab_image() called
 - pushover_attach_image=True + grab_image None -> no 'attachment'
 - pushover_attach_image=False -> 'attachment' absent
@@ -531,6 +532,27 @@ async def test_attach_image_calls_grab_image() -> None:
         new=AsyncMock(return_value=mock_path),
     ) as mock_grab:
         e = _envelope(ctx, data={"pushover_attach_image": True})
+        await uut.deliver(e)
+
+        mock_grab.assert_called_once()
+
+    assert e.calls[0].action_data["data"]["attachment"] == "/config/www/supernotify_pushover_snap.jpg"  # type: ignore[index]
+
+
+async def test_attach_image_by_default() -> None:
+    """No pushover_attach_image -> the notification's image is attached, like any other transport."""
+    ctx = _ctx()
+    await ctx.test_initialize()
+    uut = ctx.transport(TRANSPORT_PUSHOVER)
+
+    mock_path = MagicMock()
+    mock_path.__str__.return_value = "/config/www/supernotify_pushover_snap.jpg"  # type: ignore[attr-defined]
+
+    with patch(
+        "custom_components.supernotify.envelope.Envelope.grab_image",
+        new=AsyncMock(return_value=mock_path),
+    ) as mock_grab:
+        e = _envelope(ctx)
         await uut.deliver(e)
 
         mock_grab.assert_called_once()

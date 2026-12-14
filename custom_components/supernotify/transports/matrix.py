@@ -8,7 +8,7 @@ Supported data keys (all optional):
     matrix_format           str     "text" | "html" (default: "html" when a
                                     title is present, otherwise "text")
     matrix_thread_id        str     Send the message into a Matrix thread
-    matrix_attach_image     bool    Attach camera snapshot (default: False)
+    matrix_attach_image     bool    Attach camera snapshot (default: True)
     matrix_priority_prefix  bool    Prefix message with an emoji derived from
                                     the SuperNotify priority (default: False):
                                     critical=siren, high=warning,
@@ -144,7 +144,7 @@ class MatrixTransport(Transport):
         # Pop Matrix-specific data keys
         format_override = raw_data.pop("matrix_format", None)
         thread_id = raw_data.pop("matrix_thread_id", None)
-        attach_image = boolify(raw_data.pop("matrix_attach_image", False), default=False)
+        attach_image = boolify(raw_data.pop("matrix_attach_image", True), default=True)
         priority_prefix = boolify(raw_data.pop("matrix_priority_prefix", False), default=False)
 
         # Resolve and pre-validate room targets

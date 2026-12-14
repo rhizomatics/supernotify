@@ -43,9 +43,9 @@ Supported data keys (all optional unless noted):
     pushover_tags       str|list     Tags for the notification. An emergency (priority=2)
                                      with tags can be cancelled with the
                                      `pushover.cancel` action.
-    pushover_attach_image bool       Grab camera snapshot (uses
-                                     media.camera_entity_id from the SuperNotify
-                                     call) and attach it to the notification.
+    pushover_attach_image bool       Attach the notification's image, from its
+                                     `media` like any other transport (default
+                                     true, false to leave it out).
                                      The media folder must be listed in
                                      homeassistant.allowlist_external_dirs, or the
                                      integration rejects the attachment.
@@ -137,7 +137,7 @@ class PushoverTransport(Transport):
         ttl_raw = raw_data.pop("pushover_ttl", None)
         device = raw_data.pop("pushover_device", None)
         tags = raw_data.pop("pushover_tags", None)
-        attach_image = boolify(raw_data.pop("pushover_attach_image", False), default=False)
+        attach_image = boolify(raw_data.pop("pushover_attach_image", True), default=True)
 
         # --- Priority: validate override or use auto-mapping ---
         priority_ovr: int | None = None

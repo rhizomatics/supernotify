@@ -84,6 +84,7 @@ class SchemaCase:
     delivery: dict[str, Any] = field(default_factory=dict)
     data: dict[str, Any] = field(default_factory=dict)  # data needed for any call at all
     maximal_data: dict[str, Any] = field(default_factory=dict)
+    maximal_expected: set[str] | None = None  # where the maximal call, with an image, calls other actions
     image: bool = False  # an image is available even for the minimal call
     context: dict[str, Any] = field(default_factory=dict)  # extra TestingContext arguments
 
@@ -151,7 +152,8 @@ async def deliver(case: SchemaCase, maximal: bool) -> list[tuple[str, dict[str, 
 async def assert_schema_usage(hass: HomeAssistant, case: SchemaCase, maximal: bool) -> None:
     calls = await deliver(case, maximal)
 
-    assert case.expected <= {action for action, _data, _target in calls}
+    expected = case.maximal_expected if maximal and case.maximal_expected is not None else case.expected
+    assert expected <= {action for action, _data, _target in calls}
     if maximal and case.maximal_data:
         # guard against a maximal case that the transport quietly ignores
         assert calls != await deliver(case, maximal=False)
