@@ -7,8 +7,6 @@ JSON Schemas for validating configuration are published at https://supernotify.r
 
 # Start here
 
-This page available in [English](https://supernotify.rhizomatics.org.uk/latest/index.md), [Deutsch](https://supernotify.rhizomatics.org.uk/latest/de/index.md), [Español](https://supernotify.rhizomatics.org.uk/latest/es/index.md), [Français](https://supernotify.rhizomatics.org.uk/latest/fr/index.md), [हिन्दी](https://supernotify.rhizomatics.org.uk/latest/hi/index.md), [Italiano](https://supernotify.rhizomatics.org.uk/latest/it/index.md),[日本語](https://supernotify.rhizomatics.org.uk/latest/ja/index.md), [Nederlands](https://supernotify.rhizomatics.org.uk/latest/nl/index.md), [Polski](https://supernotify.rhizomatics.org.uk/latest/pl/index.md), [Português](https://supernotify.rhizomatics.org.uk/latest/pt/index.md), [中文（简体)](https://supernotify.rhizomatics.org.uk/latest/zh-Hans/index.md)
-
 # Supernotify - Unified Notifications for Home Assistant
 
 Source: https://supernotify.rhizomatics.org.uk/latest/
@@ -462,7 +460,7 @@ For the technically minded, there are [Technical Diagrams](https://supernotify.r
 
 ### Developers
 
-See [Developer Concepts](https://supernotify.rhizomatics.org.uk/latest/developer/concepts/index.md) for how notifications flow through deliveries, targets and *Envelopes*, and the [Design Principles](https://supernotify.rhizomatics.org.uk/latest/developer/design/design_principles/index.md).
+See [Developer Concepts](https://supernotify.rhizomatics.org.uk/latest/developer/concepts/index.md) for how notifications flow through deliveries, targets and *Envelopes*, and the [Design Principles](https://supernotify.rhizomatics.org.uk/latest/developer/design_principles/index.md).
 
 # Removing Supernotify
 
@@ -506,6 +504,22 @@ alexa_inform:
     - notify.living_room_flex_speak
     - notify.studio_speak
 ```
+
+## Cameras and Voice
+
+**Q**: My mobile push notification has a camera snapshot, but tapping it just opens the Companion App. Is that how it's meant to work?
+
+**A**: Not any more. Since v2.21.0, tapping a notification with a camera opens that camera in the Companion App. Before that, it opened the app at its default dashboard, unless a [notification level action](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/#notification-level-actions) said where to go, which still takes precedence, for example to open a cameras dashboard instead. See [Tap URL and Live View](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#tap-url-and-live-view).
+
+**Q**: Pushover works, but the camera snapshot isn't attached, although it is in a mobile push. Why?
+
+**A**: Before v2.21.0, Pushover, and some other transports such as Telegram and Discord, only attached an image when the delivery had an extra setting, such as `pushover_attach_image: true`. Now every transport that can show an image attaches the camera snapshot whenever the notification has one, as mobile push does.
+
+To switch images off for one of these transports, configure the transport in the Supernotify integration, and under *Delivery Defaults - Advanced* add `pushover_attach_image: false` (or the same for the transport's own name, such as `telegram_attach_image`) to *Extra Data*. Home Assistant must also be allowed to read the Supernotify media folder, or the Pushover integration refuses the attachment - see [Pushover](https://supernotify.rhizomatics.org.uk/latest/transports/pushover/#add-pushover-to-home-assistant).
+
+**Q**: I set up the TTS delivery with my living room speaker, but the notification is spoken by my phone. Why?
+
+**A**: The TTS transport can speak through Android phones as well as speakers. When a notification is sent to a person, that replaces the speaker set on the delivery, so it's spoken by the person's phone. To use only the speaker, set the delivery's target usage to *fixed* - see [Speakers Only](https://supernotify.rhizomatics.org.uk/latest/transports/tts/#speakers-only).
 
 ## Scenarios
 
@@ -638,12 +652,14 @@ Source: https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/
 - Easiest way to do this is using the [Studio Code Server](https://github.com/hassio-addons/app-vscode) app for Home Assistant
 - Switch on debug mode to get much more detailed archives,
   - `debug: true` can be added to a notification `data` section, or onto any `delivery` config
+- Use the **Enable Debug Logging** on Supernotify integration, or any other integration involved. This is set from the top-right 3-dot menu on each integration, see [Enabling Debug Logging](https://www.home-assistant.io/docs/configuration/troubleshooting/#enabling-debug-logging)
 - Supernotify has a [Diagnostics](https://www.home-assistant.io/integrations/diagnostics/) bundle available from the integration page
 - Have a look at the [What's New](https://supernotify.rhizomatics.org.uk/latest/changelog/), including any breaking changes, and any of the known [Issues](https://github.com/rhizomatics/supernotify/issues) or [Support Discussions](https://github.com/rhizomatics/supernotify/discussions).
 - Use the [Tools](https://www.home-assistant.io/docs/tools/dev-tools/) to call the action directly, listen to events, or view states
 - Since Supernotify manages Home Assistant contexts, you can see the entire history of a why a notification happened, what the original trigger was, and also downstream things like moving and zooming a camera, all laid out in the state history
 - Supernotify also has lots of additional [actions](https://supernotify.rhizomatics.org.uk/latest/usage/actions/index.md) to enquire about the internals, and offers lots of diagnostic entities
-- The [Debugging a Transport Integration](https://supernotify.rhizomatics.org.uk/latest/recipes/debug_integration/index.md) has an example of working through issues with one of the underlying notification transports
+- The [Debugging a Transport Integration](https://supernotify.rhizomatics.org.uk/latest/recipes/debug_integration/index.md) recipe has an example of working through issues with one of the underlying notification transports
+- The [OTEL Event Generation](https://supernotify.rhizomatics.org.uk/latest/recipes/otel_events/index.md) recipe explains how to log events to a log aggregation service, this can make it easy to see every action call, and to understand their sequence better.
 
 ## Advanced Agent Usage
 
@@ -698,6 +714,10 @@ To use any of these, prefix with `supernotify.`. Try them out via [Tools](https:
 | `silence`                        | Silence notifications until they are unsnoozed                                                                                                           |
 | `unsnooze`                       | Remove a snooze or silence                                                                                                                               |
 | `clear_snoozes`                  | Clear all active snoozes                                                                                                                                 |
+| `live_start`                     | Open a live activity on phones, see [Live Activities](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md)                      |
+| `live_update`                    | Update a live activity in place, quietly                                                                                                                 |
+| `live_end`                       | Show a live activity's final message, then close it                                                                                                      |
+| `live_status`                    | What Supernotify holds for live activities under way or recently closed                                                                                  |
 
 Administrators only
 
@@ -983,6 +1003,88 @@ Supernotify doesn't poll anything, and has no requests to an outside service to 
 
 The `supernotify.refresh_entities` [action](https://supernotify.rhizomatics.org.uk/latest/usage/actions/index.md) publishes the state of every entity again, if one ever looks out of date.
 
+# Live Activities
+
+Source: https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/
+
+A live activity shows something under way, like an appliance cycle, on a phone's Lock Screen and status bar, and is updated in place as it goes: a Live Activity on iPhone, iPad and Mac, a Live Update on Android. Supernotify starts, updates and ends one with three actions, and closes it if the caller never does.
+
+| Action                    | What it does                                                                                       |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `supernotify.live_start`  | Opens a live activity on each phone that can show one, and remembers which they were               |
+| `supernotify.live_update` | Updates it on those phones with only what has changed. Anything left out keeps the value last sent |
+| `supernotify.live_end`    | Shows a final message, then closes it                                                              |
+| `supernotify.live_status` | Lists what Supernotify holds, for administrators                                                   |
+
+```yaml
+action: supernotify.live_start
+data:
+  tracker_device_id: 0c9b4f6e1d2a4c8e9f3b7a6d5e4c3b2a   # the oven
+  title: Oven
+  message: Preheating
+  icon: mdi:stove
+  url: /dashboard-kitchen
+```
+
+```yaml
+action: supernotify.live_update
+data:
+  tracker_device_id: 0c9b4f6e1d2a4c8e9f3b7a6d5e4c3b2a
+  message: Hot air 180°C
+  progress: 40
+  finish_at: "2026-10-07T11:15:00+01:00"
+```
+
+```yaml
+action: supernotify.live_end
+data:
+  tracker_device_id: 0c9b4f6e1d2a4c8e9f3b7a6d5e4c3b2a
+  message: Oven is finished
+```
+
+## From an automation
+
+The actions have forms in the automation editor, with a device picker for the tracker and a people and phones picker for targets. A washing machine with a progress sensor might use:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: sensor.washer_progress
+actions:
+  - if: "{{ trigger.from_state.state in ['0', 'unknown', 'unavailable'] }}"
+    then:
+      - action: supernotify.live_start
+        data:
+          tracker_device_id: "{{ device_id('sensor.washer_progress') }}"
+          title: Washing machine
+          message: Washing
+          icon: mdi:washing-machine
+          target: person.alice
+    else:
+      - action: supernotify.live_update
+        data:
+          tracker_device_id: "{{ device_id('sensor.washer_progress') }}"
+          progress: "{{ states('sensor.washer_progress') | int }}"
+```
+
+A time from the form's date and time picker, with no timezone, is taken as Home Assistant's own.
+
+## How it behaves
+
+- **A tracker ties the calls together.** Give each call the same tracker as its start:
+  - `tracker_device_id`, the device the activity is about, such as an appliance, not a phone to show it on. Home Assistant keeps it unique, so this is the easy choice. The start is refused if Home Assistant doesn't know it.
+  - `tracker_id`, any text you choose, which you keep unique. A ULID is best.
+  - Both, for more than one live activity on the same device.
+- **Targets only on the start.** With none, it goes to every person's phones that can show one: iPhones and iPads from iOS 17.2, Macs, and Android phones (older Android shows an ordinary notification with a bar, updated in place). Given targets, people, or phones picked as devices or named as `mobile_app_` actions, are used as given. Updates and the end always go to the phones the start reached.
+- **Not to devices nobody is using.** As for a notification, a person's device whose in-use sensor is `off`, like a sleeping Mac, is left out, unless it's set to `send_when_idle`, or the start has `include_idle_devices: true`. See [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use). A snoozed device is left out too.
+- **Always quiet.** A live activity never makes a sound. For an alert at the start or end, send an ordinary `supernotify.notify` beside it.
+- **Not a notification.** Live calls skip deliveries, scenarios, the duplicate check and the archive. Follow them in the trace of the automation or script that made them, or the log: each start is logged at `INFO` with the devices it went to, and why any others were left out, as a warning if that leaves none, and each end with when it closes.
+- **Updates wait while it opens.** For 3 minutes after a start, updates are held and only the latest is sent, since until an iPhone reports the new activity, Home Assistant sends each update as another start.
+- **Ending.** With a `message` that's new, the final message stays for 30 seconds before it's closed, or for its `grace_period`. With nothing new, or a `grace_period` of `0`, it closes at once, as suits an end told by an ordinary notification. An update after the end is ignored.
+- **Cleaned up.** An activity with no update for an hour, or its `stale_timeout`, is closed with a message saying the end wasn't reported. What Supernotify holds survives a restart of Home Assistant.
+
+Mobile Push must be switched on, as it's the transport that sends them.
+
 # Mobile Actions and Action Groups
 
 Source: https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/
@@ -1129,7 +1231,7 @@ Ad-hoc notification level action
 | [Gotify](https://supernotify.rhizomatics.org.uk/latest/transports/gotify/index.md)           | The click url, unless there's a `gotify_click`                                   |
 | [HTML5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md)             | `url`, unless there's an `html5_url` or a `url` in `html5_data`                  |
 
-A path such as `/lovelace/garage` opens in the Companion App for Mobile Push, and is made into a full Home Assistant URL for the other transports.
+A path such as `/lovelace/garage` opens in the Companion App for Mobile Push, and is made into a full Home Assistant URL for the other transports. With no notification level action, a Mobile Push notification with a `camera_entity_id` opens that camera when tapped.
 
 Where a notification ends up with more than one, only one is used, in this order:
 
@@ -2599,7 +2701,7 @@ An `area_id`, `floor_id` or `label_id` target counts by what's in it, so targeti
 
 ### Delivery Control
 
-A delivery without its own `inclusion` takes its transport's, which is `default` for email, SMS, mobile push, notify entities, Alexa Devices, HTML5, Discord, Matrix, MQTT and Telegram, and `explicit` for the rest - see [Standard Delivery](#standard-delivery) above for why. These are `default` despite some of their targets (a channel/user ID, a room ID/alias, a topic, a chat ID) being opaque values, because each has its own dedicated target category (`discord_channel`/`matrix_room`/`topic`/`telegram_chat_id`) no other transport uses - a target explicitly qualified with one reaches its delivery automatically, and the delivery is simply skipped otherwise. MQTT's topic can also come from a `data:` keyword instead of a target - unlike Discord/Matrix/Telegram, that alone wouldn't tell it whether a given notification is even relevant - so its standard delivery only counts as truly asked-for, and allowed to rely on a `data:`-only topic, when the call names `mqtt` explicitly; swept in implicitly with no `topic:` target, it's simply skipped instead of attempting every notification. See [Suppression Reasons](https://supernotify.rhizomatics.org.uk/latest/developer/concepts/#suppression-reasons) and the [Target-Driven Implicit Selection roadmap item](https://supernotify.rhizomatics.org.uk/latest/developer/roadmap/index.md) for the fuller picture. To give every delivery the same default instead, go to **Settings** > **Devices & services** > **Supernotify** > **Configure** > **Delivery Control** and set **Default inclusion**. A transport's own `delivery_defaults` in YAML still override it, as does a delivery's own `inclusion`.
+A delivery without its own `inclusion` takes its transport's, which is `default` for email, SMS, mobile push, notify entities, Alexa Devices, HTML5, Discord, Matrix, MQTT and Telegram, and `explicit` for the rest - see [Standard Delivery](#standard-delivery) above for why. These are `default` despite some of their targets (a channel/user ID, a room ID/alias, a topic, a chat ID) being opaque values, because each has its own dedicated target category (`discord_channel`/`matrix_room`/`topic`/`telegram_chat_id`) no other transport uses - a target explicitly qualified with one reaches its delivery automatically, and the delivery is simply skipped otherwise. MQTT's topic can also come from a `data:` keyword instead of a target - unlike Discord/Matrix/Telegram, that alone wouldn't tell it whether a given notification is even relevant - so its standard delivery only counts as truly asked-for, and allowed to rely on a `data:`-only topic, when the call names `mqtt` explicitly; swept in implicitly with no `topic:` target, it's simply skipped instead of attempting every notification. See [Suppression Reasons](https://supernotify.rhizomatics.org.uk/latest/developer/concepts/#suppression-reasons) and the [Target-Driven Implicit Selection roadmap item](https://supernotify.rhizomatics.org.uk/latest/help/roadmap/index.md) for the fuller picture. To give every delivery the same default instead, go to **Settings** > **Devices & services** > **Supernotify** > **Configure** > **Delivery Control** and set **Default inclusion**. A transport's own `delivery_defaults` in YAML still override it, as does a delivery's own `inclusion`.
 
 The same page has **Spoken delivery occupancy**, a default `occupancy` for spoken deliveries, such as Alexa and TTS announcements, for example `only_in` so a spoken delivery only happens when someone's home. For a delivery with its own fixed target - the Alexa Devices `_announce_all`/`_speak_all` deliveries, for example - `occupancy` decides whether the whole delivery fires at all, since there's no per-recipient list for it to narrow; for a delivery that resolves its targets from recipients, it also narrows which recipients it reaches, same as for any other delivery. Recipients without a Person are never in or out, so `only_in` and `only_out` always leave them out - see [Users without Person entries](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#users-without-person-entries). Left as *Not controlled*, and *Each transport's own default* for inclusion, nothing changes.
 
@@ -4872,7 +4974,7 @@ Provides a native SuperNotify transport for [Discord](https://discord.com/) thro
 
 - Title composed into the message body as Discord markdown (`**title**` + newline + message), skipped automatically when a `discord_embed` carries its own `title`.
 - Rich embeds passed through to the service (`title`, `description`, `color`, `url`, `fields`, `footer`, `author`, `thumbnail`, `image` — Home Assistant core schema).
-- Camera snapshot attachment via `envelope.grab_image()` (`discord_attach_image: true`), waiting for camera PTZ to complete before sending.
+- The notification's camera snapshot is attached, unless `discord_attach_image: false`, waiting for camera PTZ to complete before sending.
 - Remote image URLs forwarded as `urls`, with optional SSL verification control.
 - Opt-in emoji prefix derived from the SuperNotify priority (critical, high, low/minimum).
 - Message content truncated to the Discord hard limit of 2000 characters, so a long message is delivered rather than rejected.
@@ -4897,7 +4999,7 @@ delivery:
     inclusion: explicit
 ```
 
-For camera snapshots (`discord_attach_image`) the `discord` integration checks local paths with `is_allowed_path`, so the SuperNotify media path must be listed:
+For camera snapshots the `discord` integration checks local paths with `is_allowed_path`, so the SuperNotify media path must be listed:
 
 ```yaml
 homeassistant:
@@ -4910,7 +5012,7 @@ For `discord_image_urls` every URL must be covered by `allowlist_external_urls`;
 ## Discord Data Keys
 
 - `discord_embed` — embed mapping passed through as `data.embed`. `color` is an integer (`0xFF0000` in YAML is `16711680`); hex strings are passed through unchanged and may be rejected downstream.
-- `discord_attach_image` — attach the camera snapshot as a local file in `data.images` (default `false`)
+- `discord_attach_image` — attach the camera snapshot as a local file in `data.images` (default `true`, `false` to switch it off)
 - `discord_image_urls` — list of image URLs forwarded as `data.urls` (a single string is wrapped)
 - `discord_verify_ssl` — SSL verification for URL downloads (only forwarded when set)
 - `discord_priority_prefix` — prefix the message with a priority emoji (default `false`)
@@ -4926,7 +5028,6 @@ data:
   delivery:
     discord_alerts:
       data:
-        discord_attach_image: true
         discord_embed:
           title: "Garden camera"
           description: "Motion at 22:41"
@@ -5492,7 +5593,7 @@ Source: https://supernotify.rhizomatics.org.uk/latest/transports/gotify/
 - `gotify_priority` — `0` to `10`, overriding the mapping; a number outside that is brought into range
 - `gotify_click` — URL opened when the notification is tapped
 - `gotify_image_url` — URL of an image shown expanded, used ahead of a snapshot
-- `gotify_attach_image` — use the camera snapshot as the expanded image (default `false`)
+- `gotify_attach_image` — use the camera snapshot as the expanded image (default `true`, `false` to switch it off)
 - `gotify_markdown` — render the message as Markdown (default `false`)
 - `gotify_intent_url` — Android intent URL opened when the message arrives, needing the Gotify app's *Intent Action Permission*
 
@@ -5519,7 +5620,6 @@ delivery:
     action: notify.gotify          # only needed if discovery doesn't find it
     data:
       gotify_click: "https://ha.example.com/lovelace/security"
-      gotify_attach_image: true
       gotify_markdown: true
 ```
 
@@ -5567,7 +5667,7 @@ Provides a native SuperNotify transport for browser web push through the Home As
 - Tags and renotify, so a repeated alert replaces the previous one instead of piling up.
 - Action buttons (`html5_actions`); clicks fire `html5_notification.clicked` events carrying the action value, ready for actionable-notification automations. Supernotify's own [ad-hoc actions and action groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) aren't turned into browser buttons, only a [notification level action](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/#notification-level-actions)'s `uri`, as the click URL.
 - `lang` is set to the Home Assistant language.
-- Camera snapshot as the notification image (`html5_attach_image: true`) using the shared media pipeline — the URL must be reachable by the browser, so an HTTPS `external_url` (or Home Assistant Cloud) is usually required.
+- The notification's camera snapshot as its image, unless `html5_attach_image: false` — the URL must be reachable by the browser, so an HTTPS `external_url` (or Home Assistant Cloud) is usually required.
 - `silent` and `vibrate` are mutually exclusive in the core schema (`vol.Exclusive`): the transport never sends both, and logs a warning when it has to drop one.
 
 ## Configuration
@@ -5594,7 +5694,7 @@ delivery:
 - `html5_urgency` — `low` | `normal` | `high` (default mapped from priority)
 - `html5_tag` — notifications sharing a tag replace each other
 - `html5_actions` — list of `{action, title, icon}` buttons
-- `html5_attach_image` — camera snapshot as `image` URL (default `false`)
+- `html5_attach_image` — camera snapshot as `image` URL (default `true`, `false` to switch it off)
 - `html5_icon`, `html5_badge` — icon / badge URLs
 - `html5_url` — URL opened on click (sent as `data.url`), defaults to the `uri` of a [notification level action](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/#notification-level-actions)
 - `html5_require_interaction` — keep on screen until the user interacts
@@ -5626,7 +5726,7 @@ Shows on-screen overlay notifications on Kodi media centers through the Home Ass
 
 - Priority-mapped icon — critical → `error`, high → `warning`, medium/low/minimum → `info`, overridable with `kodi_icon`.
 - Display time with Kodi's 1500 ms minimum enforced (`kodi_displaytime`, default 10000).
-- Camera snapshot as the overlay icon (`kodi_attach_image: true`), resolved to a URL the Kodi host can fetch: `snapshot_url` when present, otherwise `grab_image()` + the media storage URL.
+- The notification's camera snapshot as the overlay icon, resolved to a URL the Kodi host can fetch: `snapshot_url` when present, otherwise `grab_image()` + the media storage URL.
 - Title fallback ("Notification") because `GUI.ShowNotification` requires a non-empty title.
 
 ## Configuration
@@ -5650,7 +5750,7 @@ The Home Assistant *Internal URL* should be a direct IP (e.g. `http://192.168.0.
 
 - `kodi_displaytime` — overlay duration in ms (default 10000, minimum 1500)
 - `kodi_icon` — `info` | `warning` | `error` or an image URL; overrides the priority mapping
-- `kodi_attach_image` — camera snapshot as the icon (default `false`); a resolved image URL wins over `kodi_icon`
+- `kodi_attach_image` — camera snapshot as the icon (default `true`, `false` to switch it off); a resolved image URL wins over `kodi_icon`
 
 ## Discovery
 
@@ -5804,7 +5904,7 @@ Sends messages to [Matrix](https://matrix.org/) rooms through the Home Assistant
 
 - HTML or plain text format (`matrix_format`), defaulting to HTML when a title is present so the title can be rendered in bold.
 - Threads (`matrix_thread_id`).
-- Camera snapshot attachment via `grab_image()` (`matrix_attach_image: true`).
+- The notification's camera snapshot is attached, unless `matrix_attach_image: false`.
 - Opt-in emoji prefix derived from the SuperNotify priority (Matrix has no native priority).
 - Room target validation: the service rejects the whole call if any target is invalid, so targets are pre-filtered to room IDs (`!abc:server`) or aliases (`#name:server`).
 
@@ -5827,7 +5927,7 @@ For snapshots the integration checks local paths with `is_allowed_path`, so the 
 
 - `matrix_format` — `text` | `html` (default `html` with a title, `text` otherwise)
 - `matrix_thread_id` — send into a Matrix thread
-- `matrix_attach_image` — attach the camera snapshot (default `false`)
+- `matrix_attach_image` — attach the camera snapshot (default `true`, `false` to switch it off)
 - `matrix_priority_prefix` — prefix with a priority emoji (default `false`)
 
 ## Notes
@@ -6057,6 +6157,8 @@ Don't confuse this with [Action Groups](https://supernotify.rhizomatics.org.uk/l
 ## Tap URL and Live View
 
 A [notification level action](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/#notification-level-actions) sets what opens when the notification is tapped, for both platforms - it becomes `url` on iOS and `clickAction` on Android. A path such as `/lovelace/cameras` opens in the Companion App, a full URL in the browser.
+
+Without one, a notification with a `camera_entity_id` opens that camera's more-info dialog (`/?more-info-entity-id=camera.xxx`) when tapped, and any other notification just opens the Companion App at its default dashboard. A `url` or `clickAction` given in the `data` is always used as it is.
 
 With a `camera_entity_id`, Supernotify gets the image itself - from the `snapshot_url` if there is one, otherwise from the camera - and attaches it, so the phone doesn't need to reach the camera. Only when no image can be got is the phone given the camera's `entity_id` to fetch from instead (or an [alternative camera](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#cameras) that's available), which an iPhone shows as the live stream when the notification is expanded. A notification with only a `snapshot_url` passes that URL to the phone as its image.
 
@@ -6404,7 +6506,7 @@ All are optional, and only the fields `ntfy.publish` accepts are passed on: its 
 | `ntfy_priority`     | `int` 1–5    | from priority             | Override the priority (5=urgent, 1=min); anything else is ignored                                                    |
 | `ntfy_tags`         | `list[str]`  | —                         | Tags, shown as emoji where they match an [ntfy shortcode](https://docs.ntfy.sh/emojis/), e.g. `["warning", "house"]` |
 | `ntfy_click`        | `str` (URL)  | notification action `uri` | URL opened when the notification is tapped                                                                           |
-| `ntfy_attach_image` | `bool`       | `false`                   | Attach the camera snapshot, from `media.camera_entity_id`                                                            |
+| `ntfy_attach_image` | `bool`       | `true`                    | Attach the notification's image, `false` to switch it off                                                            |
 | `ntfy_filename`     | `str`        | `snapshot.jpg`            | Filename for the attachment                                                                                          |
 | `ntfy_icon`         | `str` (URL)  | —                         | JPEG or PNG icon URL                                                                                                 |
 | `ntfy_markdown`     | `bool`       | `false`                   | Render the message as Markdown                                                                                       |
@@ -6413,7 +6515,7 @@ All are optional, and only the fields `ntfy.publish` accepts are passed on: its 
 | `ntfy_email`        | `str`        | —                         | Also forward to this e-mail address                                                                                  |
 | `ntfy_actions`      | `list[dict]` | —                         | Up to 3 action buttons, see below                                                                                    |
 
-A `snapshot_url` in `media` is attached whether or not `ntfy_attach_image` is set. Either way, the image is sent as a URL, so ntfy must be able to reach Home Assistant's media folder.
+The image is the `snapshot_url` in `media`, or else grabbed from its camera. Either way, it's sent as a URL, so ntfy must be able to reach Home Assistant's media folder.
 
 ### Action buttons
 
@@ -6448,7 +6550,6 @@ delivery:
     inclusion: default
     data:
       ntfy_device_id: "abc123def456"
-      ntfy_attach_image: true
       ntfy_tags: [house, rotating_light]
 ```
 
@@ -6530,7 +6631,7 @@ Provides a native SuperNotify transport for [Pushover](https://pushover.net/), t
 
 - 5-level priority mapping — SuperNotify critical/high/medium/low/minimum maps to Pushover 2…-2 automatically, or override with `pushover_priority`.
 - Emergency mode (priority 2, so `critical`) — Pushover requires `retry` and `expire`, so 60s / 3600s are supplied when not configured. A `retry` under 30s is raised to 30s, and an `expire` over 10800s (3h) lowered to 10800s.
-- Camera snapshot attachment — `pushover_attach_image: true` grabs the camera image, waiting for any camera PTZ to complete before sending.
+- Camera snapshot attachment — the notification's image, from its `media` as for any other transport, such as a `camera_entity_id`, is attached, waiting for any camera PTZ to complete before sending.
 - Send to selected devices with `pushover_device`.
 
 ## Pushover Data Keys
@@ -6544,8 +6645,8 @@ Provides a native SuperNotify transport for [Pushover](https://pushover.net/), t
 - `pushover_html` — allow HTML formatting in the message (default `false`)
 - `pushover_ttl` — seconds before the notification is deleted from the device
 - `pushover_device` — a device name, or list of names, as configured in Pushover; default is all devices
+- `pushover_attach_image` — attach the notification's image (default `true`, `false` to switch it off)
 - `pushover_tags` — a tag, or list of tags, so an emergency can be cancelled with Home Assistant's `pushover.cancel` action, by tag; an emergency without tags can only be acknowledged in the Pushover app
-- `pushover_attach_image` — attach the camera snapshot (default `false`)
 
 `pushover_retry`, `pushover_expire` and `pushover_callback` only apply to an emergency. Any other `data` key isn't passed on, since the Pushover action rejects what it doesn't know. Pushover's `timestamp` isn't supported.
 
@@ -6555,7 +6656,7 @@ Provides a native SuperNotify transport for [Pushover](https://pushover.net/), t
 
 Add the [Pushover integration](https://www.home-assistant.io/integrations/pushover/) from *Settings → Devices & services*, with your API token and user key. The old `platform: pushover` YAML is no longer used.
 
-For `pushover_attach_image`, the Supernotify media folder must be in Home Assistant's allowed paths, or the integration refuses the attachment:
+To attach images, the Supernotify media folder must be in Home Assistant's allowed paths, or the integration refuses the attachment:
 
 Home Assistant Configuration
 
@@ -6596,7 +6697,6 @@ delivery:
       pushover_html: false
       pushover_ttl: 3600
       pushover_device: "iphone"        # send to specific device only
-      pushover_attach_image: true      # attach camera snapshot
 ```
 
 #### Emergency delivery
@@ -6769,7 +6869,6 @@ delivery:
     target:
       telegram_chat_id: -987654321
     data:
-      telegram_attach_image: true
       telegram_parse_mode: "HTML"
 ```
 
@@ -6783,7 +6882,6 @@ delivery:
     target:
       telegram_chat_id: 123456789
     data:
-      telegram_attach_image: true
       telegram_inline_keyboard:
         - - text: "✅ Acknowledge"
             callback_data: "ack_alarm"
@@ -6808,21 +6906,21 @@ data:
 
 ### Expected behavior
 
-- Telegram receives the camera snapshot as a photo, with the bold title and message as its caption, since `telegram_security` has `telegram_attach_image: true`
+- Telegram receives the camera snapshot as a photo, with the bold title and message as its caption, since the notification has a camera
 - Low and minimum priority notifications arrive silently, using `disable_notification`. Telegram has no way of breaking through Do Not Disturb, so critical and high priority notifications arrive as normal ones
 
 ## Data keys
 
-| Key                             | Effect                                                                                   |
-| ------------------------------- | ---------------------------------------------------------------------------------------- |
-| `telegram_parse_mode`           | `HTML`, `Markdown` or `MarkdownV2`. Plain text if not set                                |
-| `telegram_disable_notification` | Send silently, or not, whatever the priority                                             |
-| `telegram_chat_id`              | Chat id, or list of them, to send to instead of the targets                              |
-| `telegram_reply_to_message_id`  | Send as a reply to an earlier message                                                    |
-| `telegram_inline_keyboard`      | Buttons, as rows of `{text, callback_data}`, or Home Assistant's own `[label, callback]` |
-| `telegram_attach_image`         | Send the notification's image, from its `snapshot_url` or camera, as a photo             |
-| `telegram_image_as_document`    | Send the image as a document, without Telegram's compression                             |
-| `telegram_protect_content`      | Accepted, but has no effect, since Home Assistant doesn't allow it for these actions     |
+| Key                             | Effect                                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `telegram_parse_mode`           | `HTML`, `Markdown` or `MarkdownV2`. Plain text if not set                                                             |
+| `telegram_disable_notification` | Send silently, or not, whatever the priority                                                                          |
+| `telegram_chat_id`              | Chat id, or list of them, to send to instead of the targets                                                           |
+| `telegram_reply_to_message_id`  | Send as a reply to an earlier message                                                                                 |
+| `telegram_inline_keyboard`      | Buttons, as rows of `{text, callback_data}`, or Home Assistant's own `[label, callback]`                              |
+| `telegram_attach_image`         | Send the notification's image, from its `snapshot_url` or camera, as a photo. On by default, `false` to switch it off |
+| `telegram_image_as_document`    | Send the image as a document, without Telegram's compression                                                          |
+| `telegram_protect_content`      | Accepted, but has no effect, since Home Assistant doesn't allow it for these actions                                  |
 
 These Telegram Bot action fields are also passed on from `data`: `config_entry_id`, `disable_web_page_preview`, `keyboard`, `message_tag`, `message_thread_id`, `one_time_keyboard` and `resize_keyboard`. Anything else in `data` is left out, since the Telegram Bot actions reject fields they don't know, and a notification's `data` is shared with all its deliveries.
 
@@ -6970,6 +7068,20 @@ transports:
 ```
 
 Media Player and Android targets can be combined in one call - the `tts` transport will work out which calls to make.
+
+## Speakers Only
+
+A person's Android phone is a `tts` target as well as a speaker. Under the default `target_usage` of `no_action` (see [Targets in Delivery Configuration](https://supernotify.rhizomatics.org.uk/latest/usage/targets/#targets-in-delivery-configuration)), a `target` on the notification, such as a person, replaces the speakers set on the delivery, so it's spoken by their phone instead. A notification with no `target` goes to everyone, so it's spoken by the speakers and by every Android phone of the people notified.
+
+To always use the speakers, and nothing else, set the target usage to `fixed`. In the UI, configure the TTS transport in the Supernotify integration, and in *Delivery Defaults - Targets* pick the speakers as *Targets* and *Only these, ignoring the notification's* as *Target usage*. In YAML:
+
+```yaml
+delivery:
+  living_room_tts:
+    transport: tts
+    target: media_player.living_room
+    target_usage: fixed
+```
 
 ## Being Pickier
 
@@ -8169,7 +8281,7 @@ If you have Supernotify Cards already installed, go to **Settings | Dashboards**
 
 Example YAML and instructions to create and tune your own dashboard are at [Dashboard Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/dashboard/index.md)
 
-# Recipe - OTEL Event Generation
+# Recipe - Generate OpenTelemetry (OTEL) Events from Archived Notifications
 
 Source: https://supernotify.rhizomatics.org.uk/latest/recipes/otel_events/
 
@@ -8178,6 +8290,8 @@ Source: https://supernotify.rhizomatics.org.uk/latest/recipes/otel_events/
 Debug issues with notifications by sending the archived notification details and traces to an OpenTelemetry logging (OTLP) aggregator.
 
 Consolidate the notification events with Home Assistant's own system logs, so full context available for any issues - all without any YAML config if using [Remote Logger](https://remote-logger.rhizomatics.org.uk).
+
+The archived notification has much more than just the message and action data - it has a full record of the decisions made about which transports to use, who gets the message, and any overrides that happened. It can be even more detailed if **Diagnostics** are switched on in Archive configuration, which is on by default for notifications that had errors in delivery.
 
 ## Implementation
 
@@ -8195,14 +8309,16 @@ In the Home Assistant integration dialog, select custom event generation, and ad
 
 ### If you don't have a log aggregator
 
-[OpenObserve](https://openobserve.ai) has a free, open source logging service that natively supports OTLP without the need for an ingestion tool like Vector or Fluentd, and will run in Docker. See *Remote Logger* for some example configurations.
+[OpenObserve](https://openobserve.ai) has a free, open source logging service that natively supports OTLP without the need for an ingestion tool like Vector or Fluentd, and will run in Docker. See *Remote Logger* for some example configurations. It is also available as a Home Assistant Community App using the [ha-addon-openobserve](https://github.com/Sm0by/ha-addon-openobserve) custom repository.
 
 Many other logging ingestors, transformers, databases and more are available, too many to name.
 
 ## Variations
 
-- *Remote Logger* makes it easy to also send off Syslog messages, if an OTLP aggregator not available.
+- *Remote Logger* makes it easy to also send off **Syslog** messages, if an OTLP aggregator not available.
 - *Remote Logger* can also generate OTLP or Syslog events for any, or indeed all, Home Assistant events, so full log context available including service calls and even state changes.
+
+The single most useful thing to do is selecting the **Home Assistant Core Activity** in Remote Logger. This gives you every service call, including all those made to Supernotify, and all the ones that Supernotify makes out to other integrations, with all the event data exactly as it was sent.
 
 # Recipe - Notify Whoever's Home, Fall Back to Everyone
 
@@ -9179,7 +9295,7 @@ See the [Options Reference](https://supernotify.rhizomatics.org.uk/latest/refere
 | [lametric](https://supernotify.rhizomatics.org.uk/latest/transports/lametric/index.md)                     | FIRST | optional        | default   | MESSAGE                                                                      |
 | [matrix](https://supernotify.rhizomatics.org.uk/latest/transports/matrix/index.md)                         | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, SNAPSHOT_IMAGE                                       |
 | [media](https://supernotify.rhizomatics.org.uk/latest/transports/media/index.md)                           | ANY   | always          | explicit  | IMAGES, VIDEO, SNAPSHOT_IMAGE, SOUND                                         |
-| [mobile_push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md)               | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, VIDEO, ACTIONS, SNAPSHOT_IMAGE                       |
+| [mobile_push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md)               | FIRST | always          | default   | MESSAGE, TITLE, IMAGES, VIDEO, ACTIONS, SNAPSHOT_IMAGE, LIVE                 |
 | [mqtt](https://supernotify.rhizomatics.org.uk/latest/transports/mqtt/index.md)                             | FIRST | optional        | default   | MESSAGE                                                                      |
 | [notify_entity](https://supernotify.rhizomatics.org.uk/latest/transports/notify_entity/index.md)           | LAST  | always          | default   | MESSAGE, TITLE                                                               |
 | [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md)                             | FIRST | optional        | default   | MESSAGE, TITLE, IMAGES, ACTIONS, SNAPSHOT_IMAGE                              |
