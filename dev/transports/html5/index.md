@@ -16,7 +16,7 @@ Provides a native SuperNotify transport for browser web push through the Home As
 - Tags and renotify, so a repeated alert replaces the previous one instead of piling up.
 - Action buttons (`html5_actions`); clicks fire `html5_notification.clicked` events carrying the action value, ready for actionable-notification automations. Supernotify's own [ad-hoc actions and action groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) aren't turned into browser buttons, only a [notification level action](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/#notification-level-actions)'s `uri`, as the click URL.
 - `lang` is set to the Home Assistant language.
-- Camera snapshot as the notification image (`html5_attach_image: true`) using the shared media pipeline — the URL must be reachable by the browser, so an HTTPS `external_url` (or Home Assistant Cloud) is usually required.
+- The notification's camera snapshot as its image, unless `html5_attach_image: false` — the URL must be reachable by the browser, so an HTTPS `external_url` (or Home Assistant Cloud) is usually required.
 - `silent` and `vibrate` are mutually exclusive in the core schema (`vol.Exclusive`): the transport never sends both, and logs a warning when it has to drop one.
 
 ## Configuration
@@ -43,7 +43,7 @@ delivery:
 - `html5_urgency` — `low` | `normal` | `high` (default mapped from priority)
 - `html5_tag` — notifications sharing a tag replace each other
 - `html5_actions` — list of `{action, title, icon}` buttons
-- `html5_attach_image` — camera snapshot as `image` URL (default `false`)
+- `html5_attach_image` — camera snapshot as `image` URL (default `true`, `false` to switch it off)
 - `html5_icon`, `html5_badge` — icon / badge URLs
 - `html5_url` — URL opened on click (sent as `data.url`), defaults to the `uri` of a [notification level action](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/#notification-level-actions)
 - `html5_require_interaction` — keep on screen until the user interacts

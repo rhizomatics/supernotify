@@ -10,7 +10,7 @@ Shows on-screen overlay notifications on Kodi media centers through the Home Ass
 
 - Priority-mapped icon — critical → `error`, high → `warning`, medium/low/minimum → `info`, overridable with `kodi_icon`.
 - Display time with Kodi's 1500 ms minimum enforced (`kodi_displaytime`, default 10000).
-- Camera snapshot as the overlay icon (`kodi_attach_image: true`), resolved to a URL the Kodi host can fetch: `snapshot_url` when present, otherwise `grab_image()` + the media storage URL.
+- The notification's camera snapshot as the overlay icon, resolved to a URL the Kodi host can fetch: `snapshot_url` when present, otherwise `grab_image()` + the media storage URL.
 - Title fallback ("Notification") because `GUI.ShowNotification` requires a non-empty title.
 
 ## Configuration
@@ -34,7 +34,7 @@ The Home Assistant *Internal URL* should be a direct IP (e.g. `http://192.168.0.
 
 - `kodi_displaytime` — overlay duration in ms (default 10000, minimum 1500)
 - `kodi_icon` — `info` | `warning` | `error` or an image URL; overrides the priority mapping
-- `kodi_attach_image` — camera snapshot as the icon (default `false`); a resolved image URL wins over `kodi_icon`
+- `kodi_attach_image` — camera snapshot as the icon (default `true`, `false` to switch it off); a resolved image URL wins over `kodi_icon`
 
 ## Discovery
 

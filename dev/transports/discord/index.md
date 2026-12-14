@@ -10,7 +10,7 @@ Provides a native SuperNotify transport for [Discord](https://discord.com/) thro
 
 - Title composed into the message body as Discord markdown (`**title**` + newline + message), skipped automatically when a `discord_embed` carries its own `title`.
 - Rich embeds passed through to the service (`title`, `description`, `color`, `url`, `fields`, `footer`, `author`, `thumbnail`, `image` — Home Assistant core schema).
-- Camera snapshot attachment via `envelope.grab_image()` (`discord_attach_image: true`), waiting for camera PTZ to complete before sending.
+- The notification's camera snapshot is attached, unless `discord_attach_image: false`, waiting for camera PTZ to complete before sending.
 - Remote image URLs forwarded as `urls`, with optional SSL verification control.
 - Opt-in emoji prefix derived from the SuperNotify priority (critical, high, low/minimum).
 - Message content truncated to the Discord hard limit of 2000 characters, so a long message is delivered rather than rejected.
@@ -35,7 +35,7 @@ delivery:
     inclusion: explicit
 ```
 
-For camera snapshots (`discord_attach_image`) the `discord` integration checks local paths with `is_allowed_path`, so the SuperNotify media path must be listed:
+For camera snapshots the `discord` integration checks local paths with `is_allowed_path`, so the SuperNotify media path must be listed:
 
 ```yaml
 homeassistant:
@@ -48,7 +48,7 @@ For `discord_image_urls` every URL must be covered by `allowlist_external_urls`;
 ## Discord Data Keys
 
 - `discord_embed` — embed mapping passed through as `data.embed`. `color` is an integer (`0xFF0000` in YAML is `16711680`); hex strings are passed through unchanged and may be rejected downstream.
-- `discord_attach_image` — attach the camera snapshot as a local file in `data.images` (default `false`)
+- `discord_attach_image` — attach the camera snapshot as a local file in `data.images` (default `true`, `false` to switch it off)
 - `discord_image_urls` — list of image URLs forwarded as `data.urls` (a single string is wrapped)
 - `discord_verify_ssl` — SSL verification for URL downloads (only forwarded when set)
 - `discord_priority_prefix` — prefix the message with a priority emoji (default `false`)
@@ -64,7 +64,6 @@ data:
   delivery:
     discord_alerts:
       data:
-        discord_attach_image: true
         discord_embed:
           title: "Garden camera"
           description: "Motion at 22:41"

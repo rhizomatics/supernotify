@@ -35,7 +35,7 @@ All are optional, and only the fields `ntfy.publish` accepts are passed on: its 
 | `ntfy_priority`     | `int` 1–5    | from priority             | Override the priority (5=urgent, 1=min); anything else is ignored                                                    |
 | `ntfy_tags`         | `list[str]`  | —                         | Tags, shown as emoji where they match an [ntfy shortcode](https://docs.ntfy.sh/emojis/), e.g. `["warning", "house"]` |
 | `ntfy_click`        | `str` (URL)  | notification action `uri` | URL opened when the notification is tapped                                                                           |
-| `ntfy_attach_image` | `bool`       | `false`                   | Attach the camera snapshot, from `media.camera_entity_id`                                                            |
+| `ntfy_attach_image` | `bool`       | `true`                    | Attach the notification's image, `false` to switch it off                                                            |
 | `ntfy_filename`     | `str`        | `snapshot.jpg`            | Filename for the attachment                                                                                          |
 | `ntfy_icon`         | `str` (URL)  | —                         | JPEG or PNG icon URL                                                                                                 |
 | `ntfy_markdown`     | `bool`       | `false`                   | Render the message as Markdown                                                                                       |
@@ -44,7 +44,7 @@ All are optional, and only the fields `ntfy.publish` accepts are passed on: its 
 | `ntfy_email`        | `str`        | —                         | Also forward to this e-mail address                                                                                  |
 | `ntfy_actions`      | `list[dict]` | —                         | Up to 3 action buttons, see below                                                                                    |
 
-A `snapshot_url` in `media` is attached whether or not `ntfy_attach_image` is set. Either way, the image is sent as a URL, so ntfy must be able to reach Home Assistant's media folder.
+The image is the `snapshot_url` in `media`, or else grabbed from its camera. Either way, it's sent as a URL, so ntfy must be able to reach Home Assistant's media folder.
 
 ### Action buttons
 
@@ -79,7 +79,6 @@ delivery:
     inclusion: default
     data:
       ntfy_device_id: "abc123def456"
-      ntfy_attach_image: true
       ntfy_tags: [house, rotating_light]
 ```
 

@@ -10,7 +10,7 @@ Sends messages to [Matrix](https://matrix.org/) rooms through the Home Assistant
 
 - HTML or plain text format (`matrix_format`), defaulting to HTML when a title is present so the title can be rendered in bold.
 - Threads (`matrix_thread_id`).
-- Camera snapshot attachment via `grab_image()` (`matrix_attach_image: true`).
+- The notification's camera snapshot is attached, unless `matrix_attach_image: false`.
 - Opt-in emoji prefix derived from the SuperNotify priority (Matrix has no native priority).
 - Room target validation: the service rejects the whole call if any target is invalid, so targets are pre-filtered to room IDs (`!abc:server`) or aliases (`#name:server`).
 
@@ -33,7 +33,7 @@ For snapshots the integration checks local paths with `is_allowed_path`, so the 
 
 - `matrix_format` — `text` | `html` (default `html` with a title, `text` otherwise)
 - `matrix_thread_id` — send into a Matrix thread
-- `matrix_attach_image` — attach the camera snapshot (default `false`)
+- `matrix_attach_image` — attach the camera snapshot (default `true`, `false` to switch it off)
 - `matrix_priority_prefix` — prefix with a priority emoji (default `false`)
 
 ## Notes
