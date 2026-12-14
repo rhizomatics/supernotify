@@ -2,12 +2,6 @@
 
 lockfile_version = 2
 
-[[tools."pipx:codespell"]]
-version = "2.4.3"
-backend = "pipx:codespell"
-specifiers = ["latest"]
-uv = { path = ".mise/locks/pipx-codespell/2.4.3", digest = "sha256:3311ec9bc18bdbd537ec5b8238265e0b6bb83873180958f46026fefb49f267c3" }
-
 [[tools.prek]]
 version = "0.6.1"
 backend = "aqua:j178/prek"
@@ -54,6 +48,18 @@ checksum = "sha256:7dffc5584ae903ea91263cc9c4f79cd74a0bc1b7e568fad863991773a2f35
 url = "https://github.com/j178/prek/releases/download/v0.6.1/prek-x86_64-pc-windows-msvc.zip"
 url_api = "https://api.github.com/repos/j178/prek/releases/assets/844591871"
 provenance = "github-attestations"
+
+[[tools."pypi:codespell"]]
+version = "2.4.3"
+backend = "pypi:codespell"
+specifiers = ["latest"]
+uv = { path = ".mise/locks/pypi-codespell/2.4.3", digest = "sha256:ea860f71d91d7c3a620f3e62254e8683b248a6e1eec548d45ecbcdf755d6da10" }
+
+[[tools."pypi:homeassistant-repl"]]
+version = "1.0.3"
+backend = "pypi:homeassistant-repl"
+specifiers = ["latest"]
+uv = { path = ".mise/locks/pypi-homeassistant-repl/1.0.3", digest = "sha256:4803c9c77d0e675691610e986f910ca1fcc81fafa506102050ead31017f58bb1" }
 
 [[tools.python]]
 version = "3.14.10"

@@ -5,7 +5,9 @@ lockfile = true
 minimum_release_age = "7d"
 
 [tools]
-"pipx:codespell" = "latest"
+"pypi:codespell" = "latest"
+"pypi:homeassistant-repl" = "latest"
+
 prek = "latest"
 python = "3.14"
 ruff = { version = "latest", minimum_release_age = "2d" }

@@ -3,7 +3,7 @@ revision = 5
 requires-python = ">=3.9"
 
 [options]
-exclude-newer = "2026-11-03T11:49:18.06129Z"
+exclude-newer = "2026-12-07T18:47:28.634621121Z"
 
 [[package]]
 name = "codespell"
