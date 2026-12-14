@@ -20,8 +20,9 @@ retry/expire management and camera snapshot attachment via grab_image().
 * Emergency mode (priority 2, so `critical`) — Pushover requires `retry` and `expire`, so
   60s / 3600s are supplied when not configured. A `retry` under 30s is raised to 30s, and an
   `expire` over 10800s (3h) lowered to 10800s.
-* Camera snapshot attachment — `pushover_attach_image: true` grabs the camera image,
-  waiting for any camera PTZ to complete before sending.
+* Camera snapshot attachment — the notification's image, from its `media` as for any other
+  transport, such as a `camera_entity_id`, is attached, waiting for any camera PTZ to complete
+  before sending.
 * Send to selected devices with `pushover_device`.
 
 ## Pushover Data Keys
@@ -35,8 +36,8 @@ retry/expire management and camera snapshot attachment via grab_image().
 * `pushover_html` — allow HTML formatting in the message (default `false`)
 * `pushover_ttl` — seconds before the notification is deleted from the device
 * `pushover_device` — a device name, or list of names, as configured in Pushover; default is all devices
+* `pushover_attach_image` — attach the notification's image (default `true`, `false` to switch it off)
 * `pushover_tags` — a tag, or list of tags, so an emergency can be cancelled with Home Assistant's `pushover.cancel` action, by tag; an emergency without tags can only be acknowledged in the Pushover app
-* `pushover_attach_image` — attach the camera snapshot (default `false`)
 
 `pushover_retry`, `pushover_expire` and `pushover_callback` only apply to an emergency. Any other
 `data` key isn't passed on, since the Pushover action rejects what it doesn't know. Pushover's
@@ -50,7 +51,7 @@ Add the [Pushover integration](https://www.home-assistant.io/integrations/pushov
 *Settings → Devices & services*, with your API token and user key. The old `platform: pushover`
 YAML is no longer used.
 
-For `pushover_attach_image`, the Supernotify media folder must be in Home Assistant's allowed paths,
+To attach images, the Supernotify media folder must be in Home Assistant's allowed paths,
 or the integration refuses the attachment:
 
 ```yaml title="Home Assistant Configuration"
@@ -86,7 +87,6 @@ delivery:
       pushover_html: false
       pushover_ttl: 3600
       pushover_device: "iphone"        # send to specific device only
-      pushover_attach_image: true      # attach camera snapshot
 ```
 
 #### Emergency delivery

@@ -23,9 +23,9 @@ Supported data: keys (all optional):
     gotify_click        str (URL)   URL opened on tap of the notification.
     gotify_image_url    str (URL)   Direct URL for bigImageUrl (expanded image).
                                     Takes precedence over gotify_attach_image.
-    gotify_attach_image bool        Grab image via shared pipeline and use as bigImageUrl.
-                                    Used only when no snapshot_url is already in media.
-                                    Requires media_web_path configured and image saved within it.
+    gotify_attach_image bool        Use the notification's image as bigImageUrl (default: true),
+                                    its snapshot_url or else grabbed, which needs media_web_path
+                                    configured; false leaves it out.
     gotify_markdown     bool        Enable Markdown rendering (text/markdown).
                                     Accepts "true"/"false" YAML strings safely.
     gotify_intent_url   str (URL)   Android intent URL on message receive.
@@ -133,7 +133,7 @@ class GotifyTransport(Transport):
         priority_ovr_raw = raw_data.pop("gotify_priority", None)
         click_url = raw_data.pop("gotify_click", None) or envelope.notification_uri(absolute=True)
         image_url: str | None = raw_data.pop("gotify_image_url", None)
-        attach_image = boolify(raw_data.pop("gotify_attach_image", False), default=False)
+        attach_image = boolify(raw_data.pop("gotify_attach_image", True), default=True)
         markdown = boolify(raw_data.pop("gotify_markdown", False), default=False)
         intent_url = raw_data.pop("gotify_intent_url", None)
 
@@ -162,8 +162,8 @@ class GotifyTransport(Transport):
         action_data = envelope.core_action_data()
 
         # --- Resolve image_url (bigImageUrl): explicit > snapshot_url > grab_image ---
-        if not image_url:
-            image_url = await self.image_url(envelope, grab=attach_image)
+        if not image_url and attach_image:
+            image_url = await self.image_url(envelope)
 
         # --- Build nested payload_data ---
         payload_data: dict[str, Any] = {"priority": gotify_priority}

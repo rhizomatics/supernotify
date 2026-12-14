@@ -12,7 +12,7 @@ Supported data keys (all optional):
                                 URL. Overrides the priority-derived icon.
     kodi_attach_image   bool    use the camera snapshot as the notification
                                 icon, resolved to a URL reachable from the
-                                Kodi host (default: False). When an image
+                                Kodi host (default: True). When an image
                                 URL is resolved it wins over kodi_icon.
 
 Priority to native icon mapping (when kodi_icon is not set):
@@ -176,7 +176,7 @@ class KodiTransport(Transport):
         # Pop Kodi-specific data keys
         displaytime_raw = raw_data.pop("kodi_displaytime", None)
         icon_override = raw_data.pop("kodi_icon", None)
-        attach_image = boolify(raw_data.pop("kodi_attach_image", False), default=False)
+        attach_image = boolify(raw_data.pop("kodi_attach_image", True), default=True)
 
         # Resolve and pre-validate media_player targets
         targets = envelope.target.entity_ids if envelope.target else []

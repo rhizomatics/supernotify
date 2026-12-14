@@ -33,6 +33,26 @@ alexa_inform:
     - notify.studio_speak
 ```
 
+## Cameras and Voice
+
+**Q**: My mobile push notification has a camera snapshot, but tapping it just opens the Companion App. Is that how it's meant to work?
+
+**A**: Not any more. Since v2.21.0, tapping a notification with a camera opens that camera in the Companion App. Before that, it opened the app at its default dashboard,
+unless a [notification level action](../usage/mobile_actions.md#notification-level-actions) said where to go, which still takes precedence, for example to open a cameras dashboard instead.
+See [Tap URL and Live View](../transports/mobile_push.md#tap-url-and-live-view).
+
+**Q**: Pushover works, but the camera snapshot isn't attached, although it is in a mobile push. Why?
+
+**A**: Before v2.21.0, Pushover, and some other transports such as Telegram and Discord, only attached an image when the delivery had an extra setting, such as `pushover_attach_image: true`. Now every transport that can show an image attaches the camera snapshot whenever the notification has one, as mobile push does.
+
+To switch images off for one of these transports, configure the transport in the Supernotify integration, and under *Delivery Defaults - Advanced* add `pushover_attach_image: false` (or the same for the transport's own name, such as `telegram_attach_image`) to *Extra Data*.
+Home Assistant must also be allowed to read the Supernotify media folder, or the Pushover integration refuses the attachment - see [Pushover](../transports/pushover.md#add-pushover-to-home-assistant).
+
+**Q**: I set up the TTS delivery with my living room speaker, but the notification is spoken by my phone. Why?
+
+**A**: The TTS transport can speak through Android phones as well as speakers. When a notification is sent to a person, that replaces the speaker set on the delivery,
+so it's spoken by the person's phone. To use only the speaker, set the delivery's target usage to *fixed* - see [Speakers Only](../transports/tts.md#speakers-only).
+
 ## Scenarios
 
 **Q**: My Christmas scenario changes the `chime_tune` on my `chime_person` delivery, but now the Christmas chime plays for other notifications too, such as when Home Assistant restarts. Why?

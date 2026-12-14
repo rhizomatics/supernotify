@@ -95,6 +95,9 @@ async def test_on_notify_mobile_push_with_media(
                 "group": "camera.porch",
                 "entity_id": "camera.porch",
                 "video": "http://my.home/clip.mp4",
+                # tapping opens the camera, not the app's default dashboard - both, as the platform isn't known
+                "url": "/?more-info-entity-id=camera.porch",
+                "clickAction": "/?more-info-entity-id=camera.porch",
             },
         },
         blocking=False,
@@ -681,6 +684,32 @@ async def test_deliver_camera_image_grabbed_shares_url() -> None:
     assert data["image"] == "http://my.home/media/snap.jpg"
     # an image to show, so the camera isn't also handed to the device
     assert "entity_id" not in data
+
+
+@pytest.mark.parametrize(
+    ("actions", "expected"),
+    [
+        ([], "/?more-info-entity-id=camera.porch"),
+        ([{"level": "notification", "uri": "/lovelace/cameras"}], "/lovelace/cameras"),
+    ],
+)
+async def test_tap_opens_camera_unless_notification_action(actions: list[dict[str, Any]], expected: str) -> None:
+    """Tapping a camera notification opens the camera, unless a notification level action says otherwise"""
+    ctx = TestingContext(deliveries={"media_test": {CONF_TRANSPORT: TRANSPORT_MOBILE_PUSH}})
+    await ctx.test_initialize()
+    uut = cast("MobilePushTransport", ctx.transport(TRANSPORT_MOBILE_PUSH))
+    e = Envelope(
+        Delivery("media_test", ctx.delivery_config("media_test"), uut),
+        Notification(
+            ctx, message="hello there", action_data={"media": {"camera_entity_id": "camera.porch"}, "actions": actions}
+        ),
+        target=Target({"mobile_app_id": ["mobile_app_test_user_iphone"]}),
+    )
+    with patch.object(e, "grab_image", new_callable=AsyncMock, return_value=None):
+        await uut.deliver(e)
+
+    data = e.calls[0].action_data["data"]  # type: ignore[index]
+    assert data["url"] == expected
 
 
 async def _deliver_with_failed_grab(available_camera: str | None) -> dict[str, Any]:

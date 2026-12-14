@@ -14,9 +14,9 @@ Supported data: keys (all optional):
     ntfy_priority    int         5=urgent, 4=high, 3=default, 2=low, 1=min
     ntfy_tags        list[str]   tag/emoji shortcodes (e.g. ["warning", "house"])
     ntfy_click       str         URL opened on notification tap
-    ntfy_attach_image bool       grab image via shared pipeline and attach to ntfy.
-                                 Used only when no snapshot_url is already in media.
-                                 Requires media_web_path configured and image saved within it.
+    ntfy_attach_image bool       attach the notification's image (default: true), its
+                                 snapshot_url or else grabbed, which needs media_web_path
+                                 configured; false leaves it out.
     ntfy_filename    str         attachment filename (default: snapshot.jpg)
     ntfy_icon        str         JPEG/PNG icon URL
     ntfy_markdown    bool        enable Markdown rendering (default: false)
@@ -163,7 +163,7 @@ class NtfyTransport(Transport):
         priority_ovr = raw_data.pop("ntfy_priority", None)
         tags = raw_data.pop("ntfy_tags", [])
         click_url = raw_data.pop("ntfy_click", None) or envelope.notification_uri(absolute=True)
-        attach_image = boolify(raw_data.pop("ntfy_attach_image", False), default=False)
+        attach_image = boolify(raw_data.pop("ntfy_attach_image", True), default=True)
         filename = raw_data.pop("ntfy_filename", "snapshot.jpg")
         icon = raw_data.pop("ntfy_icon", None)
         markdown = boolify(raw_data.pop("ntfy_markdown", False), default=False)
@@ -215,8 +215,8 @@ class NtfyTransport(Transport):
             else:
                 action_data["actions"] = _validate_actions(actions)[:3]
 
-        # Image attachment: snapshot_url passthrough > grab_image for camera
-        image_url: str | None = await self.image_url(envelope, grab=attach_image)
+        # Image attachment, unless switched off: snapshot_url passthrough > grab_image for camera
+        image_url: str | None = await self.image_url(envelope) if attach_image else None
         if image_url:
             action_data["attach"] = image_url
             action_data["filename"] = filename

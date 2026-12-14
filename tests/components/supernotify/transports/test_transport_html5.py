@@ -705,14 +705,15 @@ async def test_deliver_attach_image_grab_raises() -> None:
 
 
 @pytest.mark.asyncio
-async def test_deliver_no_attach_image_by_default() -> None:
+async def test_deliver_attach_image_by_default() -> None:
     uut = _make_transport()
     envelope = _make_envelope(media={"snapshot_url": SNAPSHOT_REL_URL})
 
     await uut.deliver(envelope)
 
+    # a snapshot_url is used as it is, rather than grabbed
     envelope.grab_image.assert_not_awaited()
-    assert "image" not in _action_data(uut)
+    assert _action_data(uut)["image"].endswith(SNAPSHOT_REL_URL)
 
 
 @pytest.mark.asyncio

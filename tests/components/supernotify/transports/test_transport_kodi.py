@@ -481,14 +481,15 @@ async def test_deliver_attach_image_wins_over_kodi_icon() -> None:
 
 
 @pytest.mark.asyncio
-async def test_deliver_no_attach_image_by_default() -> None:
+async def test_deliver_attach_image_by_default() -> None:
     uut = _make_transport()
     envelope = _make_envelope(media={"snapshot_url": "http://192.168.0.50/snapshot.jpg"})
 
     await uut.deliver(envelope)
 
+    # a snapshot_url is used as it is, rather than grabbed
     envelope.grab_image.assert_not_awaited()
-    assert _action_data(uut)["image"] == "info"
+    assert _action_data(uut)["image"] == "http://192.168.0.50/snapshot.jpg"
 
 
 @pytest.mark.asyncio

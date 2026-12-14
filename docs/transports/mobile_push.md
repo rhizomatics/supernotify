@@ -145,6 +145,10 @@ A [notification level action](../usage/mobile_actions.md#notification-level-acti
 `url` on iOS and `clickAction` on Android. A path such as `/lovelace/cameras` opens in the Companion
 App, a full URL in the browser.
 
+Without one, a notification with a `camera_entity_id` opens that camera's more-info dialog
+(`/?more-info-entity-id=camera.xxx`) when tapped, and any other notification just opens the
+Companion App at its default dashboard. A `url` or `clickAction` given in the `data` is always used as it is.
+
 With a `camera_entity_id`, Supernotify gets the image itself - from the `snapshot_url` if there is one,
 otherwise from the camera - and attaches it, so the phone doesn't need to reach the camera. Only when
 no image can be got is the phone given the camera's `entity_id` to fetch from instead (or an

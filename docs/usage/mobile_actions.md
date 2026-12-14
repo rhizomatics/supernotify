@@ -143,7 +143,7 @@ action_groups:
 | [Gotify](../transports/gotify.md)             | The click url, unless there's a `gotify_click`                |
 | [HTML5](../transports/html5.md)               | `url`, unless there's an `html5_url` or a `url` in `html5_data` |
 
-A path such as `/lovelace/garage` opens in the Companion App for Mobile Push, and is made into a full Home Assistant URL for the other transports.
+A path such as `/lovelace/garage` opens in the Companion App for Mobile Push, and is made into a full Home Assistant URL for the other transports. With no notification level action, a Mobile Push notification with a `camera_entity_id` opens that camera when tapped.
 
 Where a notification ends up with more than one, only one is used, in this order:
 

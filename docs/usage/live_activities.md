@@ -6,10 +6,6 @@ description: Live Activities on iPhone and Mac, and Live Updates on Android, sta
 ---
 # Live Activities
 
-!!! warning "Early access"
-    These actions are new, and may change before they settle. The design is in
-    [RFC0005](../developer/rfcs/0005-supernotify-tracked-notifications.md).
-
 A live activity shows something under way, like an appliance cycle, on a phone's Lock Screen and status bar, and
 is updated in place as it goes: a Live Activity on iPhone, iPad and Mac, a Live Update on Android. Supernotify
 starts, updates and ends one with three actions, and closes it if the caller never does.

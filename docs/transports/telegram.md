@@ -51,7 +51,6 @@ delivery:
     target:
       telegram_chat_id: -987654321
     data:
-      telegram_attach_image: true
       telegram_parse_mode: "HTML"
 ```
 
@@ -63,7 +62,6 @@ delivery:
     target:
       telegram_chat_id: 123456789
     data:
-      telegram_attach_image: true
       telegram_inline_keyboard:
         - - text: "✅ Acknowledge"
             callback_data: "ack_alarm"
@@ -86,7 +84,7 @@ data:
 
 ### Expected behavior
 
-* Telegram receives the camera snapshot as a photo, with the bold title and message as its caption, since `telegram_security` has `telegram_attach_image: true`
+* Telegram receives the camera snapshot as a photo, with the bold title and message as its caption, since the notification has a camera
 * Low and minimum priority notifications arrive silently, using `disable_notification`. Telegram has no way of breaking through Do Not Disturb, so critical and high priority notifications arrive as normal ones
 
 ## Data keys
@@ -98,7 +96,7 @@ data:
 | `telegram_chat_id` | Chat id, or list of them, to send to instead of the targets |
 | `telegram_reply_to_message_id` | Send as a reply to an earlier message |
 | `telegram_inline_keyboard` | Buttons, as rows of `{text, callback_data}`, or Home Assistant's own `[label, callback]` |
-| `telegram_attach_image` | Send the notification's image, from its `snapshot_url` or camera, as a photo |
+| `telegram_attach_image` | Send the notification's image, from its `snapshot_url` or camera, as a photo. On by default, `false` to switch it off |
 | `telegram_image_as_document` | Send the image as a document, without Telegram's compression |
 | `telegram_protect_content` | Accepted, but has no effect, since Home Assistant doesn't allow it for these actions |
 

@@ -427,14 +427,13 @@ async def test_deliver_attach_image_grab_raises() -> None:
 
 
 @pytest.mark.asyncio
-async def test_deliver_no_attach_image_by_default() -> None:
+async def test_deliver_attach_image_by_default() -> None:
     uut = _make_transport()
     envelope = _make_envelope()
 
     await uut.deliver(envelope)
 
-    envelope.grab_image.assert_not_awaited()
-    assert "images" not in _action_data(uut)["data"]
+    envelope.grab_image.assert_awaited_once()
 
 
 @pytest.mark.asyncio

@@ -119,6 +119,24 @@ transports:
 
 Media Player and Android targets can be combined in one call - the `tts` transport will work out which calls to make.
 
+## Speakers Only
+
+A person's Android phone is a `tts` target as well as a speaker. Under the default `target_usage` of `no_action`
+(see [Targets in Delivery Configuration](../usage/targets.md#targets-in-delivery-configuration)), a `target` on the notification, such as a person,
+replaces the speakers set on the delivery, so it's spoken by their phone instead. A notification with no `target` goes to everyone, so it's spoken by
+the speakers and by every Android phone of the people notified.
+
+To always use the speakers, and nothing else, set the target usage to `fixed`. In the UI, configure the TTS transport in the Supernotify integration, and in
+*Delivery Defaults - Targets* pick the speakers as *Targets* and *Only these, ignoring the notification's* as *Target usage*. In YAML:
+
+```yaml
+delivery:
+  living_room_tts:
+    transport: tts
+    target: media_player.living_room
+    target_usage: fixed
+```
+
 ## Being Pickier
 
 Use the device `select` controls to narrow down the targets ( you can also select by manufacturer, operating system, label, area or a combination):

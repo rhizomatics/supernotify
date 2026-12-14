@@ -35,7 +35,7 @@ tags:
 * `gotify_priority` — `0` to `10`, overriding the mapping; a number outside that is brought into range
 * `gotify_click` — URL opened when the notification is tapped
 * `gotify_image_url` — URL of an image shown expanded, used ahead of a snapshot
-* `gotify_attach_image` — use the camera snapshot as the expanded image (default `false`)
+* `gotify_attach_image` — use the camera snapshot as the expanded image (default `true`, `false` to switch it off)
 * `gotify_markdown` — render the message as Markdown (default `false`)
 * `gotify_intent_url` — Android intent URL opened when the message arrives, needing the Gotify app's
   *Intent Action Permission*
@@ -61,7 +61,6 @@ delivery:
     action: notify.gotify          # only needed if discovery doesn't find it
     data:
       gotify_click: "https://ha.example.com/lovelace/security"
-      gotify_attach_image: true
       gotify_markdown: true
 ```
 
