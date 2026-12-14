@@ -7,18 +7,30 @@
 # v2.21.0
 
 ## 🚨 Breaking changes
-- *Discord, Gotify, HTML5, Kodi, Matrix, ntfy, Pushover and Telegram*: the notification's image is attached whenever it has one, as for Mobile Push and Email, so a notification with a camera now carries its snapshot everywhere it can be shown. A Telegram notification with an image is sent as a photo, whose caption is limited to 1024 characters
-    - To switch images back off for a transport, set its `<transport>_attach_image` to `false`, for example `pushover_attach_image: false`, in the transport's delivery defaults, which covers all its deliveries. In the UI, configure the transport in the Supernotify integration, and add it to *Extra Data* under *Delivery Defaults - Advanced*. In YAML, put it under `transports: <transport>: delivery_defaults: data:`, or in a single delivery's `data` for just that one
+- *Discord, Gotify, HTML5, Kodi, Matrix, ntfy, Pushover and Telegram*: notification images, for example when a camera is specified or an image URL are attached now for all transports, as already the case for Mobile Push and Email. A Telegram notification with an image is sent as a photo, whose caption is limited to 1024 characters
+    - To switch images back off for per transport, set its `<transport>_attach_image` to `false` in the transport's delivery defaults, which covers all its deliveries.
+      - For example `pushover_attach_image: false`
+      - In the UI, configure the transport in the Supernotify integration, and add it to *Extra Data* under *Delivery Defaults - Advanced*.
+      - In YAML, put it under `transports: <transport>: delivery_defaults: data:` for all deliveries, or in a single delivery's `data` for just one
     - For ntfy and Gotify, `false` now also leaves out an image given as a `snapshot_url`, which was previously sent regardless
 
 ## ✨ Enhancements
-### Live Activities
-- New `supernotify.live_start`, `live_update` and `live_end` actions start a Live Activity on iPhone, iPad and Mac, or a Live Update on Android, update it in place, and end it, with `live_status` to see what's under way. Supernotify keeps which phones each reached, through a restart, holds updates while an iPhone opens one, and closes any a caller leaves open. They're quiet, and skip deliveries, scenarios, the duplicate check and the archive. See [Live Activities](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/) and [RFC0005](https://supernotify.rhizomatics.org.uk/latest/developer/rfcs/0005-supernotify-tracked-notifications/)
+### Live Activities/Updates
+- New actions to support Live Activity on iPhone, iPad and Mac, or a Live Update on Android, primarily to support [Appliance Autonotify](https://appliance-autonotify.rhizomatics.org.uk) although can be used by any automation or script
+  - `supernotify.live_start` to kick it off
+  - `supernotify.live_update` to update, e.g. the %age complete, ETA, phase
+  - `supernotify.live_end` to close it
+  - `supernotify.live_status` to see what's under way.
+- Supernotify keeps which mobile apps each reached, through a restart, holds updates while an iPhone opens one, and closes any a caller leaves open.
+- They're quiet, and skip deliveries, scenarios, the duplicate check and the archive.
+- See [Live Activities](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/) and [RFC0005](https://supernotify.rhizomatics.org.uk/latest/developer/rfcs/0005-supernotify-tracked-notifications/)
 - Nothing else changes: live activities sent through `supernotify.notify` with mobile push data work as before
-- Each live activity is named by its tracker: `tracker_device_id`, the device it's about, which Home Assistant keeps unique, `tracker_id`, free form, ideally a ULID, or both, for more than one on a device
+- Each live activity is named by its tracker:
+  - `tracker_device_id`, the device it's about, which Home Assistant keeps unique,
+  - `tracker_id`, free form, ideally a ULID, or both, for more than one on a device
 - The actions' forms suit automations: a device picker for the tracker, and a picker of people and phones for targets
-- `live_start` leaves out a person's devices that nobody is using, as a notification does, unless set to `send_when_idle`, or given `include_idle_devices: true`, and any device snoozed
-- Each start is logged at `INFO` with the devices it went to and why any others were left out, as a warning if none is left, and each end with when it closes, since live activities aren't archived. A new design principle, *Every decision leaves a trace*, makes this the rule
+- `live_start` skips unused mobile apps, as a notification does, unless set to `send_when_idle`, or given `include_idle_devices: true`, and respects snoozes
+- Each start is logged at `INFO` with the devices it went to and why any others were left out, at `WARNING` if no devices to send to, and logged again when it closes, since live activities aren't archived.
 ### Cameras
 - *Mobile Push*: tapping a notification with a `camera_entity_id` opens that camera, rather than the Companion App's default dashboard, unless a notification level action, `url` or `clickAction` says otherwise
 
