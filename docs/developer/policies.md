@@ -40,19 +40,21 @@ These are the ones that apply to Home Assistant products.
   privilege, scanned-clean.
 - [Secrets][12]: No plaintext secrets; agents reach production only through a short lease a human opens.
 - [Security escalation][13]: Which security alerts reach the maintainer, and which are the platform's to fix.
+- [Translations][14]: Where an app's translations live, keeping languages in step, and spell checking without flagging
+  other languages.
 
 ## Python
 
-- [Python Stack][14]: Preferred Python packages for new projects, with an exemplar repo and accepted alternatives.
-- [Python Versions][15]: Which Python versions to support, for PyPI libraries, Docker images and Home Assistant
+- [Python Stack][15]: Preferred Python packages for new projects, with an exemplar repo and accepted alternatives.
+- [Python Versions][16]: Which Python versions to support, for PyPI libraries, Docker images and Home Assistant
   components.
 
 ## How it is delivered
 
-- [Home Assistant Marketplace Integration][16]: Home Assistant integrations: a zip attached to the GitHub release,
+- [Home Assistant Marketplace Integration][17]: Home Assistant integrations: a zip attached to the GitHub release,
   following the Marketplace contributors guide.
-- [PyPI][17]: Python packages on PyPI by trusted publishing; pre-releases go to TestPyPI.
-- [Website][18]: Websites and product docs on GitHub Pages, with build and deploy permissions split.
+- [PyPI][18]: Python packages on PyPI by trusted publishing; pre-releases go to TestPyPI.
+- [Website][19]: Websites and product docs on GitHub Pages, with build and deploy permissions split.
 
 [policies]: https://hq.rhizomatics.org.uk/policies/
 [1]: https://hq.rhizomatics.org.uk/policies/hass-alignment/
@@ -68,8 +70,9 @@ These are the ones that apply to Home Assistant products.
 [11]: https://hq.rhizomatics.org.uk/policies/release_workflows/
 [12]: https://hq.rhizomatics.org.uk/policies/secrets/
 [13]: https://hq.rhizomatics.org.uk/policies/security_escalation/
-[14]: https://hq.rhizomatics.org.uk/policies/python_stack/
-[15]: https://hq.rhizomatics.org.uk/policies/python_versions/
-[16]: https://hq.rhizomatics.org.uk/policies/distributions/homeassistant_marketplace_integration/
-[17]: https://hq.rhizomatics.org.uk/policies/distributions/pypi/
-[18]: https://hq.rhizomatics.org.uk/policies/distributions/website/
+[14]: https://hq.rhizomatics.org.uk/policies/translations/
+[15]: https://hq.rhizomatics.org.uk/policies/python_stack/
+[16]: https://hq.rhizomatics.org.uk/policies/python_versions/
+[17]: https://hq.rhizomatics.org.uk/policies/distributions/homeassistant_marketplace_integration/
+[18]: https://hq.rhizomatics.org.uk/policies/distributions/pypi/
+[19]: https://hq.rhizomatics.org.uk/policies/distributions/website/
