@@ -167,6 +167,14 @@ The application of this principle in the `mobile_push` case is:
     afterwards. For a notification it's in the archive, and its debug trace. For what isn't archived, like a live activity,
     it's in the log at `INFO`, once, when the decision is made, and not repeated for each call that changes nothing.
 
+18. A transport says what it can do, a delivery says what it does
+
+    A transport's features are only defaults. A delivery can switch any of them on or off, so a Generic delivery can
+    take actions or camera snapshots, and a Mobile Push delivery can drop its buttons. Generic is a transport factory,
+    with sensible defaults for each kind of action it knows, rather than one transport. Features that aren't tied to one
+    platform, like mobile actions, live in shared code, and each transport decides what to do with them. See
+    [RFC0019](rfcs/0019-transport-factory.md).
+
 ## How the design changes
 
 - Major changes are planned as [RFCs](rfcs/index.md) ([design policy](https://hq.rhizomatics.org.uk/policies/design/)). They're
