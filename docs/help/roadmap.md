@@ -160,15 +160,26 @@ Revisit the HTML template, review if more than 1 needed, and ways to make it mor
 
 Rethink `footer`, which is a key in `data` that only plain emails use. For example an option for a generated footer, with a link to the notification's own archive entry.
 
+### Generic
+
+Make Generic a transport factory, as in [RFC0019](../developer/rfcs/0019-transport-factory.md), with default features for each kind of action it handles, and `mqtt` and `tts` in Generic deprecated. Started by [#395](https://github.com/rhizomatics/supernotify/issues/395), with the work in [#396](https://github.com/rhizomatics/supernotify/issues/396), [#397](https://github.com/rhizomatics/supernotify/issues/397), [#398](https://github.com/rhizomatics/supernotify/issues/398) and [#399](https://github.com/rhizomatics/supernotify/issues/399).
+
 ### HTML5
 
-- Turn Supernotify's own [ad-hoc actions and action groups](../usage/mobile_actions.md) into browser buttons, as `actions` of `{action, title, icon}`, as Mobile Push does for the Companion App. Only `html5_actions` are sent now, and a notification level action's `uri` as the click URL. Clicks come back as `html5_notification.clicked` events, not `mobile_app_notification_action`, so snooze actions would need their own handling
+- Turn Supernotify's own [ad-hoc actions and action groups](../usage/mobile_actions.md) into browser buttons, as `actions` of `{action, title, icon}`, as Mobile Push does for the Companion App, using the shared actions code from [#397](https://github.com/rhizomatics/supernotify/issues/397). Only `html5_actions` are sent now, and a notification level action's `uri` as the click URL. Clicks come back as `html5_notification.clicked` events, not `mobile_app_notification_action`, so snooze actions would need their own handling
 - Support `dir`, for right-to-left languages, perhaps set from the Home Assistant language as `lang` now is
 - Support `timestamp`, for example from when a camera event happened rather than when the notification was sent
 
 ### LG webOS TV
 
 The LG webOS TV integration still uses a legacy notify action for each TV, named after its config entry, so the `webostv` transport maps each TV's `media_player` entity to that action through its config entry, to reach TVs by area. If the integration moves to notify entities, as Home Assistant is doing for notify platforms, the `notify_entity` transport would cover the TVs, area included. Then the transport could be dropped, or kept only for skipping TVs that are off.
+
+### ntfy
+
+Before `ntfy.publish` is removed from Generic, where it's deprecated, the ntfy transport needs what Generic does with it and it doesn't:
+
+- Send each `email` target as ntfy's `email`, and each `phone` target as `call`, with a publish for each, as Generic does. Now there's only a single `ntfy_email` from `data`, and no `call` at all
+- A way to send `ntfy.publish` fields that have no `ntfy_*` key, which are dropped now, where Generic passes on any field the action accepts
 
 ### Alert
 
@@ -334,6 +345,7 @@ A snooze from a mobile action arrives as a `mobile_app_notification_action` even
 - Decide whether an `EVERYONE` snooze should need the action to have been offered, by keeping the actions sent with recent notifications and only accepting those
 - Or an option for who may snooze for everyone, as recipients have for themselves
 - Show who made each snooze, from the event's user, in `enquire_snoozes`
+- Each action event type taken for snoozes, such as `hass_agent_notifications` from [#398](https://github.com/rhizomatics/supernotify/issues/398), widens who can snooze for `EVERYONE`
 
 ### Stored Credentials
 

@@ -3,7 +3,7 @@ revision = 5
 requires-python = ">=3.14.2"
 
 [options]
-exclude-newer = "2026-12-07T18:47:28.634621121Z"
+exclude-newer = "2026-12-08T23:02:03.374853844Z"
 
 [[package]]
 name = "annotated-types"
@@ -134,7 +134,7 @@ wheels = [
 
 [[package]]
 name = "homeassistant-repl"
-version = "1.0.3"
+version = "1.3.0"
 source = { registry = "https://pypi.org/simple/" }
 dependencies = [
     { name = "homeassistant-api" },
@@ -146,21 +146,21 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b7/39/f02b311babfe8aa4645ea876afdaea6243fc009e751047cfe03be0f93e9c/homeassistant_repl-1.0.3.tar.gz", hash = "sha256:63b54ebd4dc053a9e68684dba291ee6cf2dbadf717823535fa8c08942f955267", size = 83222, upload-time = "2026-12-04T01:25:05.154Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d1/d1/c9fae11f540aae2082d76b00fe080d0cf134e06dc1bce2d1a89f6d3dee6c/homeassistant_repl-1.3.0.tar.gz", hash = "sha256:d4aca9f3b9394fa68e31164034aedbbea8df4807c52d07d4e135fe393663f069", size = 87133, upload-time = "2026-12-08T13:44:43.672Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3a/5a/9a17329838952855388e575928716b2a5e3562e8ef1707ce1a29c8b30768/homeassistant_repl-1.0.3-py3-none-any.whl", hash = "sha256:a9249c1309356033f4073636c84256f58528c1b4c8a14fd771230083356431b9", size = 90961, upload-time = "2026-12-04T01:25:03.766Z" },
+    { url = "https://files.pythonhosted.org/packages/c8/d2/c17e78621b88f14bda00237d96c48c2672117f1fbaa7e1e37ef93c534056/homeassistant_repl-1.3.0-py3-none-any.whl", hash = "sha256:7fdae0be38ddea86874cce5b798b98ee708a904277831794b613bdc11ee5eb91", size = 94755, upload-time = "2026-12-08T13:44:42.412Z" },
 ]
 
 [[package]]
 name = "jedi"
-version = "0.20.1"
+version = "0.20.2"
 source = { registry = "https://pypi.org/simple/" }
 dependencies = [
     { name = "parso" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a3/a4/4692ecd7fa700ac1066b1c1f6cadef60aa2e01e5e364710235137d823e0a/jedi-0.20.1.tar.gz", hash = "sha256:2f71208c3f9c1bca057c0e90d3f272aba44ace88fc4067d7587e9e069331b7e5", size = 3121738, upload-time = "2026-10-12T17:42:24.361Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b2/3b/16f8642adbb40ed0ee706a59083cb34a7d99b4393ff34de87eea406eda43/jedi-0.20.2.tar.gz", hash = "sha256:51e9459f2384f89b4e5cf3da17f542bfaf83ff33291ff06ef675afdcbf2a8301", size = 3128878, upload-time = "2026-12-08T22:06:12.3Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/be/c7/71eb0d51cdcbb63b857c931aa4e9218b078b5d9f8ecd383b234f28fe7b0f/jedi-0.20.1-py2.py3-none-any.whl", hash = "sha256:0fb16d86c4a4c73c37ba518c77419975e30fcc620658a8d14fbb5720cdd34142", size = 4885980, upload-time = "2026-10-12T17:42:21.585Z" },
+    { url = "https://files.pythonhosted.org/packages/23/e3/9128c281649c71379718df4f3bf56ab9963a328a51ced875182047fb3e92/jedi-0.20.2-py2.py3-none-any.whl", hash = "sha256:cd9f187fc3e25f7ebe0f512b436369db1f9d8b7c242a0b23159a7c0fd012fb1b", size = 4886924, upload-time = "2026-12-08T22:06:08.505Z" },
 ]
 
 [[package]]
@@ -247,7 +247,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "homeassistant-repl", specifier = "==1.0.3" }]
+requires-dist = [{ name = "homeassistant-repl", specifier = "==1.3.0" }]
 
 [[package]]
 name = "nanoarrow"
@@ -295,11 +295,11 @@ ws = [
 
 [[package]]
 name = "parso"
-version = "0.8.7"
+version = "0.8.8"
 source = { registry = "https://pypi.org/simple/" }
-sdist = { url = "https://files.pythonhosted.org/packages/30/4b/90c937815137d43ce71ba043cd3566221e9df6b9c805f24b5d138c9d40a7/parso-0.8.7.tar.gz", hash = "sha256:eaaac4c9fdd5e9e8852dc778d2d7405897ec510f2a298071453e5e3a07914bb1", size = 401824, upload-time = "2026-05-01T23:13:02.138Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ff/1d/073adceefd3968825e8523143076c24a21046414d0079b830ae5474eb7cb/parso-0.8.8.tar.gz", hash = "sha256:8cc31cc3fce25a75343bfa1bbb4037700fb9f695a6c4c3032b3cc4a53d1b996c", size = 402136, upload-time = "2026-12-08T21:38:25.844Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/99/5d/8268b644392ee874ee82a635cd0df1773de230bde356c38de28e298392cc/parso-0.8.7-py2.py3-none-any.whl", hash = "sha256:a8926eb2a1b915486941fdbd31e86a4baf88fe8c210f25f2f35ecec5b574ca1c", size = 107025, upload-time = "2026-05-01T23:12:58.867Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/fc/0a927d03596f10033d4c46170e06428475e2c805dcd374c1ddb605c561cf/parso-0.8.8-py2.py3-none-any.whl", hash = "sha256:240c5454e1bd2bcde472260640c1bd2ca64ca208f9e774296275fe9ee231b98c", size = 107240, upload-time = "2026-12-08T21:38:22.913Z" },
 ]
 
 [[package]]
