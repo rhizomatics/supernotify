@@ -1,5 +1,7 @@
 # RFC0019 - Transport Factory
 
+**Status**: Draft
+
 ## Motivation
 
 Generic transport acts as a transport factory at present, with some mini-transports like `ntfy` and `script`.
@@ -7,6 +9,9 @@ Generic transport acts as a transport factory at present, with some mini-transpo
 > Arguably `chime` transport is a notify entity factory
 
 Code is scrappy, from many iterations of giving it a little bit more flexibility, or a little bit more insight to certain integrations.
+
+The simpler UI approach to Supernotify proposed in other RFCs and Projects downplays deliveries and makes transports the primary thing that notifications interact with, modified perhaps by a `pre-set`. This works for most transports, except Generic, which relies on being able to create each `delivery` as a very different mini `transport`.
+
 
 ## Appendix
 
