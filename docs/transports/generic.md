@@ -254,6 +254,32 @@ To have the PC notified whenever its owner is, [add it to the recipient](../conf
 
 Other button presses can be used as an automation trigger, with the `hass_agent_notifications` event.
 
+#### Leaving Out an Idle PC
+
+A PC can be left out when nobody is using it, as long as the person's phone is notified instead. HASS.Agent's
+*LastActive* sensor has the time the PC was last used, so it needs a helper to turn that into a yes or no:
+
+1. In HASS.Agent, add the *LastActive* sensor. Add it to the HASS.Agent app in the system tray and not to the
+   *Satellite Service*, which doesn't see the keyboard and mouse of whoever is logged in.
+2. In Home Assistant, go to **Settings** > **Devices & services** > **Helpers**, and create a **Template** helper of
+   type **Binary sensor**, with the template below and your own entities in it. Set its **Device** to the PC, the same one that's under
+   the recipient.
+3. On the PC's device page, choose the helper as the **In-use sensor**.
+
+```jinja title="In-use template for HASS.Agent"
+{% set last = states('sensor.bobs_desktop_lastactive') | as_datetime(none) %}
+{% set idle = now() - last if last else timedelta(0) %}
+{{ idle < timedelta(minutes=10)
+   or idle > timedelta(days=49)
+   or is_state('media_player.bobs_desktop', 'playing') }}
+```
+
+- The PC counts as in use until 10 minutes after the last key press or mouse move, and whenever its time isn't known
+- The 49 days is for a [bug in HASS.Agent 2.2.1](https://github.com/hass-agent/HASS.Agent/issues/510), where the time is wrong by weeks once the PC has been running for 49.7 days. The PC then always counts as in use, until it's restarted
+- The last line is for someone watching a video without touching the keyboard. Leave it out if you don't need it, or check HASS.Agent's *ActiveWindow* sensor in the same way
+
+See [Devices Not in Use](mobile_push.md#devices-not-in-use) for how idle devices are handled.
+
 The older HASS.Agent Notifier integration isn't supported. The [media player transport](media.md) and others can use the `media_player` HASS.Agent makes for the PC.
 
 ### Input Text Integration

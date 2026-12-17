@@ -63,6 +63,14 @@
                 "name": "Notifier même hors utilisation"
             }
         },
+        "select": {
+            "device_in_use_entity": {
+                "name": "Capteur d'utilisation",
+                "state": {
+                    "not_set": "Non défini"
+                }
+            }
+        },
         "button": {
             "reset_overrides": {
                 "name": "Réinitialiser les forçages"

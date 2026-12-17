@@ -1726,7 +1726,7 @@ class Notification(ArchivableObject):
                     self.priority,
                     delivery,
                 )
-                recipient_target = self._without_idle_mobile_devices(recipient, recipient_target, delivery)
+                recipient_target = self._without_idle_devices(recipient, recipient_target, delivery)
                 if recipient_target.target_specific_data:
                     additional.append(recipient_target)
                 else:
@@ -1736,24 +1736,59 @@ class Notification(ArchivableObject):
 
         return [resolved, *additional]
 
-    def _without_idle_mobile_devices(self, recipient: Recipient, target: Target, delivery: Delivery) -> Target:
-        """Drop the person's mobile devices that nobody is using, such as a sleeping Mac or a
+    def _without_idle_devices(self, recipient: Recipient, target: Target, delivery: Delivery) -> Target:
+        """Drop the person's devices that nobody is using, such as a sleeping Mac or a
         watch that isn't worn - unless critical, or asked for with `include_idle_devices`
 
         Only the person's own devices, as they're resolved: a mobile_app_id given directly in
-        the action is always notified
+        the action is always notified. One that isn't a mobile app has a delivery of its own, so is only
+        dropped where a mobile app delivery reaches the person instead
         """
-        if not target.mobile_app_ids or self.include_idle_devices or self.priority == PRIORITY_CRITICAL:
+        if self.include_idle_devices or self.priority == PRIORITY_CRITICAL:
             return target
-        idle: dict[str, str] = recipient.idle_mobile_app_ids(target.mobile_app_ids, self.context.hass_api)
+        idle_apps: dict[str, str] = recipient.idle_mobile_app_ids(target.mobile_app_ids, self.context.hass_api)
+        idle_others: dict[str, str] = {}
+        if delivery.name in self.device_only_deliveries:
+            idle_others = recipient.idle_device_ids(target.device_ids, self.context.hass_api)
+            if idle_others and not self._reached_on_mobile_app(recipient):
+                idle_others = {}
+        idle: dict[str, str] = {**idle_apps, **idle_others}
         if not idle:
             return target
-        _LOGGER.debug("SUPERNOTIFY Skipping idle mobile devices of %s: %s", recipient.entity_id, idle)
+        _LOGGER.debug("SUPERNOTIFY Skipping idle devices of %s: %s", recipient.entity_id, idle)
         skipped: dict[str, str] = self.debug_trace.delivery_artefacts.get(delivery.name, {}).get(
             "idle_mobile_devices", {}
         )
         self.debug_trace.record_delivery_artefact(delivery.name, "idle_mobile_devices", {**skipped, **idle})
-        return target - Target({ATTR_MOBILE_APP_ID: list(idle)})
+        return target - Target({ATTR_MOBILE_APP_ID: list(idle_apps), ATTR_DEVICE_ID: list(idle_others)})
+
+    def _reached_on_mobile_app(self, recipient: Recipient) -> bool:
+        """Whether this notification goes to any of the person's mobile devices, at least one of which is always
+        notified, even where they're all idle"""
+        snoozer = self.context.snoozer
+        for name in self.selected_deliveries:
+            delivery: Delivery | None = self.delivery_registry.deliveries.get(name)
+            if (
+                delivery is None
+                or ATTR_MOBILE_APP_ID not in delivery.target_categories
+                or name in recipient.disabling_delivery_names()
+                or self.delivery_skip_reason(delivery) is not None
+                or recipient not in self.people_registry.filter_recipients_by_occupancy(delivery.occupancy)
+            ):
+                continue
+            person = snoozer.filter_recipients(
+                Target({ATTR_PERSON_ID: [recipient.entity_id]}),
+                self.priority,
+                delivery,
+                self.media.get(ATTR_MEDIA_CAMERA_ENTITY_ID),
+                tags=self.snooze_tags(),
+            )
+            if (
+                person.person_ids
+                and snoozer.filter_mobile_app_ids(recipient.target(name), self.priority, delivery).mobile_app_ids
+            ):
+                return True
+        return False
 
     def generate_envelopes(self, delivery: Delivery, targets: list[Target]) -> list[Envelope]:
         # now the list of recipients determined, resolve this to target addresses or entities

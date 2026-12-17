@@ -63,6 +63,14 @@
                 "name": "Auch ohne Nutzung benachrichtigen"
             }
         },
+        "select": {
+            "device_in_use_entity": {
+                "name": "Nutzungssensor",
+                "state": {
+                    "not_set": "Nicht festgelegt"
+                }
+            }
+        },
         "button": {
             "reset_overrides": {
                 "name": "Überschreibungen zurücksetzen"

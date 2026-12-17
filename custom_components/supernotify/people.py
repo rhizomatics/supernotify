@@ -74,6 +74,15 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+def _idle_sensor(device: dict[str, Any], hass_api: HomeAssistantAPI) -> str | None:
+    """The sensor saying nobody is using this device, unless it's to be notified all the same"""
+    in_use_entity = device.get(CONF_IN_USE_ENTITY)
+    if device.get(CONF_SEND_WHEN_IDLE) or not isinstance(in_use_entity, str):
+        return None
+    state = hass_api.get_state(in_use_entity)
+    return in_use_entity if state is not None and state.state == STATE_OFF else None
+
+
 class RecipientNotifyEntity(NotifyEntity):
     """Expose a single recipient as its own `notify.recipient_<name>` entity.
 
@@ -256,6 +265,8 @@ class Recipient:
         self._target_device_ids: list[str] = []
         # and those notified only by a delivery chosen for them, by its name, while they're switched on
         self._delivery_device_ids: dict[str, list[str]] = {}
+        # and the configuration of those, the recipient's own and shared, by device id
+        self._delivery_devices: dict[str, dict[str, Any]] = {}
         _LOGGER.debug("SUPERNOTIFY Recipient config %s -> %s", config, self.as_dict(redact=True))
 
     def initialize(self, people_registry: PeopleRegistry) -> None:
@@ -295,6 +306,11 @@ class Recipient:
         self._configured_by_key = {}
         for configured in self._configured_mobile_devices:
             device: dict[str, Any] = people_registry.hass_api.devices.identified(configured)
+            if not device.get(CONF_IN_USE_ENTITY) and (
+                known := people_registry.hass_api.devices.known_in_use_entity(device_key(device))
+            ):
+                # also for a phone that isn't discovered for this recipient, such as one logged in as someone else
+                device[CONF_IN_USE_ENTITY] = known
             self.devices[device_key(device)] = device
             self._configured_by_key[device_key(device)] = configured
             if mobile_app_id := device.get(CONF_MOBILE_APP_ID):
@@ -348,6 +364,7 @@ class Recipient:
         self._target.remove(ATTR_DEVICE_ID, self._target_device_ids)
         self._target_device_ids = []
         self._delivery_device_ids = {}
+        self._delivery_devices = {}
         for device in self.devices.values():
             self._target_other_device(device)
         self.check_mobile_actions(people_registry.hass_api)
@@ -360,6 +377,7 @@ class Recipient:
             return
         if delivery_name := device.get(CONF_DELIVERY):
             self._delivery_device_ids.setdefault(delivery_name, []).append(device_id)
+            self._delivery_devices[device_id] = device
         elif device_id not in self._target.device_ids:
             self._target.extend(ATTR_DEVICE_ID, device_id)
             self._target_device_ids.append(device_id)
@@ -376,14 +394,18 @@ class Recipient:
 
     def configure_device(self, key: str, **settings: Any) -> list[dict[str, Any]]:
         """Change settings of one of the recipient's devices, giving the configuration of all of them to be stored.
-        A device only discovered until now is configured from then on"""
+        A setting of None is removed. A device only discovered until now is configured from then on"""
         configured = self._configured_by_key.get(key)
         if configured is None:
             device = self.devices[key]
             configured = {k: device[k] for k in (CONF_DEVICE_ID, CONF_MOBILE_APP_ID) if device.get(k)}
             self._configured_mobile_devices.append(configured)
             self._configured_by_key[key] = configured
-        configured.update(settings)
+        for setting, value in settings.items():
+            if value is None:
+                configured.pop(setting, None)
+            else:
+                configured[setting] = value
         return [dict(d) for d in self._configured_mobile_devices]
 
     def release_device(self, key: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -439,18 +461,20 @@ class Recipient:
         idle: dict[str, str] = {}
         for mobile_app_id in mobile_app_ids:
             device = self.mobile_devices.get(mobile_app_id.removeprefix("notify."))
-            if not device or device.get(CONF_SEND_WHEN_IDLE):
-                continue
-            in_use_entity = device.get(CONF_IN_USE_ENTITY)
-            if not isinstance(in_use_entity, str):
-                continue
-            state = hass_api.get_state(in_use_entity)
-            if state is not None and state.state == STATE_OFF:
+            if device and (in_use_entity := _idle_sensor(device, hass_api)):
                 idle[mobile_app_id] = in_use_entity
         if idle and len(idle) == len(mobile_app_ids):
             _LOGGER.debug("SUPERNOTIFY All of %s mobile devices idle, so notifying them all", self.entity_id)
             return {}
         return idle
+
+    def idle_device_ids(self, device_ids: list[str], hass_api: HomeAssistantAPI) -> dict[str, str]:
+        """Which of these devices, each notified by the delivery chosen for it, nobody is using, with the sensor that says so"""
+        return {
+            device_id: in_use_entity
+            for device_id in device_ids
+            if (device := self._delivery_devices.get(device_id)) and (in_use_entity := _idle_sensor(device, hass_api))
+        }
 
     def enabling_delivery_names(self) -> list[str]:
         """Explicitly overriding enabled state"""
@@ -552,8 +576,8 @@ class PeopleRegistry:
         # register_entity/unregister_entity. Empty (and harmless to look up against) before
         # then, and in tests that build PeopleRegistry directly without a config entry.
         self._entities: dict[str, SupernotifyRecipientBinarySensor] = {}
-        # set by switch.py once loaded, to keep the devices shown under each recipient up to date
-        self.on_devices_changed: Callable[[], None] | None = None
+        # added to by switch.py and select.py once loaded, to keep the devices shown under each recipient up to date
+        self.on_devices_changed: list[Callable[[], None]] = []
 
     async def initialize(self) -> None:
         recipients: dict[str, dict[str, Any]] = {}
@@ -657,8 +681,13 @@ class PeopleRegistry:
         """Rediscover every recipient's mobile devices, after one was added, removed, re-paired or renamed"""
         self.hass_api.devices.build_mobile_app_cache()
         self.resolve_mobile_devices()
-        if self.on_devices_changed is not None:
-            self.on_devices_changed()
+        self.async_update_device_entities()
+
+    @callback
+    def async_update_device_entities(self) -> None:
+        """Bring the entities shown for each recipient's devices up to date"""
+        for on_devices_changed in self.on_devices_changed:
+            on_devices_changed()
 
     def resolve_mobile_devices(self) -> None:
         """Work out every recipient's devices again, after any of their settings changed"""

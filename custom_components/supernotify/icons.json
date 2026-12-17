@@ -79,6 +79,11 @@
                 }
             }
         },
+        "select": {
+            "device_in_use_entity": {
+                "default": "mdi:motion-sensor"
+            }
+        },
         "button": {
             "reset_overrides": {
                 "default": "mdi:restore"

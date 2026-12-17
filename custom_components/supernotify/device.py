@@ -176,6 +176,23 @@ class Devices:
         """The mobile app of this device, if any"""
         return self._mobile_apps_by_device_id.get(device_id)
 
+    def known_in_use_entity(self, device_id: str) -> str | None:
+        """The sensor found for a device that says whether anyone is using it, with nothing configured"""
+        mobile_app = self.mobile_app_by_device_id(device_id)
+        return mobile_app.in_use_entity if mobile_app else None
+
+    def binary_sensors(self, device_id: str) -> dict[str, str]:
+        """The names of a device's own binary sensors, by entity_id, without any that are disabled"""
+        entity_registry: EntityRegistry | None = self._hass_api.entity_registry()
+        if entity_registry is None:
+            return {}
+        sensors: dict[str, str] = {}
+        for entry in entity_registry.entities.get_entries_for_device_id(device_id):
+            if entry.domain == "binary_sensor":
+                state = self._hass_api.get_state(entry.entity_id)
+                sensors[entry.entity_id] = state.name if state else entry.entity_id
+        return sensors
+
     def mobile_app_for(self, config: Mapping[str, Any]) -> TrackedDeviceDetails | None:
         """The mobile app that an entry in a recipient's `mobile_devices` is for, if it can be found
 

@@ -63,6 +63,14 @@
                 "name": "Ook melden als niet in gebruik"
             }
         },
+        "select": {
+            "device_in_use_entity": {
+                "name": "Gebruikssensor",
+                "state": {
+                    "not_set": "Niet ingesteld"
+                }
+            }
+        },
         "button": {
             "reset_overrides": {
                 "name": "Overschrijvingen herstellen"

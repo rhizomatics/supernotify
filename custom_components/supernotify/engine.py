@@ -195,7 +195,10 @@ class SupernotifyEngine:
         for (_transport_name, event_type), transport in action_events.items():
             self.context.hass_api.subscribe_event(event_type, transport.on_action_event)
         self.context.hass_api.subscribe_event(EVENT_MOBILE_APP_NOTIFICATION_RECEIVED, self.context.receipts.on_receipt)
-        self.context.hass_api.subscribe_mobile_app_changes(self.on_mobile_app_change)
+        self.context.hass_api.subscribe_mobile_app_changes(
+            self.on_mobile_app_change,
+            is_tracked=lambda device_id: self.context.people_registry.owner_of_device(device_id) is not None,
+        )
 
         housekeeping_schedule = self.housekeeping.get(CONF_HOUSEKEEPING_TIME)
         if housekeeping_schedule:

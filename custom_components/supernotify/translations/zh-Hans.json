@@ -63,6 +63,14 @@
                 "name": "未使用时也通知"
             }
         },
+        "select": {
+            "device_in_use_entity": {
+                "name": "使用状态传感器",
+                "state": {
+                    "not_set": "未设置"
+                }
+            }
+        },
         "button": {
             "reset_overrides": {
                 "name": "重置覆盖"

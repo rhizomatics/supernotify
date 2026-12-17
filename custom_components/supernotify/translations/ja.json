@@ -63,6 +63,14 @@
                 "name": "使用中でなくても通知"
             }
         },
+        "select": {
+            "device_in_use_entity": {
+                "name": "使用中センサー",
+                "state": {
+                    "not_set": "未設定"
+                }
+            }
+        },
         "button": {
             "reset_overrides": {
                 "name": "オーバーライドのリセット"

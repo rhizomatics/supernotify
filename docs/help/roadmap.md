@@ -191,7 +191,9 @@ Lessons from those two, and from the source of the [current integration](https:/
 #### Knowing it Arrived
 
 - There's no telling. By MQTT the message is published without being retained, so is lost if the PC is off or asleep. By the local API, the integration catches any error and only logs it. Both look like success, so a `fallback` never starts
-- The integration has no availability for notifications. The PC's own sensors, where HASS.Agent publishes any, could be used as its in-use sensor, so an idle PC is left out as an idle Mac is
+- The integration has no availability for notifications. An idle PC can be left out as an idle Mac is, but only with a [template helper](../transports/generic.md#leaving-out-an-idle-pc), since HASS.Agent's *LastActive* is the time of last use and not a flag. A dedicated transport could work that out itself, given how many minutes count as idle
+- *LastActive* only works from the tray app, not the Satellite Service, as it belongs to the session of whoever is logged in
+- *LastActive* is about 49.7 days out once the PC has been up that long, in HASS.Agent 2.2.1 ([HASS.Agent #510](https://github.com/hass-agent/HASS.Agent/issues/510)), so a time that old can't be trusted to mean idle
 
 #### Button Presses
 
