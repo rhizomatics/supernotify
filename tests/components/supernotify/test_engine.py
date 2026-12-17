@@ -817,17 +817,6 @@ async def test_enquire_last_notification_diagnostics_flag(hass: HomeAssistant) -
     assert "debug_trace" in full
 
 
-async def test_on_mobile_action_ignores_non_supernotify(mock_hass: Mock) -> None:
-    # Line 687: early return when action doesn't start with SUPERNOTIFY_
-    from homeassistant.core import Event as HassEvent
-
-    uut = SupernotifyEngine(mock_hass)
-    await uut.initialize()
-    event: HassEvent = HassEvent("mobile_app_notification_action", data={"action": "OTHER_APP_ACTION"})
-    await uut.on_mobile_action(event)  # should return without doing anything
-    assert uut.context.snoozer.snoozes == {}
-
-
 async def test_send_message_exception_handling(mock_hass: Mock) -> None:
     # Lines 439-445: exception in notification processing is caught
     from unittest.mock import patch

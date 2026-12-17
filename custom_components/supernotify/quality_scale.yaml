@@ -100,8 +100,9 @@ rules:
   entity-event-setup:
     status: exempt
     comment: |
-      Reviewed: the subscriptions (mobile_app_notification_action, nightly housekeeping
-      timer, EVENT_HOMEASSISTANT_STOP - all wired in SupernotifyEngine.initialize(),
+      Reviewed: the subscriptions (each transport's action button events, such as
+      mobile_app_notification_action, nightly housekeeping timer,
+      EVENT_HOMEASSISTANT_STOP - all wired in SupernotifyEngine.initialize(),
       notify.py - and ScenarioRegistry's state tracking of scenario condition entities and
       periodic refresh, in scenario.py) are inherently orchestration-level, not
       scoped to any single entity - they act across all recipients/deliveries. Neither

@@ -16,6 +16,7 @@ from homeassistant.const import (
     ATTR_FRIENDLY_NAME,
     ATTR_NAME,
 )
+from homeassistant.core import callback
 from homeassistant.exceptions import IntegrationError, ServiceNotFound
 from homeassistant.util import dt as dt_util
 
@@ -31,6 +32,7 @@ from custom_components.supernotify.target import Target, TargetEntityCategory
 from . import DOMAIN
 from .common import CallRecord
 from .const import (
+    ATTR_ACTION,
     ATTR_ENABLED,
     ATTR_MEDIA_CROP,
     ATTR_MEDIA_SNAPSHOT_URL,
@@ -76,6 +78,7 @@ def default_inclusion(
 
 if TYPE_CHECKING:
     from anyio import Path
+    from homeassistant.core import Event
     from homeassistant.helpers.typing import ConfigType
 
     from .context import Context
@@ -174,6 +177,17 @@ class Transport:
     def features_for(self, action: str | None, options: dict[str, Any]) -> TransportFeature:
         """What a delivery with this action and options supports, before its own `features` option is applied"""
         return self.supported_features
+
+    def action_event(self, options: dict[str, Any]) -> str | None:
+        """The type of event fired when an action button sent by a delivery with these options is pressed, if any"""
+        return None
+
+    @callback
+    def on_action_event(self, event: Event) -> None:
+        """Snooze or silence notifications, where that's what the button pressed was for"""
+        action: Any = event.data.get(ATTR_ACTION)
+        if isinstance(action, str) and action.startswith("SUPERNOTIFY_"):
+            self.context.snoozer.handle_command_event(event, self.people_registry.enabled_recipients())
 
     @property
     def targets(self) -> Target:

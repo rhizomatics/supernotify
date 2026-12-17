@@ -203,6 +203,8 @@ WHEN_NONE_RECEIVED: Final[str] = "none_received"
 WHEN_ANY_MISSING: Final[str] = "any_missing"
 # matched by a confirm_receipt `devices` rule for a mobile device that isn't in use
 DEVICES_INACTIVE: Final[str] = "inactive"
+# fired by the companion app when an action button is pressed
+EVENT_MOBILE_APP_NOTIFICATION_ACTION: Final[str] = "mobile_app_notification_action"
 # fired by the Android companion app when a notification sent with `confirmation: true` arrives
 EVENT_MOBILE_APP_NOTIFICATION_RECEIVED: Final[str] = "mobile_app_notification_received"
 RECEIPT_PENDING: Final[str] = "pending"

@@ -27,7 +27,6 @@ from homeassistant.util import dt as dt_util
 from .archive import NotificationArchive
 from .common import DupeChecker, spoken_name
 from .const import (
-    ATTR_ACTION,
     ATTR_DATA,
     CONF_ACTION_GROUPS,
     CONF_ARCHIVE,
@@ -82,6 +81,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from .switch import Overridable, SupernotifyOverridableSwitch
+    from .transport import Transport
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -184,7 +184,13 @@ class SupernotifyEngine:
 
         # Every entity - switches, binary_sensors and counters - is a real platform entity, added
         # once this method returns (see __init__.py), and keeps its own state current
-        self.context.hass_api.subscribe_event("mobile_app_notification_action", self.on_mobile_action)
+        action_events: dict[tuple[str, str], Transport] = {
+            (d.transport.name, event_type): d.transport
+            for d in self.context.delivery_registry.deliveries.values()
+            if (event_type := d.transport.action_event(d.options))
+        }
+        for (_transport_name, event_type), transport in action_events.items():
+            self.context.hass_api.subscribe_event(event_type, transport.on_action_event)
         self.context.hass_api.subscribe_event(EVENT_MOBILE_APP_NOTIFICATION_RECEIVED, self.context.receipts.on_receipt)
         self.context.hass_api.subscribe_mobile_app_changes(self.on_mobile_app_change)
 
@@ -501,26 +507,6 @@ class SupernotifyEngine:
 
     def enquire_recipients(self) -> list[dict[str, Any]]:
         return [p.as_dict() for p in self.context.people_registry.people.values()]
-
-    @callback
-    async def on_mobile_action(self, event: Event) -> None:
-        """Listen for mobile actions relevant to snooze and silence notifications
-
-        Example Action:
-        event_type: mobile_app_notification_action
-        data:
-            foo: a
-        origin: REMOTE
-        time_fired: "2024-04-20T13:14:09.360708+00:00"
-        context:
-            id: 01HVXT93JGWEDW0KE57Z0X6Z1K
-            parent_id: null
-            user_id: a9dbae1a5abf33dbbad52ff82201bb17
-        """
-        event_name = event.data.get(ATTR_ACTION)
-        if event_name is None or not event_name.startswith("SUPERNOTIFY_"):
-            return  # event not intended for here
-        self.context.snoozer.handle_command_event(event, self.context.people_registry.enabled_recipients())
 
     @callback
     async def on_mobile_app_change(self) -> None:

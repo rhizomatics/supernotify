@@ -13,7 +13,14 @@ description: How Actionable Notification buttons (Mobile Actions) and reusable A
     This page is about the buttons on an [Actionable Notification](https://companion.home-assistant.io/docs/notifications/actionable-notifications/)
     (referred to throughout as **Mobile Actions**), not Home Assistant *Actions* (previously known as 'services') such as `supernotify.notify` - those are documented at [Actions](actions.md).
 
-Mobile Actions as buttons currently only affect the [Mobile Push](../transports/mobile_push.md) transport - other transports either ignore `actions`/`action_groups` entirely, or only pick up the single `action_url` link described below. A [notification level action](#notification-level-actions), which is what tapping the notification itself opens, also works for ntfy, Gotify and HTML5.
+| Transport | Mobile Actions as buttons |
+|-----------|---------------------------|
+| [Mobile Push](../transports/mobile_push.md) | Yes |
+| [Telegram](../transports/telegram.md) | Yes, up to 5, with only the `title` and `action` used |
+| [Generic](../transports/generic.md#actions) | For a legacy `notify` action, where the delivery switches on the `actions` feature |
+| [HTML5](../transports/html5.md), [ntfy](../transports/ntfy.md) | No, only their own `html5_actions` and `ntfy_actions` |
+
+Other transports ignore `actions` and `action_groups`. A delivery can switch buttons off with the `actions` [feature](../configuration/deliveries.md#features). A [notification level action](#notification-level-actions), which is what tapping the notification itself opens, also works for ntfy, Gotify and HTML5.
 
 !!! note
     Don't confuse `action_groups:` here with [`mobile_push_group`](../transports/mobile_push.md#notification-grouping) - that's an unrelated Companion App feature for visually stacking notifications together, named `group` for consistency with the Companion App's own docs even though it clashes with "action groups" here.
@@ -91,6 +98,12 @@ action_groups:
 
 `action_groups` in a notify call is a list of group *names*. Only those named groups' actions are added.
 
+### The same action more than once
+
+An action is only a duplicate of another with the same `action` in the same group, so two groups can each have their own button for one `action`, and both are sent.
+
+Where a notification's `actions` has the same `action` as one given directly in the transport's `data: actions:`, the one in `data` is sent. The exception is the Companion App's `URI` action, where both are sent unless the link is the same too.
+
 ### Attaching groups from a scenario
 
 More commonly, a [Scenario](../configuration/scenarios.md) attaches the group instead, so the right buttons appear automatically depending on state, without every automation having to know about them:
@@ -156,7 +169,8 @@ Where a notification ends up with more than one, only one is used, in this order
 When a notification includes `media.camera_entity_id`, Supernotify automatically appends one more
 action - `SUPERNOTIFY_SNOOZE_EVERYONE_CAMERA_<camera_entity_id>` - with a text-input prompt for
 minutes to snooze. This, and the wider `SUPERNOTIFY_<COMMAND>_<RecipientType>_<TargetType>` action
-naming scheme that Supernotify listens for on `mobile_app_notification_action` events, is covered in full on the [Snoozing](snoozing.md) page - you don't need to wire up your own automation for it.
+naming scheme that Supernotify listens for on `mobile_app_notification_action` events, or on the
+`action_event` of a [Generic](../transports/generic.md#actions) delivery, is covered in full on the [Snoozing](snoozing.md) page - you don't need to wire up your own automation for it.
 
 ## Auto-fetched link titles
 
