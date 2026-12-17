@@ -214,6 +214,10 @@
                     "name": "Data (Legacy)",
                     "description": "Older name for Extra Data, kept so existing automations still show in the visual editor. Use Extra Data for new automations."
                 },
+                "source": {
+                    "name": "Source",
+                    "description": "What asked for this notification and what it's about, such as the integration and entity_id. Kept in the archive, available to conditions, and never sent to a transport."
+                },
                 "timestamp": {
                     "name": "Timestamp Format",
                     "description": "Append the current date/time to the message, in square brackets, using a Python strftime format such as %H:%M or %Y-%m-%d %H:%M."
@@ -479,6 +483,10 @@
                 "include_idle_devices": {
                     "name": "Include idle devices",
                     "description": "Also send to the recipients' mobile devices that nobody is using, like a sleeping Mac or a watch not worn."
+                },
+                "source": {
+                    "name": "Source",
+                    "description": "What started this and what it's about, such as the integration and entity_id. Shown by live_status, and never sent to a phone."
                 }
             },
             "sections": {

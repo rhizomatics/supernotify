@@ -179,6 +179,10 @@
                     "name": "Datos (heredado)",
                     "description": "Nombre anterior de Datos adicionales, conservado para que las automatizaciones existentes se sigan mostrando en el editor visual. Usa Datos adicionales en las nuevas automatizaciones."
                 },
+                "source": {
+                    "name": "Origen",
+                    "description": "Qué solicitó esta notificación y de qué trata, por ejemplo integration y entity_id. Se guarda en el archivo, está disponible en las condiciones y nunca se envía a un transporte."
+                },
                 "timestamp": {
                     "name": "Formato de marca de tiempo",
                     "description": "Añade la fecha/hora actual al mensaje, entre corchetes, con un formato strftime de Python como %H:%M o %Y-%m-%d %H:%M."
@@ -444,6 +448,10 @@
                 "include_idle_devices": {
                     "name": "Incluir dispositivos inactivos",
                     "description": "Envía también a los dispositivos móviles de los destinatarios que nadie está usando, como un Mac en reposo o un reloj que no se lleva puesto."
+                },
+                "source": {
+                    "name": "Origen",
+                    "description": "Qué inició esto y de qué trata, por ejemplo integration y entity_id. Lo muestra live_status y nunca se envía a un teléfono."
                 }
             },
             "sections": {

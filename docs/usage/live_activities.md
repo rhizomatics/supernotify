@@ -25,6 +25,9 @@ data:
   message: Preheating
   icon: mdi:stove
   url: /dashboard-kitchen
+  source:
+    integration: appliance_autonotify
+    entity_id: sensor.oven_phase
 ```
 
 ```yaml
@@ -87,6 +90,9 @@ A time from the form's date and time picker, with no timezone, is taken as Home 
   [Devices Not in Use](../transports/mobile_push.md#devices-not-in-use). A snoozed device is left out too.
 - **Always quiet.** A live activity never makes a sound. For an alert at the start or end, send an ordinary
   `supernotify.notify` beside it.
+- **A source, only on the start.** `source` says what started it and what it's about, as for
+  [a notification](notifying.md#saying-where-a-notification-came-from). It's shown by `live_status` and in the log for
+  the start, and never sent to a phone.
 - **Not a notification.** Live calls skip deliveries, scenarios, the duplicate check and the archive. Follow them in
   the trace of the automation or script that made them, or the log: each start is logged at `INFO` with the devices
   it went to, and why any others were left out, as a warning if that leaves none, and each end with when it closes.

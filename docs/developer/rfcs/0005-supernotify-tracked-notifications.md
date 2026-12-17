@@ -61,6 +61,7 @@ A caller that wants a standard notification at the start or end as well, such as
 | `url`                   | start, update           | Where a tap goes. Kept in the record and sent on every update, since iOS needs it each time.                                                     |
 | `stale_timeout`         | `live_start`            | How long the activity can go without an update before Supernotify closes it as unknown. See [State and clean-up](#state-and-clean-up).          |
 | `include_idle_devices`  | `live_start`            | Also start it on devices nobody is using, as for a notification. See [Targets](#targets).                                                        |
+| `source`                | `live_start`            | What started it and what it's about, kept in the record and not sent. See [Saying Where a Notification Came From](../../usage/notifying.md#saying-where-a-notification-came-from). |
 | `grace_period`          | `live_end`              | How long the final content stays before the activity is closed. Zero closes at once. See [Ending](#ending).                                       |
 
 The fields are a superset of what iOS and Android need, in common terms, so one call to a mix of iPhones and Android phones behaves sensibly on both with no platform-specific fields. Supernotify builds the Companion App keys, following the [mapping](#the-mobile_live-transport) worked out for the original proposal. A field left out of an update keeps the value last recorded. All names are placeholders.
@@ -675,6 +676,8 @@ Step back to *why* this is needed, or if it is really needed at all:
   - Treat existing context linkage method in `hass_api`with caution
 
 `source` is not an immediate need.
+
+**Update, v2.22.0:** `source` was added for any notification, and for `live_start`, in [#293](https://github.com/rhizomatics/supernotify/issues/293), only as given by the caller, and not worked out from the context. See [Saying Where a Notification Came From](../../usage/notifying.md#saying-where-a-notification-came-from).
 
 ## References
 

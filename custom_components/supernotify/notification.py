@@ -42,6 +42,7 @@ from .const import (
     ATTR_SCENARIOS_APPLY,
     ATTR_SCENARIOS_CONSTRAIN,
     ATTR_SCENARIOS_REQUIRE,
+    ATTR_SOURCE,
     ATTR_SPOKEN_MESSAGE,
     ATTR_TRACKING,
     ATTR_VIDEO,
@@ -81,6 +82,7 @@ from .schema import (
     EnvelopeOutcome,
     OutcomeSelection,
 )
+from .source import Source, parse_source
 from .target import TargetEntityCategory
 
 if TYPE_CHECKING:
@@ -151,6 +153,11 @@ class Notification(ArchivableObject):
         ha_context: HAContext | None = None,
     ) -> None:
         self.created: dt.datetime = dt.datetime.now(tz=dt_util.get_default_time_zone())
+        # taken out of the data before anything else has it, so it can't reach a transport or a debug trace as given
+        self.source: Source = {}
+        if action_data and ATTR_SOURCE in action_data:
+            action_data = dict(action_data)
+            self.source = parse_source(action_data.pop(ATTR_SOURCE), context.hass_api)
         self.debug_trace: DebugTrace = DebugTrace(
             message=message,
             title=title,
@@ -355,6 +362,7 @@ class Notification(ArchivableObject):
             self.camera_variables(),
             self.actions,
             self.action_groups,
+            self.source,
         )  # requires occupancy first
 
         enabled_scenario_names: list[str] = list(self.applied_scenario_names) or []
@@ -1298,6 +1306,7 @@ class Notification(ArchivableObject):
             "no_delivery_reason",
             "delivery_provenance",
             "unknown_names",
+            "source",
             "original_trace",
             "tracking",
         ]
@@ -1311,6 +1320,7 @@ class Notification(ArchivableObject):
             "spoken_message",
             "message_html",
             "priority",
+            "source",
             "target",
             "stats",
             "delivered",

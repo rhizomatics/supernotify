@@ -214,6 +214,10 @@
                     "name": "Dati (legacy)",
                     "description": "Vecchio nome di Dati aggiuntivi, mantenuto perché le automazioni esistenti continuino a comparire nell'editor visuale. Per le nuove automazioni usa Dati aggiuntivi."
                 },
+                "source": {
+                    "name": "Origine",
+                    "description": "Che cosa ha richiesto questa notifica e che cosa riguarda, ad esempio integration ed entity_id. Conservata nell'archivio, disponibile nelle condizioni e mai inviata a un transport."
+                },
                 "timestamp": {
                     "name": "Formato del timestamp",
                     "description": "Aggiunge al messaggio la data/ora corrente, tra parentesi quadre, usando un formato strftime di Python come %H:%M o %Y-%m-%d %H:%M."
@@ -479,6 +483,10 @@
                 "include_idle_devices": {
                     "name": "Includi i dispositivi inattivi",
                     "description": "Invia anche ai dispositivi mobili dei destinatari che nessuno sta usando, come un Mac in stop o un orologio non indossato."
+                },
+                "source": {
+                    "name": "Origine",
+                    "description": "Che cosa l'ha avviata e che cosa riguarda, ad esempio integration ed entity_id. Mostrata da live_status e mai inviata a un telefono."
                 }
             },
             "sections": {

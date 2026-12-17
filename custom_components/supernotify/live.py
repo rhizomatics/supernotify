@@ -22,7 +22,9 @@ from homeassistant.util import dt as dt_util
 
 from . import DOMAIN
 from .common import ensure_list
+from .const import ATTR_SOURCE
 from .model import TransportFeature
+from .source import Source, parse_source
 from .target import Target
 
 if TYPE_CHECKING:
@@ -144,6 +146,8 @@ class LiveActivity:
     # what was last sent, kept so an update need only say what has changed
     content: dict[str, Any] = field(default_factory=dict)
     last_call: dt.datetime | None = None
+    # what started it and what it's about, where the caller said, never sent to a phone
+    source: Source = field(default_factory=dict)
     # when ending, the time it's closed, and once closed, the time it's forgotten
     due: dt.datetime | None = None
     end_reason: EndReason | None = None
@@ -177,6 +181,7 @@ class LiveActivity:
             "due": self.due.isoformat() if self.due else None,
             "end_reason": self.end_reason.value if self.end_reason else None,
             "content": {k: v.isoformat() if isinstance(v, dt.datetime) else v for k, v in self.content.items()},
+            **({ATTR_SOURCE: self.source} if self.source else {}),
         }
 
     def status(self) -> dict[str, Any]:
@@ -203,6 +208,7 @@ class LiveActivity:
                 stale_timeout=dt.timedelta(seconds=data["stale_timeout"]),
                 state=LiveState(data["state"]),
                 content=content,
+                source=dict(data.get(ATTR_SOURCE) or {}),
                 last_call=dt_util.parse_datetime(data["last_call"]) if data.get("last_call") else None,
                 due=dt_util.parse_datetime(data["due"]) if data.get("due") else None,
                 end_reason=EndReason(data["end_reason"]) if data.get("end_reason") else None,
@@ -432,12 +438,19 @@ class LiveTracker:
                 last_call=now,
                 stale_timeout=data.get(ATTR_STALE_TIMEOUT) or STALE_TIMEOUT_DEFAULT,
                 content=_content(data),
+                source=parse_source(data.get(ATTR_SOURCE), self.hass_api),
             )
             self.activities[key] = activity
             await self._send(activity, activity.content, context)
             self._schedule(activity)
             self._persist()
-            _LOGGER.info("SUPERNOTIFY Live activity %s started on %s, left out %s", label, targets, left_out or "none")
+            _LOGGER.info(
+                "SUPERNOTIFY Live activity %s started on %s, left out %s, source %s",
+                label,
+                targets,
+                left_out or "none",
+                activity.source or "not given",
+            )
             return activity.status()
 
     async def update(self, data: dict[str, Any], context: HomeAssistantContext | None = None) -> dict[str, Any]:

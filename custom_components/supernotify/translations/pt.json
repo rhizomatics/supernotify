@@ -179,6 +179,10 @@
                     "name": "Dados (legado)",
                     "description": "Nome anterior de Dados extra, mantido para que as automatizações existentes continuem a aparecer no editor visual. Use Dados extra nas novas automatizações."
                 },
+                "source": {
+                    "name": "Origem",
+                    "description": "O que pediu esta notificação e a que se refere, como integration e entity_id. Guardada no arquivo, disponível nas condições e nunca enviada a um transporte."
+                },
                 "timestamp": {
                     "name": "Formato da marca temporal",
                     "description": "Acrescenta a data/hora atual à mensagem, entre parênteses retos, com um formato strftime do Python como %H:%M ou %Y-%m-%d %H:%M."
@@ -444,6 +448,10 @@
                 "include_idle_devices": {
                     "name": "Incluir dispositivos inativos",
                     "description": "Envia também para os dispositivos móveis dos destinatários que ninguém está a usar, como um Mac em repouso ou um relógio que não está no pulso."
+                },
+                "source": {
+                    "name": "Origem",
+                    "description": "O que iniciou isto e a que se refere, como integration e entity_id. Mostrada por live_status e nunca enviada para um telemóvel."
                 }
             },
             "sections": {

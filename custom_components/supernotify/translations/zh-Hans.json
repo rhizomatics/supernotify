@@ -179,6 +179,10 @@
                     "name": "数据（旧）",
                     "description": "额外数据的旧名称，保留以便现有自动化仍能在可视化编辑器中显示。新的自动化请使用额外数据。"
                 },
+                "source": {
+                    "name": "来源",
+                    "description": "请求此通知的对象及其相关内容,例如 integration 和 entity_id。保存在归档中,可用于条件,且绝不会发送给传输方式。"
+                },
                 "timestamp": {
                     "name": "时间戳格式",
                     "description": "使用 Python strftime 格式（如 %H:%M 或 %Y-%m-%d %H:%M），将当前日期/时间以方括号形式附加到消息末尾。"
@@ -444,6 +448,10 @@
                 "include_idle_devices": {
                     "name": "包括闲置设备",
                     "description": "也发送到无人使用的接收者移动设备，例如休眠的 Mac 或未佩戴的手表。"
+                },
+                "source": {
+                    "name": "来源",
+                    "description": "启动此活动的对象及其相关内容,例如 integration 和 entity_id。由 live_status 显示,且绝不会发送到手机。"
                 }
             },
             "sections": {
