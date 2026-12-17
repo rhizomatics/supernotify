@@ -104,6 +104,35 @@ Info
 
 For amending rather than overriding, see the [Alexa Whisper Recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/alexa_whisper/index.md) for an example of using `message_template` in a [Scenario](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md).
 
+## Features
+
+Each transport has features it supports, such as titles, images or action buttons. A delivery can switch any of them on or off with a `features` option. Only the ones listed change.
+
+Mobile Push with no title or buttons
+
+```yaml
+delivery:
+  quiet_push:
+    transport: mobile_push
+    options:
+      features:
+        title: false
+        actions: false
+```
+
+| Feature          | Switched off                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `message`        | No message is sent                                                                                                   |
+| `title`          | No title is sent. It's used as the message if there isn't one                                                        |
+| `images`         | No images, whether from a camera or a URL                                                                            |
+| `snapshot_image` | No image is taken from a camera, though a `snapshot_url` can still be sent                                           |
+| `extra_images`   | Only the first image of a `media` list is sent                                                                       |
+| `video`          | No video clip                                                                                                        |
+| `actions`        | No buttons from `actions`, `action_groups` or the camera snooze. Tapping the notification still opens the same thing |
+| `spoken`         | The `message` is used even if there's a `spoken_message`                                                             |
+
+Switching a feature on only has an effect where the transport can do something with it, as [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#features) can with images.
+
 ## Controlling Targets
 
 For fine-grained control over how any targets pre-defined in a delivery are treated, for example when explicit targets provided in a notification action call, Delivery has an optional `target_usage` key, taking values of:

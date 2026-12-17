@@ -2586,6 +2586,35 @@ Info
 
 For amending rather than overriding, see the [Alexa Whisper Recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/alexa_whisper/index.md) for an example of using `message_template` in a [Scenario](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md).
 
+## Features
+
+Each transport has features it supports, such as titles, images or action buttons. A delivery can switch any of them on or off with a `features` option. Only the ones listed change.
+
+Mobile Push with no title or buttons
+
+```yaml
+delivery:
+  quiet_push:
+    transport: mobile_push
+    options:
+      features:
+        title: false
+        actions: false
+```
+
+| Feature          | Switched off                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `message`        | No message is sent                                                                                                   |
+| `title`          | No title is sent. It's used as the message if there isn't one                                                        |
+| `images`         | No images, whether from a camera or a URL                                                                            |
+| `snapshot_image` | No image is taken from a camera, though a `snapshot_url` can still be sent                                           |
+| `extra_images`   | Only the first image of a `media` list is sent                                                                       |
+| `video`          | No video clip                                                                                                        |
+| `actions`        | No buttons from `actions`, `action_groups` or the camera snooze. Tapping the notification still opens the same thing |
+| `spoken`         | The `message` is used even if there's a `spoken_message`                                                             |
+
+Switching a feature on only has an effect where the transport can do something with it, as [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#features) can with images.
+
 ## Controlling Targets
 
 For fine-grained control over how any targets pre-defined in a delivery are treated, for example when explicit targets provided in a notification action call, Delivery has an optional `target_usage` key, taking values of:
@@ -5441,6 +5470,38 @@ Where the Target Data is an `entity_id` map, only entities from that domain are 
 Notify Events
 
 `notify_events` has no definite action call in Home Assistant, so use `handle_as_domain: notify_events` in the `options` section of the *Delivery* configuration to switch on the special processing in Generic Transport, otherwise the same `data` section will be passed on as received in the action.
+
+### Features
+
+What a Generic delivery supports depends on the action it calls, or on `handle_as_domain`. For example `mqtt` has a message but no title, and `tts` has a spoken message. In raw mode it's always a message and title.
+
+| Domain                            | Features                     |
+| --------------------------------- | ---------------------------- |
+| `mqtt`, `input_text`              | `message`                    |
+| `tts`                             | `message`, `spoken`          |
+| `notify_events`, `ntfy`           | `message`, `title`, `images` |
+| `siren`                           | `sound`                      |
+| `switch`, `light`, `rest_command` | None                         |
+| `notify`, `script` and all others | `message`, `title`           |
+
+A delivery can change these with the [`features`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features) option. For a `notify` action, other than `notify.send_message`, it can be used to send the notification's image as `image` in the `data`:
+
+Image from a camera or URL
+
+```yaml
+delivery:
+  desk_pc:
+    transport: generic
+    action: notify.desk_pc
+    options:
+      features:
+        snapshot_image: true
+```
+
+- `images: true` sends a `snapshot_url`
+- `snapshot_image: true` also takes an image from the camera, if there's no `snapshot_url`
+
+An `image` already in the `data` is left as it is.
 
 ### Input Text Integration
 

@@ -122,6 +122,38 @@ Notify Events
 
 `notify_events` has no definite action call in Home Assistant, so use `handle_as_domain: notify_events` in the `options` section of the *Delivery* configuration to switch on the special processing in Generic Transport, otherwise the same `data` section will be passed on as received in the action.
 
+### Features
+
+What a Generic delivery supports depends on the action it calls, or on `handle_as_domain`. For example `mqtt` has a message but no title, and `tts` has a spoken message. In raw mode it's always a message and title.
+
+| Domain                            | Features                     |
+| --------------------------------- | ---------------------------- |
+| `mqtt`, `input_text`              | `message`                    |
+| `tts`                             | `message`, `spoken`          |
+| `notify_events`, `ntfy`           | `message`, `title`, `images` |
+| `siren`                           | `sound`                      |
+| `switch`, `light`, `rest_command` | None                         |
+| `notify`, `script` and all others | `message`, `title`           |
+
+A delivery can change these with the [`features`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features) option. For a `notify` action, other than `notify.send_message`, it can be used to send the notification's image as `image` in the `data`:
+
+Image from a camera or URL
+
+```yaml
+delivery:
+  desk_pc:
+    transport: generic
+    action: notify.desk_pc
+    options:
+      features:
+        snapshot_image: true
+```
+
+- `images: true` sends a `snapshot_url`
+- `snapshot_image: true` also takes an image from the camera, if there's no `snapshot_url`
+
+An `image` already in the `data` is left as it is.
+
 ### Input Text Integration
 
 `input_text` can be used with ESP32, APIs and similar to pass text.
