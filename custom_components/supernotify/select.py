@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import callback
@@ -49,7 +50,7 @@ async def async_setup_entry(
             return [SupernotifyInUseSensorSelect(entry, recipient, key)]
         return []
 
-    async_track_device_entities(hass, entry, async_add_entities, selects_for)
+    async_track_device_entities(hass, entry, async_add_entities, selects_for, SELECT_DOMAIN, CONF_IN_USE_ENTITY)
 
 
 class SupernotifyInUseSensorSelect(SelectEntity):

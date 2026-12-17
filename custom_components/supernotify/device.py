@@ -24,6 +24,7 @@ from .const import (
     CONF_MOBILE_APP_ID,
     CONF_USER_ID,
     IN_USE_SENSOR_IDS,
+    MANUFACTURER_APPLE,
 )
 from .model import SelectionRule
 from .options import (
@@ -182,13 +183,18 @@ class Devices:
         return mobile_app.in_use_entity if mobile_app else None
 
     def binary_sensors(self, device_id: str) -> dict[str, str]:
-        """The names of a device's own binary sensors, by entity_id, without any that are disabled"""
+        """The names of a device's own binary sensors, by entity_id, without any that are disabled
+
+        Nor those of the Companion App on an Apple device, since Focus and Kiosk Mode say nothing about whether it's
+        in use, and the one that does is found automatically"""
         entity_registry: EntityRegistry | None = self._hass_api.entity_registry()
         if entity_registry is None:
             return {}
+        mobile_app = self.mobile_app_by_device_id(device_id)
+        apple_app: bool = mobile_app is not None and mobile_app.manufacturer == MANUFACTURER_APPLE
         sensors: dict[str, str] = {}
         for entry in entity_registry.entities.get_entries_for_device_id(device_id):
-            if entry.domain == "binary_sensor":
+            if entry.domain == "binary_sensor" and not (apple_app and entry.platform == "mobile_app"):
                 state = self._hass_api.get_state(entry.entity_id)
                 sensors[entry.entity_id] = state.name if state else entry.entity_id
         return sensors
