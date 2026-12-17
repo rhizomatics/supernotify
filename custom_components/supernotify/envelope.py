@@ -25,6 +25,9 @@ from .const import (
     ATTR_MEDIA,
     ATTR_MEDIA_CAMERA_ENTITY_ID,
     ATTR_MEDIA_CLIP_URL,
+    ATTR_MEDIA_CROP,
+    ATTR_MEDIA_SNAPSHOT_PATH,
+    ATTR_MEDIA_SNAPSHOT_URL,
     ATTR_MESSAGE_HTML,
     ATTR_PRIORITY,
     ATTR_SPOKEN_MESSAGE,
@@ -129,7 +132,7 @@ class Envelope(DupeCheckable):
         if notification:
             self.notification_id = notification.id
             self.confirm_receipt = notification.confirm_receipt_for(delivery)
-            self.media = notification.media
+            self.media = self._supported_media(notification.media)
             self.action_groups = notification.action_groups
             self.actions = notification.actions
             self.priority = canonical_priority(self.data.pop(ATTR_PRIORITY, notification.priority))
@@ -161,8 +164,11 @@ class Envelope(DupeCheckable):
         if self.context:
             self.data = self._render_data_templates(self.data)
 
-        self.message = self._compute_message()
-        self.title = self._compute_title()
+        dropped: TransportFeature = delivery.dropped_features
+        self.message = self._compute_message() if not dropped & TransportFeature.MESSAGE else None
+        if dropped & TransportFeature.MESSAGE:
+            self.message_html = None
+        self.title = self._compute_title() if not dropped & TransportFeature.TITLE else None
 
         self.delivered: int = 0
         self.error_count: int = 0
@@ -179,9 +185,25 @@ class Envelope(DupeCheckable):
         rules = self.delivery.options.get(OPTION_DATA_KEYS_SELECT)
         return DataFilter(rules).apply(data, prune_empty=prune_empty)
 
+    def _supported_media(self, media: dict[str, Any] | None) -> dict[str, Any] | None:
+        """The notification's `media`, less any the delivery's `features` option switches off"""
+        dropped: TransportFeature = self.delivery.dropped_features
+        unsupported: set[str] = set()
+        if dropped & TransportFeature.VIDEO:
+            unsupported.add(ATTR_MEDIA_CLIP_URL)
+        if dropped & (TransportFeature.IMAGES | TransportFeature.SNAPSHOT_IMAGE):
+            unsupported.update((ATTR_MEDIA_CAMERA_ENTITY_ID, ATTR_MEDIA_SNAPSHOT_PATH, ATTR_MEDIA_CROP))
+        if dropped & TransportFeature.IMAGES:
+            unsupported.add(ATTR_MEDIA_SNAPSHOT_URL)
+        if not media or not unsupported:
+            return media
+        return {k: v for k, v in media.items() if k not in unsupported}
+
     async def grab_image(self) -> Path | None:
         """Grab an image from a camera, snapshot URL, MQTT Image etc"""
         image_path: Path | None = None
+        if self.delivery.dropped_features & (TransportFeature.IMAGES | TransportFeature.SNAPSHOT_IMAGE):
+            return None
         if self._notification:
             image_path = await grab_image(
                 self._notification, self.delivery, self._notification.context, ha_context=self.ha_context
@@ -191,7 +213,7 @@ class Envelope(DupeCheckable):
     async def grab_extra_images(self) -> list[ExtraImage]:
         """The images of the `media` items after the first, for a transport that sends more than one
         image - none for any other, which sends only the notification's own image"""
-        if self._notification and self.delivery.transport.supported_features & TransportFeature.EXTRA_IMAGES:
+        if self._notification and self.delivery.supported_features & TransportFeature.EXTRA_IMAGES:
             return await grab_extra_images(
                 self._notification, self.delivery, self._notification.context, ha_context=self.ha_context
             )
@@ -274,7 +296,7 @@ class Envelope(DupeCheckable):
         ]
         if minimal:
             exclude_attrs.append("delivery")
-            features: TransportFeature = self.delivery.transport.supported_features
+            features: TransportFeature = self.delivery.supported_features
             if not features & TransportFeature.ACTIONS:
                 exclude_attrs.extend(["actions", "action_groups"])
             if not features & TransportFeature.IMAGES and not features & TransportFeature.VIDEO:
@@ -371,7 +393,7 @@ class Envelope(DupeCheckable):
 
     def _message_carries_title(self) -> bool:
         """The message is all that's seen or heard - no title field, or spoken where any title is only on a screen"""
-        features = self.delivery.transport.supported_features
+        features = self.delivery.supported_features
         return not features & TransportFeature.TITLE or bool(features & TransportFeature.SPOKEN)
 
     def _compute_message(self) -> str | None:
@@ -381,7 +403,7 @@ class Envelope(DupeCheckable):
         msg: str | None = self.delivery.message if self.delivery.message is not None else self._message
         # the delivery's own message is configuration, anything else came with the notify call
         from_caller: bool = self.delivery.message is None
-        if self.delivery.transport.supported_features & TransportFeature.SPOKEN:
+        if self.delivery.supported_features & TransportFeature.SPOKEN:
             if self.spoken_message is not None:
                 from_caller = self._spoken_from_caller
             msg = self._spoken_message(msg)
@@ -461,7 +483,7 @@ class Envelope(DupeCheckable):
             return v.translate(HASH_PREP_TRANSLATION_TABLE) if v else v
 
         message: str | None
-        if self.delivery.transport.supported_features & TransportFeature.SPOKEN:
+        if self.delivery.supported_features & TransportFeature.SPOKEN:
             message = self._spoken_message(self._message)
         else:
             message = self._message

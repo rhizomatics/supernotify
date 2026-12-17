@@ -171,6 +171,10 @@ class Transport:
     def supported_features(self) -> TransportFeature:
         return TransportFeature.MESSAGE | TransportFeature.TITLE
 
+    def features_for(self, action: str | None, options: dict[str, Any]) -> TransportFeature:
+        """What a delivery with this action and options supports, before its own `features` option is applied"""
+        return self.supported_features
+
     @property
     def targets(self) -> Target:
         return self.delivery_defaults.target if self.delivery_defaults.target is not None else Target()

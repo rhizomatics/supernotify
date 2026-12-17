@@ -4,6 +4,22 @@
 
 [Camera Auto Notify](https://camera-autonotify.rhizomatics.org.uk/) automatic notifications from security cameras, so far supporting Frigate, OpenALPR and ANPR2MQTT. No blueprints, no automations, no YAML.
 
+# v2.22.0
+
+## ✨ Enhancements
+### Deliveries
+- Deliveries can switch any of their transport's features on or off, with a `features` option ([#396](https://github.com/rhizomatics/supernotify/issues/396))
+  - For example a *Mobile Push* delivery with `features: {actions: false}` for no buttons, or `title: false` for no title
+  - See [Features](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features)
+### Generic Transport
+- Notification images, for a legacy `notify` action, sent as `image` in its `data`, where switched on for the delivery with `features: {images: true}`, or `snapshot_image: true` to include camera snapshots
+- Features now depend on the action called, which makes small changes to some deliveries:
+  - `mqtt`, `input_text` and `tts` use the title as the message where a notification has only a title
+  - `tts` uses the `spoken_message` where there is one
+
+## 🐛 Bug fixes
+- *Archive*: `enquire_archive` lists notifications by when they were created, not by the time of the archive file, so the order is right for those sent together, or in an archive restored from a backup
+
 # v2.21.0
 
 ## 🚨 Breaking changes

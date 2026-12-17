@@ -442,7 +442,8 @@ class MobilePushTransport(Transport):
             data["actions"] = []
         else:
             data.setdefault("actions", [])
-        for action in envelope.actions:
+        sends_actions: bool = bool(envelope.delivery.supported_features & TransportFeature.ACTIONS)
+        for action in envelope.actions if sends_actions else []:
             if action.get(CONF_LEVEL) == ACTION_LEVEL_NOTIFICATION:
                 continue
             button = envelope.render_action(action, caller=True)
@@ -457,7 +458,7 @@ class MobilePushTransport(Transport):
                 )
                 button[ATTR_ACTION_URL_TITLE] = app_url_title
             data["actions"].append(button)
-        if camera_entity_id:
+        if camera_entity_id and sends_actions:
             camera_state = self.hass_api.get_state(camera_entity_id)
             data["actions"].append({
                 "action": f"SUPERNOTIFY_SNOOZE_EVERYONE_CAMERA_{camera_entity_id}",
@@ -469,7 +470,7 @@ class MobilePushTransport(Transport):
                 "textInputPlaceholder": "60",
             })
         for group, actions in self.context.mobile_actions.items():
-            if action_groups is None or group in action_groups:
+            if sends_actions and (action_groups is None or group in action_groups):
                 data["actions"].extend(
                     envelope.render_action(action)
                     for action in actions

@@ -335,7 +335,7 @@ class TelegramTransport(Transport):
         inline_keyboard = None
         if custom_keyboard:
             inline_keyboard = _normalise_inline_keyboard(custom_keyboard)
-        elif envelope.actions:
+        elif envelope.actions and envelope.delivery.supported_features & TransportFeature.ACTIONS:
             inline_keyboard = _build_inline_keyboard(envelope.actions)
 
         # Recipients: chat ids, and notify entities, which also tell HA which bot to use.

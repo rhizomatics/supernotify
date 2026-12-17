@@ -20,7 +20,7 @@ from homeassistant.core import callback
 
 from custom_components.supernotify.target import Target, TargetEntityCategory
 
-from .common import ensure_list
+from .common import boolify, ensure_list
 from .const import (
     ATTR_ENABLED,
     ATTR_LAST_OUTCOME,
@@ -55,6 +55,7 @@ from .options import (
     OPTION_DATA_KEYS_EXCLUDE_RE,
     OPTION_DATA_KEYS_INCLUDE_RE,
     OPTION_DATA_KEYS_SELECT,
+    OPTION_FEATURES,
     OPTION_TARGET_CATEGORIES,
     OPTION_TARGET_INCLUDE_RE,
     OPTION_TARGET_SELECT,
@@ -107,6 +108,7 @@ class Delivery(DeliveryConfig):
         super().__init__(conf, delivery_defaults=transport_defaults)
         # deprecated option aliases must be rewritten before anything below reads self.options
         self.migrate_config()
+        self.feature_overrides: dict[TransportFeature, bool] = self._feature_overrides()
         if isinstance(self.target, Target):
             # a value set directly on this delivery's own `target:` is exclusively scoped to
             # it - unlike a blended notification-level target list - so it's safe to claim an
@@ -143,6 +145,36 @@ class Delivery(DeliveryConfig):
         self.target = discover_delivery_targets(context.hass_api, self.name, self.options, self.target)
         self.transport_data = self.transport.setup_delivery_options(self.options, self.name)
         return errors == 0
+
+    def _feature_overrides(self) -> dict[TransportFeature, bool]:
+        """The `features` option, by feature rather than its lower case name"""
+        configured: Any = self.options.get(OPTION_FEATURES) or {}
+        if not isinstance(configured, dict):
+            _LOGGER.warning(
+                "SUPERNOTIFY Delivery %s features ignored, must be a map of feature to true or false", self.name
+            )
+            return {}
+        overrides: dict[TransportFeature, bool] = {}
+        for name, enabled in configured.items():
+            feature: TransportFeature | None = TransportFeature.__members__.get(str(name).upper())
+            if feature is None:
+                _LOGGER.warning("SUPERNOTIFY Delivery %s has unknown feature %s, ignored", self.name, name)
+            else:
+                overrides[feature] = boolify(enabled, default=False)
+        return overrides
+
+    @property
+    def supported_features(self) -> TransportFeature:
+        """What this delivery supports: its transport's features, with its own `features` option applied"""
+        features: TransportFeature = self.transport.features_for(self.action, self.options)
+        for feature, enabled in self.feature_overrides.items():
+            features = features | feature if enabled else features & ~feature
+        return features
+
+    @property
+    def dropped_features(self) -> TransportFeature:
+        """What the transport supports but this delivery doesn't, so must not send"""
+        return self.transport.supported_features & ~self.supported_features
 
     def migrate_config(self) -> None:
         """Rewrite deprecated option aliases in place. Called from `__init__`, before
