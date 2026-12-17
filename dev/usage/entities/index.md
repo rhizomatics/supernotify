@@ -28,6 +28,12 @@ Each device of a recipient has its own switches, under the recipient in the inte
 | *Device* Notify                      | Whether the device is notified                                                                                  |
 | *Device* Notify even when not in use | Whether it's notified even when its in-use sensor says nobody is using it. Only for a device with such a sensor |
 
+A device whose in-use sensor isn't found automatically also has a dropdown to choose one.
+
+| Entity                 | What it does                                                             |
+| ---------------------- | ------------------------------------------------------------------------ |
+| *Device* In-use sensor | Which of the device's own binary sensors says whether anyone is using it |
+
 ## Binary Sensors
 
 All are diagnostic entities.

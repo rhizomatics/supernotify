@@ -973,6 +973,12 @@ Each device of a recipient has its own switches, under the recipient in the inte
 | *Device* Notify                      | Whether the device is notified                                                                                  |
 | *Device* Notify even when not in use | Whether it's notified even when its in-use sensor says nobody is using it. Only for a device with such a sensor |
 
+A device whose in-use sensor isn't found automatically also has a dropdown to choose one.
+
+| Entity                 | What it does                                                             |
+| ---------------------- | ------------------------------------------------------------------------ |
+| *Device* In-use sensor | Which of the device's own binary sensors says whether anyone is using it |
+
 ## Binary Sensors
 
 All are diagnostic entities.
@@ -3418,12 +3424,15 @@ Everyone discovered is listed as a recipient in the integration. To leave one ou
 
 Each recipient's devices are listed under them in *Settings → Devices & services → Supernotify*, both those [discovered](#automatic-mobile-app-discovery) and those added by hand. Each is linked to the original device in Home Assistant, such as the phone's own from the Companion App, so is shown on that device's page too.
 
-| Switch                          | Use                                                                                                                                                                                                                                      |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Notify**                      | Whether the device is notified at all                                                                                                                                                                                                    |
-| **Notify even when not in use** | Only for a device with an in-use sensor, such as a Mac or a Wear OS watch, to notify it even when nobody is using it, see [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use) |
+| Control                         | Use                                                                                                                                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Notify**                      | Whether the device is notified at all                                                                                                                                                          |
+| **In-use sensor**               | Which of the device's own binary sensors is `off` when nobody is using it. Not shown for a Mac or a Wear OS watch, whose sensor is found automatically, or for a device with no binary sensors |
+| **Notify even when not in use** | Whether to notify it all the same when its in-use sensor is `off`. Only shown once there's a sensor, chosen or found                                                                           |
 
-These take effect at once, and can be used in automations and dashboards like any other switch.
+See [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use) for how the last two work.
+
+These take effect at once, and can be used in automations and dashboards like any other switch or dropdown.
 
 To add or share one, choose the cog by the recipient:
 
@@ -3441,7 +3450,7 @@ Phones, tablets and Macs with the Home Assistant app are notified by *Mobile Pus
 1. Set up a [*Generic*](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md) delivery for the device's `notify` action
 1. Choose the cog by the recipient, then *Add device*, and pick the device and that delivery
 
-The delivery is then used whenever the recipient, or a secondary recipient of the device, is notified, with nothing to add to the notification. It's left out while the device's *Notify* switch is off, or the person is snoozed, and follows its own `occupancy`, `priority` and `conditions` as usual. It isn't used if the notification chooses its own deliveries.
+The delivery is then used whenever the recipient, or a secondary recipient of the device, is notified, with nothing to add to the notification. It's left out while the device's *Notify* switch is off, or the person is snoozed, and follows its own `occupancy`, `priority` and `conditions` as usual. With an **In-use sensor** chosen, it's also left out when nobody is using it, as long as the person is notified on a phone or other Home Assistant app instead. For HASS.Agent, see [Leaving Out an Idle PC](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#leaving-out-an-idle-pc). The delivery isn't used if the notification chooses its own deliveries.
 
 If the delivery is later renamed or removed, a repair is raised for the recipient.
 
@@ -5786,6 +5795,30 @@ To have the PC notified whenever its owner is, [add it to the recipient](https:/
 
 Other button presses can be used as an automation trigger, with the `hass_agent_notifications` event.
 
+#### Leaving Out an Idle PC
+
+A PC can be left out when nobody is using it, as long as the person's phone is notified instead. HASS.Agent's *LastActive* sensor has the time the PC was last used, so it needs a helper to turn that into a yes or no:
+
+1. In HASS.Agent, add the *LastActive* sensor. Add it to the HASS.Agent app in the system tray and not to the *Satellite Service*, which doesn't see the keyboard and mouse of whoever is logged in.
+1. In Home Assistant, go to **Settings** > **Devices & services** > **Helpers**, and create a **Template** helper of type **Binary sensor**, with the template below and your own entities in it. Set its **Device** to the PC, the same one that's under the recipient.
+1. On the PC's device page, choose the helper as the **In-use sensor**.
+
+In-use template for HASS.Agent
+
+```jinja
+{% set last = states('sensor.bobs_desktop_lastactive') | as_datetime(none) %}
+{% set idle = now() - last if last else timedelta(0) %}
+{{ idle < timedelta(minutes=10)
+   or idle > timedelta(days=49)
+   or is_state('media_player.bobs_desktop', 'playing') }}
+```
+
+- The PC counts as in use until 10 minutes after the last key press or mouse move, and whenever its time isn't known
+- The 49 days is for a [bug in HASS.Agent 2.2.1](https://github.com/hass-agent/HASS.Agent/issues/510), where the time is wrong by weeks once the PC has been running for 49.7 days. The PC then always counts as in use, until it's restarted
+- The last line is for someone watching a video without touching the keyboard. Leave it out if you don't need it, or check HASS.Agent's *ActiveWindow* sensor in the same way
+
+See [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use) for how idle devices are handled.
+
 The older HASS.Agent Notifier integration isn't supported. The [media player transport](https://supernotify.rhizomatics.org.uk/latest/transports/media/index.md) and others can use the `media_player` HASS.Agent makes for the PC.
 
 ### Input Text Integration
@@ -6622,7 +6655,11 @@ A recipient's mobile devices that nobody is using are left out, so a sleeping Ma
 - A device given directly as a target of the notification, rather than through a recipient, is always notified
 - Devices left out are listed in the notification's debug trace, as `idle_mobile_devices`
 
-Android's `is_interactive` sensor isn't used, since it's only whether the screen is on, so it's off for a phone in a pocket. It can be given for a device where that does mean nobody is using it, such as a tablet, as its `in_use_entity`, and so can any other `binary_sensor`, such as a template sensor for an iPad:
+Android's `is_interactive` sensor isn't used, since it's only whether the screen is on, so it's off for a phone in a pocket. Where that does mean nobody is using it, such as for a tablet, choose it as the **In-use sensor** on the [device under the recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices). Any other binary sensor of the device can be chosen too. To use one that's somewhere else, make a template binary sensor helper from it, and set the helper's device to this one.
+
+Sensors that are added or enabled later are found within a few seconds.
+
+In YAML, it's `in_use_entity`, which can be any `binary_sensor`:
 
 ```yaml
 recipients:

@@ -52,12 +52,15 @@ Everyone discovered is listed as a recipient in the integration. To leave one ou
 
 Each recipient's devices are listed under them in *Settings → Devices & services → Supernotify*, both those [discovered](#automatic-mobile-app-discovery) and those added by hand. Each is linked to the original device in Home Assistant, such as the phone's own from the Companion App, so is shown on that device's page too.
 
-| Switch                          | Use                                                                                                                                                                                                                                      |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Notify**                      | Whether the device is notified at all                                                                                                                                                                                                    |
-| **Notify even when not in use** | Only for a device with an in-use sensor, such as a Mac or a Wear OS watch, to notify it even when nobody is using it, see [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use) |
+| Control                         | Use                                                                                                                                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Notify**                      | Whether the device is notified at all                                                                                                                                                          |
+| **In-use sensor**               | Which of the device's own binary sensors is `off` when nobody is using it. Not shown for a Mac or a Wear OS watch, whose sensor is found automatically, or for a device with no binary sensors |
+| **Notify even when not in use** | Whether to notify it all the same when its in-use sensor is `off`. Only shown once there's a sensor, chosen or found                                                                           |
 
-These take effect at once, and can be used in automations and dashboards like any other switch.
+See [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use) for how the last two work.
+
+These take effect at once, and can be used in automations and dashboards like any other switch or dropdown.
 
 To add or share one, choose the cog by the recipient:
 
@@ -75,7 +78,7 @@ Phones, tablets and Macs with the Home Assistant app are notified by *Mobile Pus
 1. Set up a [*Generic*](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md) delivery for the device's `notify` action
 1. Choose the cog by the recipient, then *Add device*, and pick the device and that delivery
 
-The delivery is then used whenever the recipient, or a secondary recipient of the device, is notified, with nothing to add to the notification. It's left out while the device's *Notify* switch is off, or the person is snoozed, and follows its own `occupancy`, `priority` and `conditions` as usual. It isn't used if the notification chooses its own deliveries.
+The delivery is then used whenever the recipient, or a secondary recipient of the device, is notified, with nothing to add to the notification. It's left out while the device's *Notify* switch is off, or the person is snoozed, and follows its own `occupancy`, `priority` and `conditions` as usual. With an **In-use sensor** chosen, it's also left out when nobody is using it, as long as the person is notified on a phone or other Home Assistant app instead. For HASS.Agent, see [Leaving Out an Idle PC](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#leaving-out-an-idle-pc). The delivery isn't used if the notification chooses its own deliveries.
 
 If the delivery is later renamed or removed, a repair is raised for the recipient.
 

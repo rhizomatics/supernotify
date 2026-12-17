@@ -242,7 +242,11 @@ A recipient's mobile devices that nobody is using are left out, so a sleeping Ma
 - A device given directly as a target of the notification, rather than through a recipient, is always notified
 - Devices left out are listed in the notification's debug trace, as `idle_mobile_devices`
 
-Android's `is_interactive` sensor isn't used, since it's only whether the screen is on, so it's off for a phone in a pocket. It can be given for a device where that does mean nobody is using it, such as a tablet, as its `in_use_entity`, and so can any other `binary_sensor`, such as a template sensor for an iPad:
+Android's `is_interactive` sensor isn't used, since it's only whether the screen is on, so it's off for a phone in a pocket. Where that does mean nobody is using it, such as for a tablet, choose it as the **In-use sensor** on the [device under the recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices). Any other binary sensor of the device can be chosen too. To use one that's somewhere else, make a template binary sensor helper from it, and set the helper's device to this one.
+
+Sensors that are added or enabled later are found within a few seconds.
+
+In YAML, it's `in_use_entity`, which can be any `binary_sensor`:
 
 ```yaml
 recipients:
