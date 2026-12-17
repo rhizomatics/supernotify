@@ -25,6 +25,11 @@ finish_time:
       icon: mdi:stove
       url: /dashboard-kitchen
       finish_at: "2026-10-07T11:15:00+00:00"
+      # from Supernotify v2.22.0, kept by Supernotify and never sent to the phone
+      source:
+        integration: appliance_autonotify
+        name: Oven
+        entity_id: sensor.oven_operation_state
     phone:
       title: Oven
       message: Preheating
@@ -91,6 +96,10 @@ progress_only:
       title: Washing machine
       message: Started
       icon: mdi:washing-machine
+      source:
+        integration: appliance_autonotify
+        name: Washing machine
+        entity_id: sensor.washing_machine_operation_state
     phone:
       title: Washing machine
       message: Started
@@ -129,6 +138,10 @@ neither:
       title: Robot vacuum
       message: Cleaning
       icon: mdi:robot-vacuum
+      source:
+        integration: appliance_autonotify
+        name: Robot vacuum
+        entity_id: vacuum.robot_vacuum
     phone:
       title: Robot vacuum
       message: Cleaning
