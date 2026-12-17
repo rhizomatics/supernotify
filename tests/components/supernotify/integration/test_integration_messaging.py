@@ -22,6 +22,20 @@ delivery:
   sms:
     transport: sms
     action: notify.smsify
+  downstairs_siren:
+    transport: mqtt
+    inclusion: scenario
+    target: topic:zigbee2mqtt/Downstairs Siren/set
+    target_usage: fixed
+    data:
+      payload:
+        warning:
+          duration: 30
+          mode: emergency
+scenarios:
+  intruder:
+    delivery:
+      downstairs_siren: {}
 """
 
 STUB_ACTIONS = ["notify.smsify", "mqtt.publish", "html5.send_message", "telegram_bot.send_message"]
@@ -128,5 +142,25 @@ async def test_telegram_selected_for_its_own_notify_entity(hass: HomeAssistant) 
         assert send.data["entity_id"] == ["notify.family_chat"]
         # telegram claims its own entities ahead of the generic notify_entity transport
         assert not calls(house, "notify", "send_message")
+    finally:
+        house.cleanup()
+
+
+async def test_mqtt_fixed_topic_published_when_scenario_applied(hass: HomeAssistant) -> None:
+    """The recipe for an MQTT siren, which Generic with `mqtt.publish` was used for"""
+    house = await messaging_house(hass)
+    try:
+        await house.call("""
+            message: Window broken
+            target: person.bob
+            apply_scenarios: intruder
+            data:
+              clickAction: /lovelace/security
+        """)
+        (publish,) = calls(house, "mqtt", "publish")
+        assert publish.data == {
+            "topic": "zigbee2mqtt/Downstairs Siren/set",
+            "payload": '{"warning": {"duration": 30, "mode": "emergency"}}',
+        }
     finally:
         house.cleanup()

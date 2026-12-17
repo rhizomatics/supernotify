@@ -95,12 +95,13 @@ async def test_transport_setup(hass: HomeAssistant) -> None:
 
 async def test_reload(hass: HomeAssistant) -> None:
     hass.states.async_set("alarm_control_panel.home_alarm_control", "")
-    # FIXTURE (maximal.yaml) has "alexa_announce"/"mobile_push"/"alexa_show" deliveries with
-    # no action override, for alexa_devices/mobile_push/media_player respectively - each
-    # needs its own real discovery signal to register
+    # FIXTURE (maximal.yaml) has "alexa_announce"/"mobile_push"/"alexa_show"/"upstairs_siren"
+    # deliveries with no action override, for alexa_devices/mobile_push/media_player/mqtt
+    # respectively - each needs its own real discovery signal to register
     MockConfigEntry(domain="alexa_devices", data={}).add_to_hass(hass)
     er.async_get(hass).async_get_or_create("notify", "alexa_devices", "kitchen_echo_unique_id")
     MockConfigEntry(domain="mobile_app", data={}).add_to_hass(hass)
+    MockConfigEntry(domain="mqtt", data={}).add_to_hass(hass)
     hass.states.async_set("media_player.kitchen_2", "idle")
 
     await _setup_supernotify(hass, SIMPLE_CONFIG)
@@ -147,8 +148,8 @@ async def test_reload(hass: HomeAssistant) -> None:
     assert "persistent" in uut.context.delivery_registry.deliveries
     assert "persistent" not in [d.name for d in uut.context.delivery_registry.implicit_deliveries]
 
-    # +5 vs explicit deliveries: "chime", "persistent", "notify_entity", "alexa_devices" and
-    # "media" are all auto-configured alongside the fixture's own explicitly-named deliveries
+    # +6 vs explicit deliveries: "chime", "persistent", "notify_entity", "alexa_devices", "mqtt"
+    # and "media" are all auto-configured alongside the fixture's own explicitly-named deliveries
     # for those same transports (e.g. "chime" alongside play_chimes/doorbell_chime_alexa/
     # sleigh_bells) - every loadable, viable transport gets its own auto-configured delivery
     # regardless of what else is explicitly configured for it. "mobile_push" doesn't add one of
@@ -168,6 +169,7 @@ async def test_reload(hass: HomeAssistant) -> None:
         "mobile_push",
         "alexa_show",
         "media",
+        "mqtt",
         "play_chimes",
         "doorbell_chime_alexa",
         "sleigh_bells",
