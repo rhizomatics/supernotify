@@ -6,7 +6,7 @@ Source: https://supernotify.rhizomatics.org.uk/latest/transports/mqtt/
 | ------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------- |
 | `mqtt`       | [`mqtt.py`](https://github.com/rhizomatics/supernotify/blob/main/custom_components/supernotify/transports/mqtt.py) | [MQTT Integration](https://www.home-assistant.io/integrations/mqtt/) | -        |
 
-Whilst [MQTT Notify Entities](https://www.home-assistant.io/integrations/notify.mqtt/) can be used for many cases, and the Supernotify `generic` can be used to send a payload to `mqtt.publish`, this specific MQTT integration can be easier to use.
+Whilst [MQTT Notify Entities](https://www.home-assistant.io/integrations/notify.mqtt/) can be used for many cases, this transport publishes directly to any topic. It replaces using `mqtt.publish` with the *Generic* transport, which is [deprecated](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#deprecated-actions).
 
 - Payloads can be defined in YAML rather than escaped JSON, and will be JSONified if needed on delivery
 - Without a `payload` in `data`, the message is published. The title isn't sent

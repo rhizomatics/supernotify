@@ -8,24 +8,26 @@ Notify by publishing to an MQTT topic, for example a siren that doesn't support 
 
 ## Implementation
 
-Uses the [Generic Transport Adaptor](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md).
+Uses the [MQTT Transport Adaptor](https://supernotify.rhizomatics.org.uk/latest/transports/mqtt/index.md).
 
 ## Example Configuration
 
 ```yaml
 delivery:
   downstairs_siren:
-      transport: generic
-      action: mqtt.publish
+      transport: mqtt
       inclusion: scenario
       priority:
         - critical
+      target: topic:zigbee2mqtt/Downstairs Siren/set
+      target_usage: fixed
       data:
-        topic: zigbee2mqtt/Downstairs Siren/set
-        payload: '{"warning": {"duration": 30,
-                  "mode": "emergency",
-                  "level": "low",
-                  "strobe": true,
-                  "strobe_duty_cycle": 10,
-                  "strobe_level": "very_high" }}'
+        payload:
+          warning:
+            duration: 30
+            mode: emergency
+            level: low
+            strobe: true
+            strobe_duty_cycle: 10
+            strobe_level: very_high
 ```

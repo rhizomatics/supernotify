@@ -110,8 +110,7 @@ supernotify:
       data:
         chime_tune: amzn_sfx_doorbell_chime_01
     upstairs_siren:
-      transport: generic
-      action: mqtt.publish
+      transport: mqtt
       priority:
         - critical
       data:
