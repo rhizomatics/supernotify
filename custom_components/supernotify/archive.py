@@ -113,7 +113,9 @@ def _list_entries_sync(
     try:
         with os.scandir(archive_path) as scan:
             files = [e for e in scan if e.name.endswith(".json") and e.name != WRITE_TEST]
-        files.sort(key=lambda e: e.stat().st_ctime, reverse=True)
+        # named for the minute created, then a ULID, which sorts by time too - where the file's own time
+        # can be the same for files written together, and is reset when an archive is restored
+        files.sort(key=lambda e: e.name, reverse=True)
         if daily_cache is not None:
             present: set[str] = {e.name for e in files}
             for gone in [name for name in daily_cache if name not in present]:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import json
 import pathlib
@@ -104,6 +105,22 @@ async def test_enquire_archive_list(hass: HomeAssistant, tmp_path: pathlib.Path)
     assert response["count"] == 3
     assert [e["id"] for e in response["notifications"]] == ["ccc", "bbb", "aaa"]
     assert_json_round_trip(response, label="enquire_archive_list")
+
+
+async def test_enquire_archive_list_in_order_of_creation_not_of_writing(
+    hass: HomeAssistant, tmp_path: pathlib.Path
+) -> None:
+    """Files restored from a backup, or written together, have times that say nothing of when they were created."""
+    base = dt.datetime(2026, 9, 24, 10, 0, tzinfo=dt.UTC)
+    for i, nid in reversed(list(enumerate(["aaa", "bbb", "ccc"]))):
+        _write_archive_entry(tmp_path, nid, base + dt.timedelta(minutes=i))
+        await asyncio.sleep(0.02)  # long enough for each file to have a time of its own
+
+    await _setup(hass, str(tmp_path))
+    response: Any = await hass.services.async_call(
+        DOMAIN, "enquire_archive", {"limit": 2}, blocking=True, return_response=True
+    )
+    assert [e["id"] for e in response["notifications"]] == ["ccc", "bbb"]
 
 
 async def test_enquire_archive_limit(hass: HomeAssistant, tmp_path: pathlib.Path) -> None:
