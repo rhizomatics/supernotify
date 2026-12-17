@@ -9,7 +9,7 @@ import threading
 from dataclasses import dataclass
 from shutil import copytree
 from typing import TYPE_CHECKING, Any
-from unittest.mock import DEFAULT, AsyncMock, Mock, patch
+from unittest.mock import DEFAULT, AsyncMock, MagicMock, Mock, patch
 
 import aiohttp
 import pytest
@@ -46,6 +46,7 @@ from custom_components.supernotify.const import (
 )
 from custom_components.supernotify.context import Context
 from custom_components.supernotify.delivery import Delivery, DeliveryRegistry
+from custom_components.supernotify.device import Devices
 from custom_components.supernotify.hass_api import HomeAssistantAPI
 from custom_components.supernotify.media_grab import MediaStorage
 from custom_components.supernotify.people import PeopleRegistry
@@ -277,6 +278,7 @@ async def hass_api_with_camera(hass_api: HomeAssistantAPI, sample_image: TestIma
 def mock_hass_api(mock_hass: HomeAssistant) -> HomeAssistantAPI:
     mocked = AsyncMock(spec=HomeAssistantAPI)
     mocked._hass = mock_hass
+    mocked.devices = MagicMock(spec=Devices)
     mocked._hass.get_state = Mock(return_value=Mock(spec=State))
     mocked.template = Mock(return_value=Mock(spec=Template))
     mocked.group_members = Mock(return_value=None)

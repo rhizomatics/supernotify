@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from typing import TYPE_CHECKING
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.const import ATTR_ENTITY_ID, CONF_ACTION, CONF_CONDITIONS, CONF_OPTIONS
@@ -13,8 +13,6 @@ from pytest_unordered import unordered
 from custom_components.supernotify import DOMAIN
 from custom_components.supernotify.const import (
     CONF_DELIVERY_DEFAULTS,
-    CONF_DEVICE_DISCOVERY,
-    CONF_DEVICE_DOMAIN,
     CONF_OCCUPANCY,
     CONF_TEMPLATE,
     CONF_TRANSPORT,
@@ -26,7 +24,6 @@ from custom_components.supernotify.const import (
     TRANSPORT_NTFY,
 )
 from custom_components.supernotify.delivery import Delivery, DeliveryProvenance
-from custom_components.supernotify.hass_api import TrackedDeviceDetails
 from custom_components.supernotify.model import Target
 from custom_components.supernotify.options import OPTION_TARGET_INCLUDE_RE
 from custom_components.supernotify.transports.alexa_devices import AlexaDevicesTransport
@@ -478,20 +475,3 @@ async def test_autogenerate_skips_on_name_collision(hass: HomeAssistant, mock_co
     assert ctx.delivery_registry.deliveries["ntfy"].transport.name == TRANSPORT_NTFY
     issue_registry = ir.async_get(hass)
     assert issue_registry.async_get_issue(DOMAIN, "delivery_ntfy_reserved_name") is not None
-
-
-def test_device_discovery(unmocked_config: Context) -> None:
-    uut = Delivery(
-        "devicey",
-        {},
-        transport=GenericTransport(
-            unmocked_config, {CONF_DEVICE_DOMAIN: ["unit_testing"], CONF_DEVICE_DISCOVERY: True}
-        ),
-    )
-
-    dev: TrackedDeviceDetails = Mock(spec=TrackedDeviceDetails, device_id="11112222ffffeeee00009999ddddcccc")
-    unmocked_config.hass_api.discover_devices = Mock(  # type: ignore
-        return_value=[dev]
-    )
-    uut.discover_devices(unmocked_config)
-    assert uut.target.device_ids == [dev.device_id]  # type: ignore

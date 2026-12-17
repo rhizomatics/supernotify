@@ -189,10 +189,10 @@ class Notification(ArchivableObject):
         self._target: Target | None = Target(self.convert_notify_entities(target)) if target else None
         # targeting this integration's own device is never a real target - treat it as a request to
         # also apply each default delivery's own target alongside whatever else was targeted (see
-        # HomeAssistantAPI.is_own_device and the merge in generate_targets)
+        # Devices.is_own_device and the merge in generate_targets)
         self._apply_delivery_defaults: bool = False
         if self._target and self._target.device_ids:
-            own_device_ids = [d for d in self._target.device_ids if context.hass_api.is_own_device(d)]
+            own_device_ids = [d for d in self._target.device_ids if context.hass_api.devices.is_own_device(d)]
             if own_device_ids:
                 self._target.remove(ATTR_DEVICE_ID, own_device_ids)
                 self._apply_delivery_defaults = True

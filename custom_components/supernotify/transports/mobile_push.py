@@ -91,7 +91,7 @@ from custom_components.supernotify.const import (
     MANUFACTURER_APPLE,
     TRANSPORT_MOBILE_PUSH,
 )
-from custom_components.supernotify.hass_api import MOBILE_APP_DOMAIN
+from custom_components.supernotify.device import MOBILE_APP_DOMAIN
 from custom_components.supernotify.media_grab import select_avail_camera
 from custom_components.supernotify.model import (
     CommandType,
@@ -119,8 +119,9 @@ from custom_components.supernotify.target import Target, TargetEntityCategory
 from custom_components.supernotify.transport import Transport
 
 if TYPE_CHECKING:
+    from custom_components.supernotify.device import TrackedDeviceDetails
     from custom_components.supernotify.envelope import Envelope
-    from custom_components.supernotify.hass_api import HomeAssistantAPI, TrackedDeviceDetails
+    from custom_components.supernotify.hass_api import HomeAssistantAPI
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -497,7 +498,7 @@ class MobilePushTransport(Transport):
 
         for mobile_target in mobile_targets:
             full_target = mobile_target if Target.is_notify_entity(mobile_target) else f"notify.{mobile_target}"
-            mobile_info: TrackedDeviceDetails | None = self.context.hass_api.mobile_app_by_id(mobile_target)
+            mobile_info: TrackedDeviceDetails | None = self.context.hass_api.devices.mobile_app_by_id(mobile_target)
             if mobile_info is not None and not model_filter.match(mobile_info.model):
                 _LOGGER.debug(
                     "SUPERNOTIFY Skipping %s, model %s excluded by delivery filter", mobile_target, mobile_info.model

@@ -213,7 +213,7 @@ class House:
 
     def supernotify_device_id(self) -> str:
         """The HA device-registry id of the single 'SuperNotify' device, for tests targeting it
-        (see HomeAssistantAPI.is_own_device) - not a literal constant, since HA assigns it at
+        (see Devices.is_own_device) - not a literal constant, since HA assigns it at
         setup, but stable for the lifetime of this House.
         """
         device_registry = dr.async_get(self._hass)

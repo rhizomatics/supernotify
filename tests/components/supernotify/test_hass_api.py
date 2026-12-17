@@ -32,7 +32,7 @@ from custom_components.supernotify.hass_api import (
     TemplateWrapper,
     force_strict_template_mode,
 )
-from custom_components.supernotify.model import ConditionVariables, SelectionRule
+from custom_components.supernotify.model import ConditionVariables
 from custom_components.supernotify.target import Target
 from custom_components.supernotify.transports.media_player import MediaPlayerTransport
 from tests.components.supernotify.ha_testing import async_fire_time_changed
@@ -265,7 +265,7 @@ def test_async_roundtrips_entity_state(hass: HomeAssistant) -> None:
 
 def test_group_members(hass: HomeAssistant) -> None:
     hass_api = HomeAssistantAPI(hass)
-    ent_reg = hass_api._entity_registry()
+    ent_reg = hass_api.entity_registry()
     assert ent_reg is not None
     ent_reg.async_get_or_create("media_player", "group", "all_speakers_uid", suggested_object_id="all_speakers")
     set_state(hass_api, "media_player.kitchen", "off")
@@ -316,7 +316,7 @@ async def test_group_members_of_real_group(hass: HomeAssistant) -> None:
 
 def test_group_members_outside_group_domain_needs_group_platform(hass: HomeAssistant) -> None:
     hass_api = HomeAssistantAPI(hass)
-    ent_reg = hass_api._entity_registry()
+    ent_reg = hass_api.entity_registry()
     assert ent_reg is not None
     platform_group = ent_reg.async_get_or_create("media_player", "group", "speakers_uid").entity_id
     scene = ent_reg.async_get_or_create("scene", "homeassistant", "movie_uid").entity_id
@@ -337,93 +337,6 @@ def test_group_members_without_hass_states() -> None:
     fake_hass.states = None
     hass_api = HomeAssistantAPI(fake_hass)  # type: ignore[arg-type]
     assert hass_api.group_members("group.anything") is None
-
-
-def test_discover_devices_finds_nothing(hass: HomeAssistant) -> None:
-    hass_api = HomeAssistantAPI(hass)
-    assert hass_api.discover_devices("nosuchdomain") == []
-
-
-def test_discover_devices_finds_only_devices_for_domain(hass: HomeAssistant) -> None:
-    hass_api = HomeAssistantAPI(hass)
-    register_device(
-        hass_api,
-        device_id="00001111222233334444555566667777",
-        domain="unit_testing",
-        domain_id="test_01",
-        title="test fixture",
-    )
-    register_device(
-        hass_api,
-        device_id="10001111222233334444555566667777",
-        domain="unit_testing",
-        domain_id="test_02",
-        title="2nd test fixture",
-    )
-    register_device(
-        hass_api,
-        device_id="20001111222233334444555566667777",
-        domain="integration_testing",
-        domain_id="itest_01",
-        title="integration test fixture",
-    )
-    register_device(
-        hass_api,
-        device_id="10001111222233334444555566667777",
-        domain="unit_testing",
-        domain_id="test_02",
-        identifiers={("unit_testing", "weird", "triple_identifier")},
-    )
-    register_device(
-        hass_api,
-        device_id="10001111222233334444555566667777",
-        domain="unit_testing",
-        domain_id="test_02",
-        title="Broken device",
-        identifiers={("unit_testing",)},
-    )
-
-    devices = hass_api.discover_devices("unit_testing")
-    assert len(devices) == 3
-    assert devices[0].identifiers == {("unit_testing", "test_01")}
-    assert devices[1].identifiers == {("unit_testing", "test_02")}
-    assert devices[2].identifiers == {("unit_testing", "weird", "triple_identifier")}  # type: ignore
-
-
-def test_discover_devices_filters_models(hass: HomeAssistant) -> None:
-    hass_api = HomeAssistantAPI(hass)
-    register_device(
-        hass_api,
-        device_id="00001111222233334444555566667777",
-        domain="testing",
-        domain_id="test_01",
-        title="test fixture",
-    )
-    register_device(
-        hass_api,
-        device_id="10001111222233334444555566667777",
-        domain="testing",
-        domain_id="test_02",
-        model="Unit",
-        title="2nd test fixture",
-    )
-    register_device(
-        hass_api,
-        device_id="20001111222233334444555566667777",
-        domain="testing",
-        domain_id="test_03",
-        model="Integration",
-        title="2nd test fixture",
-    )
-
-    devices = hass_api.discover_devices("testing", device_model_select=SelectionRule(["Uni.*"]))
-    assert len(devices) == 1
-    assert devices[0].identifiers == {("testing", "test_02")}
-
-    devices = hass_api.discover_devices("testing", device_model_select=SelectionRule({"exclude": ["Uni.*"]}))
-    assert len(devices) == 2
-    assert devices[0].identifiers == {("testing", "test_01")}
-    assert devices[1].identifiers == {("testing", "test_03")}
 
 
 def test_hass_doesnt_have_weird_service(hass: HomeAssistant) -> None:
@@ -598,17 +511,6 @@ async def test_subscribe_and_unsubscribe(hass: HomeAssistant) -> None:
     assert calls == 1
 
 
-def test_device_info_equality() -> None:
-    from custom_components.supernotify.hass_api import TrackedDeviceDetails
-
-    d1 = TrackedDeviceDetails(device_id="abc", device_name="My Device")
-    d2 = TrackedDeviceDetails(device_id="abc", device_name="My Device")
-    d3 = TrackedDeviceDetails(device_id="xyz", device_name="Other")
-    assert d1 == d2
-    assert d1 != d3
-    assert d1 != None  # noqa: RUF100, E711
-
-
 def test_disconnect_handles_unsubscribe_error(hass: HomeAssistant) -> None:
     # Lines 159-160: error during unsubscribe is caught and logged
     hass_api = HomeAssistantAPI(hass)
@@ -629,28 +531,6 @@ def test_raise_issue(mock_hass: HomeAssistant) -> None:
     hass_api.raise_issue("test_issue", "test_key", {"key": "value"})
 
 
-def test_build_mobile_app_cache_no_entity_registry(mock_hass: HomeAssistant) -> None:
-    # Lines 407-408: logs warning when entity registry unavailable
-    from unittest.mock import patch
-
-    hass_api = HomeAssistantAPI(mock_hass)
-    with patch.object(hass_api, "_entity_registry", return_value=None):
-        hass_api.build_mobile_app_cache()  # should not raise
-
-
-def test_discover_devices_skips_disabled(hass: HomeAssistant) -> None:
-    # Line 477: disabled devices are skipped
-    from homeassistant.helpers.device_registry import DeviceEntryDisabler
-
-    hass_api = HomeAssistantAPI(hass)
-    dev_entry = register_device(hass_api, domain="test_disabled", domain_id="dd_01")
-    dev_reg = hass_api._device_registry()
-    if dev_entry and dev_reg:
-        dev_reg.async_update_device(dev_entry.id, disabled_by=DeviceEntryDisabler.USER)
-    devices = hass_api.discover_devices("test_disabled")
-    assert len(devices) == 0
-
-
 def test_is_state(hass: HomeAssistant) -> None:
     # Line 178
     hass_api = HomeAssistantAPI(hass)
@@ -667,12 +547,6 @@ async def test_fire_event(hass: HomeAssistant) -> None:
     hass_api.fire_event("supernotify_test_fire_event", {"foo": "bar"})
     await hass.async_block_till_done()
     assert calls == [{"foo": "bar"}]
-
-
-def test_mobile_app_by_tracker_unknown(hass: HomeAssistant) -> None:
-    # Line 470
-    hass_api = HomeAssistantAPI(hass)
-    assert hass_api.mobile_app_by_tracker("device_tracker.nope") is None
 
 
 def test_initialize_warns_on_invalid_internal_url(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
@@ -791,33 +665,6 @@ async def test_saves_in_quick_succession_keep_the_last(hass: HomeAssistant) -> N
     assert await hass_api.load_storage("supernotify_test") == ["second"]
 
 
-def test_build_mobile_app_cache_warns_when_no_notify_service(hass: HomeAssistant) -> None:
-    # Line 499: no matching notify.* service found for a discovered mobile_app device
-    hass_api = HomeAssistantAPI(hass)
-    register_device(
-        hass_api,
-        device_id="30001111222233334444555566667777",
-        domain="mobile_app",
-        domain_id="no_notify_service",
-        title="No Notify Phone",
-    )
-    hass_api.build_mobile_app_cache()
-    found = hass_api.mobile_app_by_id("mobile_app_no_notify_phone")
-    assert found is not None
-    assert found.action is None
-
-
-def test_build_mobile_app_cache_handles_device_exception(hass: HomeAssistant) -> None:
-    # Lines 522-523: a failure examining one device is logged, not raised
-    hass_api = HomeAssistantAPI(hass)
-    register_device(
-        hass_api, device_id="40001111222233334444555566667777", domain="mobile_app", domain_id="broken_device"
-    )
-    with patch.object(hass_api, "has_service", side_effect=RuntimeError("boom")):
-        hass_api.build_mobile_app_cache()  # should not raise
-    assert hass_api.mobile_app_by_device_id("40001111222233334444555566667777") is None
-
-
 def test_device_config_info_falls_back_to_deprecated_config_entries(hass: HomeAssistant) -> None:
     # Lines 532-534: pre-2026.8 devices without config_entry_id fall back to config_entries
     hass_api = HomeAssistantAPI(hass)
@@ -827,59 +674,18 @@ def test_device_config_info_falls_back_to_deprecated_config_entries(hass: HomeAs
     assert result == {ATTR_OS_NAME: None, ATTR_OS_VERSION: None, CONF_USER_ID: None, ATTR_APP_VERSION: None}
 
 
-def test_discover_devices_no_device_registry(hass: HomeAssistant) -> None:
-    # Lines 554-555
-    hass_api = HomeAssistantAPI(hass)
-    with patch.object(hass_api, "_device_registry", return_value=None):
-        assert hass_api.discover_devices("mobile_app") == []
-
-
-def test_discover_devices_filters_os_area_and_labels(hass: HomeAssistant) -> None:
-    # Lines 579-583, 585-587, 589-591
-    hass_api = HomeAssistantAPI(hass)
-    register_mobile_app(hass_api, person="person.filter_test", device_name="filterphone", os_name="iOS")
-
-    assert hass_api.discover_devices("mobile_app", device_os_select=SelectionRule(["Android"])) == []
-    assert hass_api.discover_devices("mobile_app", device_area_select=SelectionRule(["kitchen"])) == []
-    assert hass_api.discover_devices("mobile_app", device_label_select=SelectionRule(["urgent"])) == []
-
-
-def test_discover_devices_logs_unexpected_device_without_id(hass: HomeAssistant) -> None:
-    # Line 612
-    hass_api = HomeAssistantAPI(hass)
-    register_device(
-        hass_api,
-        device_id="60001111222233334444555566667777",
-        domain="unit_testing",
-        domain_id="empty_id",
-        identifiers={()},
-    )
-    devices = hass_api.discover_devices("unit_testing")
-    assert devices == []
-
-
-def test_domain_for_device_no_match_returns_none(hass: HomeAssistant) -> None:
-    # Lines 632-636
-    hass_api = HomeAssistantAPI(hass)
-    dev_entry = register_device(
-        hass_api, device_id="50001111222233334444555566667777", domain="unit_testing", domain_id="dfd_01"
-    )
-    assert dev_entry is not None
-    assert hass_api.domain_for_device(dev_entry.id, ["some_other_domain"]) is None
-
-
 def test_entity_registry_handles_exception(hass: HomeAssistant) -> None:
     # Lines 646-647
     hass_api = HomeAssistantAPI(hass)
     with patch("custom_components.supernotify.hass_api.er.async_get", side_effect=RuntimeError("boom")):
-        assert hass_api._entity_registry() is None
+        assert hass_api.entity_registry() is None
 
 
 def test_device_registry_handles_exception(hass: HomeAssistant) -> None:
     # Lines 658-659
     hass_api = HomeAssistantAPI(hass)
     with patch("custom_components.supernotify.hass_api.dr.async_get", side_effect=RuntimeError("boom")):
-        assert hass_api._device_registry() is None
+        assert hass_api.device_registry() is None
 
 
 async def test_mqtt_available_raises_by_default(mock_hass: HomeAssistant) -> None:
@@ -1023,26 +829,13 @@ async def test_subscribe_mobile_app_changes_is_debounced_and_ignores_other_chang
 
     # and so is it going away
     hass.services.async_remove("notify", "mobile_app_new_phone")
-    hass_api._device_registry().async_remove_device(device.id)  # type: ignore[union-attr]
+    hass_api.device_registry().async_remove_device(device.id)  # type: ignore[union-attr]
     await hass.async_block_till_done()
     settle()
     await hass.async_block_till_done()
     assert on_change.await_count == 2
 
     hass_api.disconnect()
-
-
-def test_build_mobile_app_cache_drops_a_device_that_has_gone(hass: HomeAssistant) -> None:
-    hass_api = HomeAssistantAPI(hass)
-    device = register_mobile_app(hass_api, person="person.gone_test", device_name="Old Phone")
-    assert device is not None
-    assert hass_api.mobile_app_by_id("mobile_app_old_phone") is not None
-
-    hass_api._device_registry().async_remove_device(device.id)  # type: ignore[union-attr]
-    hass_api.build_mobile_app_cache()
-
-    assert hass_api.mobile_app_by_id("mobile_app_old_phone") is None
-    assert hass_api.mobile_app_by_device_id(device.id) is None
 
 
 async def test_translations_in_configured_language(hass: HomeAssistant) -> None:
@@ -1153,50 +946,6 @@ async def test_is_local_url_needs_every_address_local(hass: HomeAssistant) -> No
         patch.object(hass.loop, "getaddrinfo", AsyncMock(return_value=resolved)),
     ):
         assert await uut.is_local_url("http://mixed.example/snap.jpg") is False
-
-
-def test_discover_devices_skips_service_devices(hass: HomeAssistant) -> None:
-    """Issue #377: alexa_devices registers a service device per Amazon account, with no model or
-    serial number, which send_sound can't target"""
-    from homeassistant.helpers.device_registry import DeviceEntryType
-
-    hass_api = HomeAssistantAPI(hass)
-    echo = register_device(hass_api, domain="alexa_devices", domain_id="G090L91173660T4R", model="Echo Dot")
-    account = register_device(
-        hass_api,
-        device_id="10001111222233334444555566667777",
-        domain="alexa_devices",
-        domain_id="amzn1_account_service_device",
-    )
-    dev_reg = hass_api._device_registry()
-    assert echo and account and dev_reg
-    dev_reg.async_update_device(account.id, entry_type=DeviceEntryType.SERVICE)
-
-    devices = hass_api.discover_devices(
-        "alexa_devices", device_model_select=SelectionRule({"exclude": ["Speaker Group"]})
-    )
-    assert [d.device_id for d in devices] == [echo.id]
-
-
-def test_device_unavailable(hass: HomeAssistant) -> None:
-    hass_api = HomeAssistantAPI(hass)
-    echo = register_device(hass_api, domain="alexa_devices", domain_id="G090L91173660T4R")
-    ent_reg = hass_api._entity_registry()
-    assert echo and ent_reg
-    assert not hass_api.device_unavailable(echo.id)  # no entities, so nothing to say it's unavailable
-    assert not hass_api.device_unavailable("nosuchdevice")
-
-    entity_ids = [
-        ent_reg.async_get_or_create(domain, "alexa_devices", f"G090L91173660T4R-{domain}", device_id=echo.id).entity_id
-        for domain in ("switch", "sensor", "notify")
-    ]
-    ent_reg.async_get_or_create("binary_sensor", "alexa_devices", "G090L91173660T4R-no-state", device_id=echo.id)
-    for entity_id in entity_ids:
-        set_state(hass_api, entity_id, "unavailable")
-    assert hass_api.device_unavailable(echo.id)  # the entity with no state doesn't count
-
-    set_state(hass_api, entity_ids[0], "off")
-    assert not hass_api.device_unavailable(echo.id)
 
 
 async def test_build_conditions_strict_unloads_only_nested_checkers(hass: HomeAssistant) -> None:

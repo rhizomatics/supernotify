@@ -27,8 +27,9 @@ from custom_components.supernotify.const import (
     TRANSPORT_MOBILE_PUSH,
 )
 from custom_components.supernotify.delivery import Delivery
+from custom_components.supernotify.device import TrackedDeviceDetails
 from custom_components.supernotify.envelope import Envelope
-from custom_components.supernotify.hass_api import HomeAssistantAPI, TrackedDeviceDetails
+from custom_components.supernotify.hass_api import HomeAssistantAPI
 from custom_components.supernotify.model import QualifiedTargetType, RecipientType, Target
 from custom_components.supernotify.notification import Notification
 from custom_components.supernotify.schema import DeliveryOutcome, EnvelopeOutcome
@@ -254,7 +255,7 @@ async def test_priority_interpretation(
     context = unmocked_config
     delivery_config = {"default": {CONF_TRANSPORT: TRANSPORT_MOBILE_PUSH}}
     uut = MobilePushTransport(context)
-    context.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails(
+    context.hass_api.devices.mobile_app_by_id.return_value = TrackedDeviceDetails(
         "id001", manufacturer="Apple", model="iPhone Fold 23"
     )  # type: ignore[attr-defined]
     context.configure_for_tests([uut])
@@ -833,7 +834,7 @@ async def test_android_critical_sounds_through_do_not_disturb(
     priority high and the alarm_stream channel - as iOS gets interruption-level critical"""
     context = unmocked_config
     uut = MobilePushTransport(context)
-    context.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails(
+    context.hass_api.devices.mobile_app_by_id.return_value = TrackedDeviceDetails(
         "id001", manufacturer=manufacturer, model="Phone"
     )  # type: ignore[attr-defined]
     context.configure_for_tests([uut])
@@ -855,7 +856,7 @@ async def _deliver_to(
     context: Context, manufacturer: str | None, priority: str, data: dict[str, Any], os_name: str | None = None
 ) -> Envelope:
     uut = MobilePushTransport(context)
-    context.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails(  # type: ignore[attr-defined]
+    context.hass_api.devices.mobile_app_by_id.return_value = TrackedDeviceDetails(  # type: ignore[attr-defined]
         "id001", manufacturer=manufacturer, model="Phone", os_name=os_name
     )
     context.configure_for_tests([uut])
@@ -945,7 +946,7 @@ async def test_android_commands_for_critical_go_with_high_priority(unmocked_conf
 async def test_android_tts_waits_once_for_all_devices_and_can_go_straight_away(unmocked_config: Context) -> None:
     context = unmocked_config
     uut = MobilePushTransport(context)
-    context.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails(
+    context.hass_api.devices.mobile_app_by_id.return_value = TrackedDeviceDetails(
         "id001", manufacturer="Samsung", model="Phone"
     )  # type: ignore[attr-defined]
     context.configure_for_tests([uut])
@@ -1043,7 +1044,7 @@ async def _delivered_data(
         data=data,
     )
     device = TrackedDeviceDetails("id001", manufacturer=manufacturer, model="Phone")
-    with patch.object(ctx.hass_api, "mobile_app_by_id", return_value=device):
+    with patch.object(ctx.hass_api.devices, "mobile_app_by_id", return_value=device):
         assert await uut.deliver(e) is True
     assert e.calls[0].action_data is not None
     # an empty data block is pruned from the call
@@ -1099,7 +1100,7 @@ async def test_each_platform_gets_only_its_own_fields(unmocked_config: Context) 
     await unmocked_config.initialize()
     sent: dict[str, dict[str, Any]] = {}
     for os_name in ("iOS", "Android"):
-        unmocked_config.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails("id001", os_name=os_name)  # type: ignore[attr-defined]
+        unmocked_config.hass_api.devices.mobile_app_by_id.return_value = TrackedDeviceDetails("id001", os_name=os_name)  # type: ignore[attr-defined]
         e = envelope(uut)
         await uut.deliver(e)
         sent[os_name] = e.calls[0].action_data["data"]  # type: ignore[index]
@@ -1150,7 +1151,7 @@ async def test_deliver_snapshot_image_path_without_camera() -> None:
 
 async def test_all_devices_excluded_by_model_filter_is_not_a_success(unmocked_config: Context) -> None:
     uut = MobilePushTransport(unmocked_config)
-    unmocked_config.hass_api.mobile_app_by_id.return_value = TrackedDeviceDetails("id001", model="iPad")  # type: ignore[attr-defined]
+    unmocked_config.hass_api.devices.mobile_app_by_id.return_value = TrackedDeviceDetails("id001", model="iPad")  # type: ignore[attr-defined]
     unmocked_config.configure_for_tests([uut])
     await unmocked_config.initialize()
     e = Envelope(

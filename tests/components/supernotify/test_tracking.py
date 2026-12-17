@@ -19,7 +19,8 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.supernotify import DOMAIN
 from custom_components.supernotify.compat import vol
-from custom_components.supernotify.hass_api import HomeAssistantAPI, TrackedDeviceDetails
+from custom_components.supernotify.device import TrackedDeviceDetails
+from custom_components.supernotify.hass_api import HomeAssistantAPI
 from custom_components.supernotify.model import SelectionRule
 from custom_components.supernotify.schema import CONFIRM_RECEIPT_SCHEMA, DELIVERY_SCHEMA
 from custom_components.supernotify.tracking import ReceiptTracker
@@ -288,7 +289,7 @@ async def test_only_ios_devices_archived_straight_away(hass: HomeAssistant) -> N
 def _in_use_sensor(uut: Setup, state: str) -> None:
     """An in-use sensor for phone01, as the companion app registers it"""
     hass_api = uut.engine.context.hass_api
-    device = hass_api.mobile_app_by_id(PHONE)
+    device = hass_api.devices.mobile_app_by_id(PHONE)
     assert device is not None
     entry = er.async_get(uut.hass).async_get_or_create(
         "binary_sensor",
@@ -298,7 +299,7 @@ def _in_use_sensor(uut: Setup, state: str) -> None:
         device_id=device.device_id,
     )
     set_state(hass_api, entry.entity_id, state)
-    hass_api.build_mobile_app_cache()
+    hass_api.devices.build_mobile_app_cache()
 
 
 async def test_inactive_device_not_asked_by_default(hass: HomeAssistant) -> None:

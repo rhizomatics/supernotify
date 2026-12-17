@@ -43,7 +43,7 @@ from .const import (
     TRANSPORT_UNRECORDED_ATTRIBUTES,
     transport_display_name,
 )
-from .hass_api import ha_device_info, ha_transport_device_info
+from .device import ha_device_info, ha_transport_device_info
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

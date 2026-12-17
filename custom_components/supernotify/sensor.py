@@ -14,7 +14,7 @@ from homeassistant.components.sensor import RestoreSensor, SensorStateClass
 from homeassistant.const import EntityCategory
 
 from . import DOMAIN
-from .hass_api import ha_device_info
+from .device import ha_device_info
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

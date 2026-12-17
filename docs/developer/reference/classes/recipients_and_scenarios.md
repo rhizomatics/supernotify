@@ -31,6 +31,6 @@ description: Recipients and Scenario classes in Supernotify for Home Assistant
     handler: python
     heading_level: 2
 
-::: custom_components.supernotify.hass_api.TrackedDeviceDetails
+::: custom_components.supernotify.device.TrackedDeviceDetails
     handler: python
     heading_level: 2

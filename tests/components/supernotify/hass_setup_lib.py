@@ -58,8 +58,9 @@ from custom_components.supernotify.const import (
 )
 from custom_components.supernotify.context import Context
 from custom_components.supernotify.delivery import Delivery, DeliveryRegistry
+from custom_components.supernotify.device import ATTR_OS_NAME, ATTR_OS_VERSION
 from custom_components.supernotify.engine import TRANSPORTS
-from custom_components.supernotify.hass_api import ATTR_OS_NAME, ATTR_OS_VERSION, HomeAssistantAPI
+from custom_components.supernotify.hass_api import HomeAssistantAPI
 from custom_components.supernotify.media_grab import MediaStorage
 from custom_components.supernotify.notification import Notification
 from custom_components.supernotify.people import PeopleRegistry
@@ -617,7 +618,7 @@ def register_mobile_app(
             trackers.extend(existing.attributes.get("device_trackers", []))
             set_state(hass_api, person, "home", attributes={"user_id": user_id, "device_trackers": trackers})
 
-    device_registry = hass_api._device_registry()
+    device_registry = hass_api.device_registry()
     device_entry = None
     if device_registry:
         device_entry = device_registry.async_get_or_create(
@@ -640,12 +641,12 @@ def register_mobile_app(
             service_func=fake_service,
             supports_response=SupportsResponse.NONE,
         )
-    entity_registry: EntityRegistry | None = hass_api._entity_registry()
+    entity_registry: EntityRegistry | None = hass_api.entity_registry()
     if entity_registry and device_entry:
         entity_registry.async_get_or_create(
             "device_tracker", "mobile_app", device_name, suggested_object_id=device_slug, device_id=device_entry.id
         )
-    hass_api.build_mobile_app_cache()
+    hass_api.devices.build_mobile_app_cache()
     return device_entry
 
 
@@ -679,7 +680,7 @@ def register_device(
         hass_api._hass.config_entries._entries._domain_index.setdefault(config_entry.domain, []).append(config_entry)
     except Exception as e:
         _LOGGER.warning("Unable to mess with HASS config entries for device registry: %s", e)
-    device_registry = hass_api._device_registry()
+    device_registry = hass_api.device_registry()
     device_entry = None
     if device_registry:
         device_entry = device_registry.async_get_or_create(
