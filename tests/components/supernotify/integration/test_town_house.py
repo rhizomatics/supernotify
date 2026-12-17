@@ -176,7 +176,7 @@ async def test_notify_targets_floor_and_area_with_default_deliveries_via_own_dev
     hass: HomeAssistant, town_house: House
 ) -> None:
     """Targeting the integration's own 'SuperNotify' device alongside a real target is a
-    request to also apply every default delivery's own target - see HomeAssistantAPI.is_own_device.
+    request to also apply every default delivery's own target - see Devices.is_own_device.
     """
     await town_house.assert_e2e(
         f"""
@@ -328,7 +328,7 @@ async def test_notify_follows_a_re_paired_phone(hass: HomeAssistant, town_house:
     device_registry = dr.async_get(hass)
     hass_api = HomeAssistantAPI(hass)
     # discover_devices() reads the device registry in the way of whichever HA version is running
-    old_phone = next(d for d in hass_api.discover_devices("mobile_app") if d.device_name == "bob_phone")
+    old_phone = next(d for d in hass_api.devices.discover_devices("mobile_app") if d.device_name == "bob_phone")
 
     register_mobile_app(
         hass_api,

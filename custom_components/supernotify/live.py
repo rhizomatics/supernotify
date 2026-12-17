@@ -319,7 +319,7 @@ class LiveTracker:
 
     def _incapable(self, mobile_app_id: str, registered: dict[str, Any]) -> str | None:
         """Why a device can't show a live activity, or None if it can"""
-        info = self.hass_api.mobile_app_by_id(mobile_app_id)
+        info = self.hass_api.devices.mobile_app_by_id(mobile_app_id)
         if info is not None:
             os_name, os_version = info.os_name, info.os_version
         else:
@@ -374,7 +374,7 @@ class LiveTracker:
         given = ensure_list(given)
         target = Target(given)
         # a phone picked as a device, as the action's form gives it
-        picked = {d: self.hass_api.mobile_app_by_device_id(d) for d in target.device_ids}
+        picked = {d: self.hass_api.devices.mobile_app_by_device_id(d) for d in target.device_ids}
         phones = {d: info.mobile_app_id for d, info in picked.items() if info is not None and info.mobile_app_id}
         devices: list[str] = [
             *target.mobile_app_ids,

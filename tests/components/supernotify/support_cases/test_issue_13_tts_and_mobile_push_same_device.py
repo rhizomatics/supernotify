@@ -68,7 +68,7 @@ async def test_tts_and_mobile_push_both_deliver_to_the_same_device(hass: HomeAss
 async def test_tts_and_mobile_push_both_deliver_to_the_same_device_via_device_discovery(hass: HomeAssistant) -> None:
     """Same as above, but with no target on the call at all - `tts` finds the device itself
     via its own `device_discovery` option (baked into the delivery's own fixed target at
-    startup, see Delivery.discover_devices()), and `mobile_push` finds it the usual way, via
+    startup, see device.discover_delivery_targets()), and `mobile_push` finds it the usual way, via
     the recipient's own mobile-discovered device - two independent auto-resolution paths
     converging on the same device, neither one starving the other."""
     hass.services.async_register("tts", "speak", lambda call: None)

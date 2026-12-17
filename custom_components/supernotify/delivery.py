@@ -5,7 +5,6 @@ from enum import StrEnum, auto
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import (
-    ATTR_DEVICE_ID,
     ATTR_FRIENDLY_NAME,
     ATTR_NAME,
     CONF_ACTION,
@@ -27,7 +26,6 @@ from .const import (
     ATTR_LAST_OUTCOME,
     ATTR_LAST_SENT_AT,
     ATTR_LAST_SKIP_REASON,
-    ATTR_MOBILE_APP_ID,
     ATTR_TRANSPORT_ENABLED,
     CONF_DATA,
     CONF_DEFAULT_INCLUSION,
@@ -51,18 +49,12 @@ from .const import (
     INCLUSION_FALLBACK_ON_ERROR,
     RESERVED_DELIVERY_NAMES,
 )
+from .device import discover_delivery_targets
 from .model import ConditionVariables, DeliveryConfig, SelectionRule, TransportFeature
 from .options import (
     OPTION_DATA_KEYS_EXCLUDE_RE,
     OPTION_DATA_KEYS_INCLUDE_RE,
     OPTION_DATA_KEYS_SELECT,
-    OPTION_DEVICE_AREA_SELECT,
-    OPTION_DEVICE_DISCOVERY,
-    OPTION_DEVICE_DOMAIN,
-    OPTION_DEVICE_LABEL_SELECT,
-    OPTION_DEVICE_MANUFACTURER_SELECT,
-    OPTION_DEVICE_MODEL_SELECT,
-    OPTION_DEVICE_OS_SELECT,
     OPTION_TARGET_CATEGORIES,
     OPTION_TARGET_INCLUDE_RE,
     OPTION_TARGET_SELECT,
@@ -76,7 +68,6 @@ if TYPE_CHECKING:
 
     from homeassistant.helpers.typing import ConfigType
 
-    from custom_components.supernotify.hass_api import TrackedDeviceDetails
     from custom_components.supernotify.transport import Transport
 
     from .binary_sensor import SupernotifyLegacyBinarySensor
@@ -149,7 +140,7 @@ class Delivery(DeliveryConfig):
     async def initialize(self, context: Context) -> bool:
         self.check_lost_implicit_inclusion(context)
         errors = await self.validate_config(context)
-        self.discover_devices(context)
+        self.target = discover_delivery_targets(context.hass_api, self.name, self.options, self.target)
         self.transport_data = self.transport.setup_delivery_options(self.options, self.name)
         return errors == 0
 
@@ -266,52 +257,6 @@ class Delivery(DeliveryConfig):
                 )
                 errors += 1
         return errors
-
-    def discover_devices(self, context: Context) -> None:
-        if self.options.get(OPTION_DEVICE_DISCOVERY, False):
-            for domain in self.options.get(OPTION_DEVICE_DOMAIN, []):
-                discovered: int = 0
-                added: int = 0
-                for d in context.hass_api.discover_devices(
-                    domain,
-                    device_model_select=SelectionRule(self.options.get(OPTION_DEVICE_MODEL_SELECT)),
-                    device_manufacturer_select=SelectionRule(self.options.get(OPTION_DEVICE_MANUFACTURER_SELECT)),
-                    device_os_select=SelectionRule(self.options.get(OPTION_DEVICE_OS_SELECT)),
-                    device_area_select=SelectionRule(self.options.get(OPTION_DEVICE_AREA_SELECT)),
-                    device_label_select=SelectionRule(self.options.get(OPTION_DEVICE_LABEL_SELECT)),
-                ):
-                    discovered += 1
-                    if self.target is None:
-                        self.target = Target()
-                    if domain == "mobile_app":
-                        mobile_app: TrackedDeviceDetails | None = context.hass_api.mobile_app_by_device_id(d.device_id)
-                        if mobile_app and mobile_app.action:
-                            mobile_app_id = mobile_app.mobile_app_id if mobile_app else None
-                            if mobile_app_id and mobile_app_id not in self.target.mobile_app_ids:
-                                _LOGGER.debug(
-                                    f"SUPERNOTIFY Found mobile {d.model} device {d.device_name} for {domain}, id {d.device_id}"
-                                )
-                                self.target.extend(ATTR_MOBILE_APP_ID, mobile_app_id)
-                                added += 1
-                        else:
-                            _LOGGER.debug(
-                                f"SUPERNOTIFY Skipped mobile without notify entity {d.device_name}, id {d.device_id}"
-                            )
-                    else:
-                        if d.device_id not in self.target.device_ids:
-                            _LOGGER.debug(
-                                "SUPERNOTIFY Found %s device %s for %s, id %s",
-                                d.model,
-                                d.device_name,
-                                domain,
-                                d.device_id,
-                            )
-                            self.target.extend(ATTR_DEVICE_ID, d.device_id)
-                            added += 1
-
-                _LOGGER.info(
-                    f"SUPERNOTIFY {self.name} Device discovery for {domain} found {discovered} devices, added {added}"
-                )
 
     @property
     def target_categories(self) -> list[str | TargetEntityCategory]:

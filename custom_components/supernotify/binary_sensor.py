@@ -54,7 +54,7 @@ from .const import (
     OVERRIDE_KIND_TRANSPORT,
     TRANSPORT_UNRECORDED_ATTRIBUTES,
 )
-from .hass_api import ha_device_info
+from .device import ha_device_info
 from .repairs import (
     DELIVERY_TRANSPORT_BINARY_SENSOR_DEPRECATED_ISSUE_ID,
     RECIPIENT_BINARY_SENSOR_DEPRECATED_ISSUE_ID,

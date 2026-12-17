@@ -68,7 +68,7 @@ STANDARD_DELIVERY_SIREN_ALL = f"{TRANSPORT_CHIME}_siren_all"
 
 _LOGGER = logging.getLogger(__name__)
 
-# device-registry scan (see HomeAssistantAPI.discover_devices), independent of whether
+# device-registry scan (see Devices.discover_devices), independent of whether
 # AlexaDevicesTransport itself is currently viable/loaded - HA doesn't reliably prune
 # device registry entries when a config entry is unloaded, so chime can keep finding and
 # targeting alexa_devices devices after that transport has gone away
@@ -489,9 +489,9 @@ class ChimeTransport(Transport):
                 _LOGGER.debug(f"SUPERNOTIFY Chime selected target {target_config.domain} for {target_config.device_id}")
                 domain = target_config.domain
             else:
-                domain = self.hass_api.domain_for_device(target_config.device_id, DEVICE_DOMAINS)
+                domain = self.hass_api.devices.domain_for_device(target_config.device_id, DEVICE_DOMAINS)
                 _LOGGER.debug(f"SUPERNOTIFY Chime selected device {domain} for {target_config.device_id}")
-            if domain is not None and self.hass_api.device_unavailable(target_config.device_id):
+            if domain is not None and self.hass_api.devices.device_unavailable(target_config.device_id):
                 # e.g. an Echo switched off at the plug, where the action would be accepted but play nothing
                 _LOGGER.info("SUPERNOTIFY Chime skipping unavailable %s device %s", domain, target_config.device_id)
                 return None

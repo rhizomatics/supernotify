@@ -6,16 +6,12 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.components.person import ATTR_USER_ID
 from homeassistant.const import (
     ATTR_AREA_ID,
     ATTR_ENTITY_ID,
     ATTR_FLOOR_ID,
     ATTR_LABEL_ID,
-    CONF_ACTION,
     CONF_CONDITIONS,
-    CONF_DEVICE_ID,
-    STATE_UNAVAILABLE,
 )
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.debounce import Debouncer
@@ -28,7 +24,6 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.target import TargetSelection, async_extract_referenced_entity_ids
-from homeassistant.util import slugify
 from yarl import URL
 
 from .compat import vol
@@ -77,66 +72,15 @@ from homeassistant.helpers.typing import ConfigType
 
 from . import DOMAIN
 from .common import spoken_name
-from .const import CONF_DEVICE_LABELS, CONF_DEVICE_TRACKER, CONF_IN_USE_ENTITY, CONF_MOBILE_APP_ID, IN_USE_SENSOR_IDS
+from .const import CONF_USER_ID
+from .device import ATTR_APP_VERSION, ATTR_OS_NAME, ATTR_OS_VERSION, MOBILE_APP_DOMAIN, Devices
 from .model import ConditionVariables, SelectionRule
 
 if TYPE_CHECKING:
     from homeassistant.helpers.device_registry import DeviceEntry, DeviceRegistry
 
-# avoid importing from homeassistant.components.mobile_app.const and triggering dependency chain
-
-CONF_USER_ID = "user_id"
-ATTR_OS_NAME = "os_name"
-ATTR_OS_VERSION = "os_version"
-ATTR_APP_VERSION = "app_version"
-ATTR_DEVICE_NAME = "device_name"
-ATTR_MANUFACTURER = "manufacturer"
-ATTR_MODEL = "model"
-
-MOBILE_APP_DOMAIN = "mobile_app"
 
 _LOGGER = logging.getLogger(__name__)
-
-
-@dataclass
-class TrackedDeviceDetails:
-    device_id: str
-    device_labels: list[str] | None = None
-    mobile_app_id: str | None = None
-    device_name: str | None = None
-    device_tracker: str | None = None
-    action: str | None = None
-    user_id: str | None = None
-    area_id: str | None = None
-    manufacturer: str | None = None
-    model: str | None = None
-    os_name: str | None = None
-    os_version: str | None = None
-    app_version: str | None = None
-    identifiers: set[tuple[str, str]] | None = None
-    in_use_entity: str | None = None
-
-    def as_dict(self) -> dict[str, str | list[str] | None]:
-        return {
-            CONF_MOBILE_APP_ID: self.mobile_app_id,
-            ATTR_DEVICE_NAME: self.device_name,
-            CONF_DEVICE_ID: self.device_id,
-            CONF_USER_ID: self.user_id,
-            CONF_DEVICE_TRACKER: self.device_tracker,
-            CONF_ACTION: self.action,
-            ATTR_OS_NAME: self.os_name,
-            ATTR_OS_VERSION: self.os_version,
-            ATTR_APP_VERSION: self.app_version,
-            ATTR_MANUFACTURER: self.manufacturer,
-            ATTR_MODEL: self.model,
-            CONF_DEVICE_LABELS: self.device_labels,
-            CONF_IN_USE_ENTITY: self.in_use_entity,
-        }
-
-    def __eq__(self, other: object) -> bool:
-        """Test support"""
-        as_dict = getattr(other, "as_dict", None)
-        return other is not None and callable(as_dict) and as_dict() == self.as_dict()
 
 
 @dataclass
@@ -150,46 +94,6 @@ class TargetSelectorResolution:
 
     def has_missing(self) -> bool:
         return bool(self.missing_areas or self.missing_floors or self.missing_labels)
-
-
-def companion_sensor_id(unique_id: str | None) -> str | None:
-    """The sensor's own id in the Companion app, from a `mobile_app` entity's unique id
-
-    mobile_app registers each sensor as `<webhook_id>_<sensor id>`, and a webhook id is
-    hex, so has no underscore of its own
-    """
-    if not unique_id or "_" not in unique_id:
-        return None
-    return unique_id.split("_", 1)[1]
-
-
-def ha_device_info(entry_id: str) -> dr.DeviceInfo:
-    """Home Assistant device-registry DeviceInfo for the single 'SuperNotify' device.
-
-    Groups the platform entities in binary_sensor.py/sensor.py/switch.py (scenario/recipient
-    state and control, notification/failure counters) under one device in the HA device
-    registry. Unrelated to `TrackedDeviceDetails` above, which describes a discovered mobile_app
-    device for targeting.
-    """
-    return dr.DeviceInfo(
-        identifiers={(DOMAIN, entry_id)},
-        name="Supernotify",
-        manufacturer="Supernotify",
-        entry_type=dr.DeviceEntryType.SERVICE,
-    )
-
-
-def ha_transport_device_info(entry_id: str, name: str, title: str) -> dr.DeviceInfo:
-    """Home Assistant device-registry DeviceInfo for one transport, as a service, holding its
-    switch and its deliveries', in its subentry - as the SMTP integration has a service device
-    for each mail server"""
-    return dr.DeviceInfo(
-        identifiers={(DOMAIN, f"{entry_id}_transport_{name}")},
-        name=title,
-        manufacturer="Supernotify",
-        model="Transport",
-        entry_type=dr.DeviceEntryType.SERVICE,
-    )
 
 
 def _describe_unsubscribe(unsub: Callable[[], Any]) -> str:
@@ -215,10 +119,7 @@ class HomeAssistantAPI:
         self._stores: dict[str, Store[Any]] = {}
         self._service_info: dict[tuple[str, str], Any] = {}
         self.unsubscribes: list[CALLBACK_TYPE] = []
-        self._mobile_apps_by_tracker: dict[str, TrackedDeviceDetails] = {}
-        self._mobile_apps_by_app_id: dict[str, TrackedDeviceDetails] = {}
-        self._mobile_apps_by_device_id: dict[str, TrackedDeviceDetails] = {}
-        self._mobile_apps_by_user_id: dict[str, list[TrackedDeviceDetails]] = {}
+        self.devices: Devices = Devices(self)
 
     def initialize(self) -> None:
         """Read Home Assistant's name and language, check its URLs, and find its mobile apps"""
@@ -229,7 +130,7 @@ class HomeAssistantAPI:
         if self._url(prefer_external=True) is None:
             _LOGGER.warning("SUPERNOTIFY External hass url not available, defaulting to internal url")
 
-        self.build_mobile_app_cache()
+        self.devices.build_mobile_app_cache()
 
         _LOGGER.debug(
             "SUPERNOTIFY Configured for HomeAssistant instance %s at %s , %s",
@@ -306,9 +207,9 @@ class HomeAssistantAPI:
         def on_device(event: Event) -> None:
             device_id: str | None = event.data.get("device_id")
             if event.data.get("action") == "remove":
-                relevant: bool = device_id in self._mobile_apps_by_device_id
+                relevant: bool = device_id is not None and self.devices.mobile_app_by_device_id(device_id) is not None
             else:
-                dev_reg: DeviceRegistry | None = self._device_registry()
+                dev_reg: DeviceRegistry | None = self.device_registry()
                 device = dev_reg.async_get(device_id) if dev_reg and device_id else None
                 relevant = device is not None and any(i and i[0] == MOBILE_APP_DOMAIN for i in device.identifiers)
             if relevant:
@@ -392,12 +293,12 @@ class HomeAssistantAPI:
         A mobile app's `notify.mobile_app_<x>` is a legacy notify action, not a registered
         entity, so it's identified from the mobile app cache instead.
         """
-        entity_registry: EntityRegistry | None = self._entity_registry()
+        entity_registry: EntityRegistry | None = self.entity_registry()
         if entity_registry:
             reg_entry: RegistryEntry | None = entity_registry.async_get(entity_id) if entity_registry else None
             if reg_entry:
                 return reg_entry.platform
-        if entity_id.startswith("notify.") and self.mobile_app_by_id(entity_id) is not None:
+        if entity_id.startswith("notify.") and self.devices.mobile_app_by_id(entity_id) is not None:
             return MOBILE_APP_DOMAIN
         return None
 
@@ -444,7 +345,7 @@ class HomeAssistantAPI:
 
     def config_entry_title_for_entity(self, entity_id: str) -> str | None:
         """The title of the config entry that registered this entity, if any."""
-        entity_registry: EntityRegistry | None = self._entity_registry()
+        entity_registry: EntityRegistry | None = self.entity_registry()
         reg_entry: RegistryEntry | None = entity_registry.async_get(entity_id) if entity_registry else None
         if reg_entry is None or reg_entry.config_entry_id is None:
             return None
@@ -453,7 +354,7 @@ class HomeAssistantAPI:
 
     def device_for_entity(self, entity_id: str) -> str | None:
         """The device this entity belongs to, if any."""
-        entity_registry: EntityRegistry | None = self._entity_registry()
+        entity_registry: EntityRegistry | None = self.entity_registry()
         reg_entry: RegistryEntry | None = entity_registry.async_get(entity_id) if entity_registry else None
         return reg_entry.device_id if reg_entry else None
 
@@ -465,7 +366,7 @@ class HomeAssistantAPI:
         state: State | None = self._hass.states.get(entity_id)
         if state:
             names.append(state.name)
-        entity_registry: EntityRegistry | None = self._entity_registry()
+        entity_registry: EntityRegistry | None = self.entity_registry()
         reg_entry: RegistryEntry | None = entity_registry.async_get(entity_id) if entity_registry else None
         if reg_entry:
             names.extend(a for a in reg_entry.aliases if isinstance(a, str))
@@ -514,7 +415,7 @@ class HomeAssistantAPI:
         `device_model_select` optionally filters by the backing device's model (e.g.
         `{"exclude": ["Speaker Group"]}`), same include/exclude rule shape used elsewhere.
         """
-        entity_registry = self._entity_registry()
+        entity_registry = self.entity_registry()
         if not entity_registry:
             return []
         entries: list[RegistryEntry] = [
@@ -790,7 +691,7 @@ class HomeAssistantAPI:
     def smtp_recipients(self) -> dict[str, str]:
         """E-mail address of each recipient set up in Home Assistant's SMTP integration, to its notify entity"""
         recipients: dict[str, str] = {}
-        registry: er.EntityRegistry | None = self._entity_registry()
+        registry: er.EntityRegistry | None = self.entity_registry()
         if registry is None or not self.hass_avail("config_entries"):
             return recipients
         try:
@@ -1031,84 +932,6 @@ class HomeAssistantAPI:
         """Remove a repair raised by raise_issue(), if it's there"""
         ir.async_delete_issue(self._hass, DOMAIN, issue_id)
 
-    def mobile_app_by_tracker(self, device_tracker: str) -> TrackedDeviceDetails | None:
-        """The mobile app with this device_tracker entity, if any"""
-        return self._mobile_apps_by_tracker.get(device_tracker)
-
-    def mobile_app_by_id(self, mobile_app_id: str) -> TrackedDeviceDetails | None:
-        """The mobile app with this id, e.g. `mobile_app_pixel`, or its notify action, `notify.mobile_app_pixel`"""
-        mobile_app_id = (
-            mobile_app_id.replace("notify.", "", 1) if mobile_app_id.startswith("notify.") else mobile_app_id
-        )
-        return self._mobile_apps_by_app_id.get(mobile_app_id)
-
-    def mobile_app_by_device_id(self, device_id: str) -> TrackedDeviceDetails | None:
-        """The mobile app of this device, if any"""
-        return self._mobile_apps_by_device_id.get(device_id)
-
-    def mobile_app_by_user_id(self, user_id: str) -> list[TrackedDeviceDetails] | None:
-        """The mobile apps registered by this Home Assistant user, if any"""
-        return self._mobile_apps_by_user_id.get(user_id)
-
-    def build_mobile_app_cache(self) -> None:
-        """All enabled mobile apps"""
-        entity_registry: EntityRegistry | None = self._entity_registry()
-        if not entity_registry:
-            _LOGGER.warning("SUPERNOTIFY Unable to discover mobile apps - no entity registry found")
-            return
-
-        # rebuilt from scratch, so a device that has gone, or been re-paired under a new name, goes too
-        self._mobile_apps_by_tracker.clear()
-        self._mobile_apps_by_app_id.clear()
-        self._mobile_apps_by_device_id.clear()
-        self._mobile_apps_by_user_id.clear()
-        found: int = 0
-        complete: int = 0
-        for mobile_app_info in self.discover_devices(MOBILE_APP_DOMAIN):
-            try:
-                mobile_app_id: str = f"mobile_app_{slugify(mobile_app_info.device_name)}"
-                device_tracker: str | None = None
-                notify_action: str | None = None
-                if self.has_service("notify", mobile_app_id):
-                    notify_action = f"notify.{mobile_app_id}"
-                else:
-                    _LOGGER.debug("SUPERNOTIFY No notify action <%s>, so not a notifiable mobile app", mobile_app_id)
-
-                in_use_entity: str | None = None
-                registry_entries = entity_registry.entities.get_entries_for_device_id(mobile_app_info.device_id)
-                for reg_entry in registry_entries:
-                    if reg_entry.platform == "mobile_app" and reg_entry.domain == "device_tracker":
-                        device_tracker = reg_entry.entity_id
-                    elif (
-                        reg_entry.platform == "mobile_app"
-                        and reg_entry.domain == "binary_sensor"
-                        and not reg_entry.disabled_by
-                        and companion_sensor_id(reg_entry.unique_id) in IN_USE_SENSOR_IDS
-                    ):
-                        in_use_entity = reg_entry.entity_id
-
-                if device_tracker and notify_action:
-                    complete += 1
-
-                mobile_app_info.mobile_app_id = mobile_app_id
-                mobile_app_info.device_tracker = device_tracker
-                mobile_app_info.action = notify_action
-                mobile_app_info.in_use_entity = in_use_entity
-
-                found += 1
-                self._mobile_apps_by_app_id[mobile_app_id] = mobile_app_info
-                self._mobile_apps_by_device_id[mobile_app_info.device_id] = mobile_app_info
-                if device_tracker:
-                    self._mobile_apps_by_tracker[device_tracker] = mobile_app_info
-                if mobile_app_info.user_id is not None:
-                    self._mobile_apps_by_user_id.setdefault(mobile_app_info.user_id, [])
-                    self._mobile_apps_by_user_id[mobile_app_info.user_id].append(mobile_app_info)
-
-            except Exception as e:
-                _LOGGER.error("SUPERNOTIFY Failure examining device %s: %s", mobile_app_info, e)
-
-        _LOGGER.info("SUPERNOTIFY Found %s enabled mobile app devices, %s complete config", found, complete)
-
     def device_config_info(self, device: DeviceEntry) -> dict[str, str | None]:
         """A device's OS name and version, app version and user, from the config entry that registered it"""
         results: dict[str, str | None] = {
@@ -1130,126 +953,7 @@ class HomeAssistantAPI:
                     results[attr] = config_entry.data.get(attr) or value
         return results
 
-    def discover_devices(
-        self,
-        discover_domain: str,
-        device_model_select: SelectionRule | None = None,
-        device_manufacturer_select: SelectionRule | None = None,
-        device_os_select: SelectionRule | None = None,
-        device_area_select: SelectionRule | None = None,
-        device_label_select: SelectionRule | None = None,
-    ) -> list[TrackedDeviceDetails]:
-        """Enabled devices registered by this integration, e.g. `mobile_app`, that every given
-        selection rule matches, by model, manufacturer, OS, area and labels"""
-        devices: list[TrackedDeviceDetails] = []
-        dev_reg: DeviceRegistry | None = self._device_registry()
-        if dev_reg is None or not hasattr(dev_reg, "devices"):
-            _LOGGER.warning("SUPERNOTIFY Unable to discover devices for %s - no device registry found", discover_domain)
-            return []
-
-        all_devs = enabled_devs = found_devs = skipped_devs = 0
-        all_ha_devices: Iterable[DeviceEntry]
-        if isinstance(dev_reg.devices, Mapping):
-            # 2026.8 HA and prior
-            all_ha_devices = dev_reg.devices.values()
-        else:
-            all_ha_devices = dev_reg.devices
-        for dev in all_ha_devices:
-            all_devs += 1
-
-            if dev.disabled:
-                _LOGGER.debug("SUPERNOTIFY Excluded disabled device %s", dev.name)
-            else:
-                enabled_devs += 1
-                for identifier in dev.identifiers:
-                    if identifier and len(identifier) > 1 and identifier[0] == discover_domain:
-                        _LOGGER.debug("SUPERNOTIFY Discovered %s device %s for id %s", dev.model, dev.name, identifier)
-                        found_devs += 1
-                        if dev.entry_type == dr.DeviceEntryType.SERVICE:
-                            # an integration's own account or hub device, such as alexa_devices' one per
-                            # Amazon account, which isn't something its actions can send to
-                            _LOGGER.info(
-                                "SUPERNOTIFY Skipped %s device %s, a service device not a notification target",
-                                discover_domain,
-                                dev.id,
-                            )
-                            skipped_devs += 1
-                            continue
-                        if device_model_select is not None and not device_model_select.match(dev.model):
-                            _LOGGER.debug("SUPERNOTIFY Skipped dev %s, no model %s match", dev.name, dev.model)
-                            skipped_devs += 1
-                            continue
-                        if device_manufacturer_select is not None and not device_manufacturer_select.match(
-                            dev.manufacturer
-                        ):
-                            _LOGGER.debug(
-                                "SUPERNOTIFY Skipped dev %s, no manufacturer %s match", dev.name, dev.manufacturer
-                            )
-                            skipped_devs += 1
-                            continue
-                        device_config_info = self.device_config_info(dev)
-                        if device_os_select is not None and not device_os_select.match(
-                            device_config_info[ATTR_OS_NAME]
-                        ):
-                            _LOGGER.debug(
-                                "SUPERNOTIFY Skipped dev %s, no OS %s match", dev.name, device_config_info[ATTR_OS_NAME]
-                            )
-                            skipped_devs += 1
-                            continue
-                        if device_area_select is not None and not device_area_select.match(dev.area_id):
-                            _LOGGER.debug("SUPERNOTIFY Skipped dev %s, no area %s match", dev.name, dev.area_id)
-                            skipped_devs += 1
-                            continue
-                        if device_label_select is not None and not device_label_select.match(dev.labels):
-                            _LOGGER.debug("SUPERNOTIFY Skipped dev %s, no label %s match", dev.name, dev.labels)
-                            skipped_devs += 1
-                            continue
-                        devices.append(
-                            TrackedDeviceDetails(
-                                device_id=dev.id,
-                                device_name=dev.name,
-                                manufacturer=dev.manufacturer,
-                                model=dev.model,
-                                area_id=dev.area_id,
-                                user_id=device_config_info[ATTR_USER_ID],
-                                os_name=device_config_info[ATTR_OS_NAME],
-                                os_version=device_config_info[ATTR_OS_VERSION],
-                                app_version=device_config_info[ATTR_APP_VERSION],
-                                device_labels=list(dev.labels) if dev.labels else [],
-                                identifiers=dev.identifiers,
-                            )
-                        )
-
-                    elif identifier:
-                        # HomeKit has triples for identifiers, other domains may behave similarly
-                        _LOGGER.debug("SUPERNOTIFY Ignoring device %s id: %s", dev.name, identifier)
-                    else:
-                        _LOGGER.debug("SUPERNOTIFY Unexpected %s device %s without id", dev.model, dev.name)
-
-        _LOGGER.debug("SUPERNOTIFY %s device discovery, all=%s, enabled=%s", discover_domain, all_devs, enabled_devs)
-        _LOGGER.debug(
-            "SUPERNOTIFY %s device discovery, skipped=%s, found=%s", discover_domain, skipped_devs, found_devs
-        )
-
-        return devices
-
-    def domain_for_device(self, device_id: str, domains: list[str]) -> str | None:
-        """The first of these domains that the device is registered by, if any"""
-        device_registry: DeviceRegistry | None = self._device_registry()
-        if device_registry:
-            device: DeviceEntry | None = self.find_device(device_id)
-            if device:
-                matching_domains = [d for d, _id in device.identifiers if d in domains]
-                if matching_domains:
-                    # TODO: limited to first domain found, unlikely to be more
-                    return matching_domains[0]
-            _LOGGER.warning(
-                "SUPERNOTIFY A target that looks like a device_id can't be matched to supported integration: %s",
-                device_id,
-            )
-        return None
-
-    def _entity_registry(self) -> er.EntityRegistry | None:
+    def entity_registry(self) -> er.EntityRegistry | None:
         """Home Assistant's entity registry, or None where there's none, as with a mock hass in tests"""
         try:
             return er.async_get(self._hass)
@@ -1257,7 +961,7 @@ class HomeAssistantAPI:
             _LOGGER.warning("SUPERNOTIFY Unable to get entity registry: %s", e)
             return None
 
-    def _device_registry(self) -> dr.DeviceRegistry | None:
+    def device_registry(self) -> dr.DeviceRegistry | None:
         """Home Assistant's device registry, or None where there's none, as with a mock hass in tests"""
         try:
             return dr.async_get(self._hass)
@@ -1267,7 +971,7 @@ class HomeAssistantAPI:
 
     def find_device(self, device_id: str) -> DeviceEntry | None:
         """The device with this id, if any"""
-        reg: DeviceRegistry | None = self._device_registry()
+        reg: DeviceRegistry | None = self.device_registry()
         if reg is None:
             return None
         try:
@@ -1275,21 +979,6 @@ class HomeAssistantAPI:
         except TypeError:
             # older HA
             return cast("DeviceEntry|None", reg.async_get(device_id))
-
-    def device_unavailable(self, device_id: str) -> bool:
-        """True if the device has entities with a state and every one is `unavailable`, which is how an
-        integration shows a device it can't reach at the moment, such as an Echo that is switched off"""
-        entity_registry: er.EntityRegistry | None = self._entity_registry()
-        if entity_registry is None:
-            return False
-        states = [self.get_state(e.entity_id) for e in entity_registry.entities.get_entries_for_device_id(device_id)]
-        known: list[str] = [s.state for s in states if s is not None]
-        return bool(known) and all(state == STATE_UNAVAILABLE for state in known)
-
-    def is_own_device(self, device_id: str) -> bool:
-        """True if `device_id` is this integration's own 'SuperNotify' device (see `ha_device_info`)"""
-        device = self.find_device(device_id)
-        return device is not None and any(domain == DOMAIN for domain, _identifier in device.identifiers)
 
     async def mqtt_available(self, raise_on_error: bool = True) -> bool:
         """Whether MQTT is set up and connected, waiting for it if it's still starting"""

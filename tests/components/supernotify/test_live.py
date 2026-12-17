@@ -142,7 +142,7 @@ async def test_start_to_given_targets_as_given(hass: HomeAssistant) -> None:
 
 async def test_start_to_phones_picked_on_the_form(hass: HomeAssistant) -> None:
     house = await _house(hass)
-    pixel = _engine(hass).context.hass_api.mobile_app_by_id(PIXEL)
+    pixel = _engine(hass).context.hass_api.devices.mobile_app_by_id(PIXEL)
     assert pixel is not None
 
     # the action form's target picker gives people and phones by device

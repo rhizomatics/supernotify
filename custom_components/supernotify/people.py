@@ -63,7 +63,8 @@ if TYPE_CHECKING:
     from homeassistant.core import Context, State
 
     from .binary_sensor import SupernotifyRecipientBinarySensor
-    from .hass_api import HomeAssistantAPI, TrackedDeviceDetails
+    from .device import TrackedDeviceDetails
+    from .hass_api import HomeAssistantAPI
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -496,7 +497,7 @@ class PeopleRegistry:
 
     def refresh_mobile_devices(self) -> None:
         """Rediscover every recipient's mobile devices, after one was added, removed, re-paired or renamed"""
-        self.hass_api.build_mobile_app_cache()
+        self.hass_api.devices.build_mobile_app_cache()
         for recipient in self.people.values():
             recipient.resolve_mobile_devices(self)
             self.async_refresh_entity(recipient.name)
@@ -686,4 +687,4 @@ class PeopleRegistry:
 
     def mobile_devices_for_user(self, user_id: str) -> list[TrackedDeviceDetails]:
         """Auto detect mobile_app targets for a HA user, with no Person entity required."""
-        return self.hass_api.mobile_app_by_user_id(user_id) or []
+        return self.hass_api.devices.mobile_app_by_user_id(user_id) or []

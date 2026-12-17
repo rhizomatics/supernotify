@@ -22,7 +22,8 @@ from custom_components.supernotify.const import (
     CONF_SEND_WHEN_IDLE,
     SUBENTRY_TYPE_RECIPIENT,
 )
-from custom_components.supernotify.hass_api import HomeAssistantAPI, companion_sensor_id
+from custom_components.supernotify.device import companion_sensor_id
+from custom_components.supernotify.hass_api import HomeAssistantAPI
 from custom_components.supernotify.notification import Notification
 from custom_components.supernotify.people import Recipient
 from custom_components.supernotify.schema import MOBILE_DEVICE_SCHEMA
@@ -158,7 +159,9 @@ def _add_sensor(hass_api: HomeAssistantAPI, device_name: str, sensor_id: str, **
     hass = hass_api._hass
     slug = device_name.lower().replace(" ", "_")
     device = next(
-        d for d in hass_api.mobile_app_by_user_id(_user_id(hass)) or [] if d.mobile_app_id == f"mobile_app_{slug}"
+        d
+        for d in hass_api.devices.mobile_app_by_user_id(_user_id(hass)) or []
+        if d.mobile_app_id == f"mobile_app_{slug}"
     )
     entry = er.async_get(hass).async_get_or_create(
         "binary_sensor",
@@ -169,7 +172,7 @@ def _add_sensor(hass_api: HomeAssistantAPI, device_name: str, sensor_id: str, **
         device_id=device.device_id,
         **kwargs,
     )
-    hass_api.build_mobile_app_cache()
+    hass_api.devices.build_mobile_app_cache()
     return entry.entity_id
 
 
@@ -191,7 +194,7 @@ async def test_in_use_sensor_discovered(hass: HomeAssistant) -> None:
     # nor is a sensor switched off in Home Assistant, as it has no state
     _add_sensor(ctx.hass_api, "Bobs Tablet", "active", disabled_by=er.RegistryEntryDisabler.USER)
 
-    devices = {d.mobile_app_id: d for d in ctx.hass_api.mobile_app_by_user_id(_user_id(hass)) or []}
+    devices = {d.mobile_app_id: d for d in ctx.hass_api.devices.mobile_app_by_user_id(_user_id(hass)) or []}
     assert devices["mobile_app_bobs_laptop"].in_use_entity == laptop_sensor
     assert devices["mobile_app_bobs_watch"].in_use_entity == watch_sensor
     assert devices["mobile_app_bobs_phone"].in_use_entity is None

@@ -859,7 +859,7 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         """The recipient's discovered mobile devices that can be notified, and any already
         configured for them that weren't discovered"""
         hass_api = HomeAssistantAPI(self.hass)
-        hass_api.build_mobile_app_cache()
+        hass_api.devices.build_mobile_app_cache()
         registry = PeopleRegistry([], hass_api)
         user_id = self._recipient.get(CONF_USER_ID)
         person = self._recipient.get(CONF_PERSON)

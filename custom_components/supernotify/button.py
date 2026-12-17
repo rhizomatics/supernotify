@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
 
-from .hass_api import ha_device_info
+from .device import ha_device_info
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

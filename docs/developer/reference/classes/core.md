@@ -25,3 +25,7 @@ description: Class descriptions for classes in Supernotify for Home Assistant
 ::: custom_components.supernotify.hass_api.HomeAssistantAPI
     handler: python
     heading_level: 2
+
+::: custom_components.supernotify.device.Devices
+    handler: python
+    heading_level: 2

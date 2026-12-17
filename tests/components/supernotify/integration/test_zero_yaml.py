@@ -102,7 +102,7 @@ async def test_notify_targets_floor_and_area_with_default_deliveries_via_own_dev
     hass: HomeAssistant, town_house: House
 ) -> None:
     """Targeting the integration's own 'SuperNotify' device alongside a real target is a
-    request to also apply every default delivery's own target - see HomeAssistantAPI.is_own_device.
+    request to also apply every default delivery's own target - see Devices.is_own_device.
     """
     await town_house.assert_e2e(
         f"""
