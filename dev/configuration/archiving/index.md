@@ -52,9 +52,35 @@ Key fields to check if something doesn't seem right:
 - `selected_deliveries` - what was selected by the action, scenarios or delivery configuration
 - `delivery_provenance` - which source switched each delivery on or off: `default`, `call`, `scenario:<name>` or `recipient:<name>`, under `enabled_by` / `disabled_by`
 - `deliveries` - what happened to each delivery: `success`, `error` or `suppressed` for each message sent, with the action calls made and any that failed, or `skipped` with the reason if nothing was sent
+- `source` - what sent the notification and what it's about, where the caller said, see [Source](#source)
 - `target` - the target the notification asked for, with recipient notify entities turned into their recipient
 - `unassigned_targets` - targets asked for that no delivery sent to, including recipients none of whose own targets were used
 - `enabled_scenarios` and `occupancy` - the scenarios that applied, and who was in or out
+
+## Source
+
+Where a notification was sent with a [`source`](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#saying-where-a-notification-came-from), it's in the archive, without needing diagnostics, and in every reply of `enquire_archive` except the `daily` counts. It's always in the full form, with only what was given, or is known of the entities:
+
+```json
+"source": {
+  "caller": {
+    "integration": "camera_autonotify"
+  },
+  "origin": {
+    "entity_id": "camera.drive_reolink",
+    "integration": "reolink",
+    "entity_name": "Drive Reolink",
+    "area_name": "Front Garden"
+  },
+  "external_event": {
+    "system": "frigate",
+    "id": "1607123955.475377-mxklsc",
+    "type": "review"
+  }
+}
+```
+
+It's separate from `original_context` and `original_trace`, which are Home Assistant's own record of what was running.
 
 ## Diagnostics
 

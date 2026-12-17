@@ -106,6 +106,79 @@ Notifications are checked for duplicates based on a selected policy. This can al
 
 See [Duplicate Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) for more information.
 
+## Saying Where a Notification Came From
+
+Use `source` to say what sent a notification, and what it's about. It's optional, and most useful from an integration, blueprint or script that sends notifications on behalf of something else.
+
+```yaml
+  - action: supernotify.notify
+    data:
+        message: Someone is walking up the drive
+        source:
+            integration: camera_autonotify
+            entity_id: camera.drive_reolink
+            external_event:
+                system: frigate
+                type: review
+                id: "1607123955.475377-mxklsc"
+```
+
+It's kept in the [archive](https://supernotify.rhizomatics.org.uk/latest/configuration/archiving/#source), so `enquire_archive` and [Assist](https://supernotify.rhizomatics.org.uk/latest/usage/assist/index.md) can tell what sent a notification, and is available to [conditions](https://supernotify.rhizomatics.org.uk/latest/configuration/conditions/#source) as `notification_source`. It's never sent on to a transport. A [live activity](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md) can be started with one too.
+
+### Short Forms
+
+| Source                                               | Meaning                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `source: camera_autonotify`                          | The integration that sent the notification                                      |
+| `source: sensor.leak_detection`                      | The entity it's about. Anything with a `.` is taken as an entity                |
+| `source:` with `integration`, `entity_id` and `name` | The integration that sent it, and the entity, or just the name, that it's about |
+
+### Full Form
+
+Where what sent the notification has an entity of its own, such as an automation, use `caller` for what sent it and `origin` for what it's about:
+
+```yaml
+  - action: supernotify.notify
+    data:
+        message: Alarm set to away
+        source:
+            caller:
+                integration: automation
+                entity_id: automation.alarm_panel_arm_for_away
+            origin:
+                entity_id: binary_sensor.panel_button_a
+            event:
+                event_id: pir_fired
+                time_fired: "2026-12-17T17:10:08.374614+00:00"
+```
+
+| Key              | Contents                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| `caller`         | What sent the notification: any of `integration`, `entity_id` and `name`                      |
+| `origin`         | What it's about: any of `integration`, `entity_id` and `name`                                 |
+| `external_event` | An event in another system, like Frigate: its `system` and `id`, and optionally its `type`    |
+| `event`          | A Home Assistant event: the type of event as `event_id`, and optionally when, as `time_fired` |
+
+`external_event` and `event` can also be used with the short form. They point to an event, so that whatever reads the archive can look it up, and don't hold what the event said.
+
+For an `entity_id`, Supernotify adds the entity's integration, name and area as they are at the time, as `integration`, `entity_name` and `area_name`.
+
+### What's Allowed
+
+`source` often holds values from outside Home Assistant, so only these are accepted:
+
+- `integration` and `entity_id` must be valid for Home Assistant, though don't have to exist
+- `system`, `type`, `id` and `event_id` are letters, digits and `.` `_` `:` `-`, starting with a letter or digit, with up to 128 characters for the external event's `id` and 64 for the others
+- Names are cut to 100 characters on a single line, without any characters used for HTML, links or templates
+
+Anything else is left out, with a warning in the log, and the notification is sent without it. An empty `source` is the same as none.
+
+Note
+
+`source` is what the caller says it is, and isn't checked, so don't rely on it for security.
+
+A `source` that's meant for the transport, for example to choose a TV input, goes in `extra_data`.
+
 ## Controlling Delivery Selection
 
 Delivery selection can be passed in the `data` of an action call using the `delivery_selection` key, or implied from the *shape* of the `delivery:` key itself. It can be set to one of three values:

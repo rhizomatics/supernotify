@@ -498,6 +498,7 @@
       },
       "additionalProperties": false
     },
+    "source": {},
     "dry_run": {
       "type": "string",
       "enum": [

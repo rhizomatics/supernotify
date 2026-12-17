@@ -1032,6 +1032,9 @@ data:
   message: Preheating
   icon: mdi:stove
   url: /dashboard-kitchen
+  source:
+    integration: appliance_autonotify
+    entity_id: sensor.oven_phase
 ```
 
 ```yaml
@@ -1086,6 +1089,7 @@ A time from the form's date and time picker, with no timezone, is taken as Home 
 - **Targets only on the start.** With none, it goes to every person's phones that can show one: iPhones and iPads from iOS 17.2, Macs, and Android phones (older Android shows an ordinary notification with a bar, updated in place). Given targets, people, or phones picked as devices or named as `mobile_app_` actions, are used as given. Updates and the end always go to the phones the start reached.
 - **Not to devices nobody is using.** As for a notification, a person's device whose in-use sensor is `off`, like a sleeping Mac, is left out, unless it's set to `send_when_idle`, or the start has `include_idle_devices: true`. See [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use). A snoozed device is left out too.
 - **Always quiet.** A live activity never makes a sound. For an alert at the start or end, send an ordinary `supernotify.notify` beside it.
+- **A source, only on the start.** `source` says what started it and what it's about, as for [a notification](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#saying-where-a-notification-came-from). It's shown by `live_status` and in the log for the start, and never sent to a phone.
 - **Not a notification.** Live calls skip deliveries, scenarios, the duplicate check and the archive. Follow them in the trace of the automation or script that made them, or the log: each start is logged at `INFO` with the devices it went to, and why any others were left out, as a warning if that leaves none, and each end with when it closes.
 - **Updates wait while it opens.** For 3 minutes after a start, updates are held and only the latest is sent, since until an iPhone reports the new activity, Home Assistant sends each update as another start.
 - **Ending.** With a `message` that's new, the final message stays for 30 seconds before it's closed, or for its `grace_period`. With nothing new, or a `grace_period` of `0`, it closes at once, as suits an end told by an ordinary notification. An update after the end is ignored.
@@ -1383,6 +1387,79 @@ Notifications are checked for duplicates based on a selected policy. This can al
 ```
 
 See [Duplicate Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) for more information.
+
+## Saying Where a Notification Came From
+
+Use `source` to say what sent a notification, and what it's about. It's optional, and most useful from an integration, blueprint or script that sends notifications on behalf of something else.
+
+```yaml
+  - action: supernotify.notify
+    data:
+        message: Someone is walking up the drive
+        source:
+            integration: camera_autonotify
+            entity_id: camera.drive_reolink
+            external_event:
+                system: frigate
+                type: review
+                id: "1607123955.475377-mxklsc"
+```
+
+It's kept in the [archive](https://supernotify.rhizomatics.org.uk/latest/configuration/archiving/#source), so `enquire_archive` and [Assist](https://supernotify.rhizomatics.org.uk/latest/usage/assist/index.md) can tell what sent a notification, and is available to [conditions](https://supernotify.rhizomatics.org.uk/latest/configuration/conditions/#source) as `notification_source`. It's never sent on to a transport. A [live activity](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md) can be started with one too.
+
+### Short Forms
+
+| Source                                               | Meaning                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `source: camera_autonotify`                          | The integration that sent the notification                                      |
+| `source: sensor.leak_detection`                      | The entity it's about. Anything with a `.` is taken as an entity                |
+| `source:` with `integration`, `entity_id` and `name` | The integration that sent it, and the entity, or just the name, that it's about |
+
+### Full Form
+
+Where what sent the notification has an entity of its own, such as an automation, use `caller` for what sent it and `origin` for what it's about:
+
+```yaml
+  - action: supernotify.notify
+    data:
+        message: Alarm set to away
+        source:
+            caller:
+                integration: automation
+                entity_id: automation.alarm_panel_arm_for_away
+            origin:
+                entity_id: binary_sensor.panel_button_a
+            event:
+                event_id: pir_fired
+                time_fired: "2026-12-17T17:10:08.374614+00:00"
+```
+
+| Key              | Contents                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| `caller`         | What sent the notification: any of `integration`, `entity_id` and `name`                      |
+| `origin`         | What it's about: any of `integration`, `entity_id` and `name`                                 |
+| `external_event` | An event in another system, like Frigate: its `system` and `id`, and optionally its `type`    |
+| `event`          | A Home Assistant event: the type of event as `event_id`, and optionally when, as `time_fired` |
+
+`external_event` and `event` can also be used with the short form. They point to an event, so that whatever reads the archive can look it up, and don't hold what the event said.
+
+For an `entity_id`, Supernotify adds the entity's integration, name and area as they are at the time, as `integration`, `entity_name` and `area_name`.
+
+### What's Allowed
+
+`source` often holds values from outside Home Assistant, so only these are accepted:
+
+- `integration` and `entity_id` must be valid for Home Assistant, though don't have to exist
+- `system`, `type`, `id` and `event_id` are letters, digits and `.` `_` `:` `-`, starting with a letter or digit, with up to 128 characters for the external event's `id` and 64 for the others
+- Names are cut to 100 characters on a single line, without any characters used for HTML, links or templates
+
+Anything else is left out, with a warning in the log, and the notification is sent without it. An empty `source` is the same as none.
+
+Note
+
+`source` is what the caller says it is, and isn't checked, so don't rely on it for security.
+
+A `source` that's meant for the transport, for example to choose a TV input, goes in `extra_data`.
 
 ## Controlling Delivery Selection
 
@@ -2153,9 +2230,35 @@ Key fields to check if something doesn't seem right:
 - `selected_deliveries` - what was selected by the action, scenarios or delivery configuration
 - `delivery_provenance` - which source switched each delivery on or off: `default`, `call`, `scenario:<name>` or `recipient:<name>`, under `enabled_by` / `disabled_by`
 - `deliveries` - what happened to each delivery: `success`, `error` or `suppressed` for each message sent, with the action calls made and any that failed, or `skipped` with the reason if nothing was sent
+- `source` - what sent the notification and what it's about, where the caller said, see [Source](#source)
 - `target` - the target the notification asked for, with recipient notify entities turned into their recipient
 - `unassigned_targets` - targets asked for that no delivery sent to, including recipients none of whose own targets were used
 - `enabled_scenarios` and `occupancy` - the scenarios that applied, and who was in or out
+
+## Source
+
+Where a notification was sent with a [`source`](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#saying-where-a-notification-came-from), it's in the archive, without needing diagnostics, and in every reply of `enquire_archive` except the `daily` counts. It's always in the full form, with only what was given, or is known of the entities:
+
+```json
+"source": {
+  "caller": {
+    "integration": "camera_autonotify"
+  },
+  "origin": {
+    "entity_id": "camera.drive_reolink",
+    "integration": "reolink",
+    "entity_name": "Drive Reolink",
+    "area_name": "Front Garden"
+  },
+  "external_event": {
+    "system": "frigate",
+    "id": "1607123955.475377-mxklsc",
+    "type": "review"
+  }
+}
+```
+
+It's separate from `original_context` and `original_trace`, which are Home Assistant's own record of what was running.
 
 ## Diagnostics
 
@@ -2302,19 +2405,20 @@ The [Bedtime](https://supernotify.rhizomatics.org.uk/latest/recipes/bedtime/inde
 
 `Scenario` and `Transport` conditions have access to everything that any other Home Assistant conditions can access, such as entities, templating etc. In addition, Supernotify makes additional variables automatically available:
 
-| Template Variable          | Description                                                                                                                                                                                                  | Default  |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| notification_priority      | Priority of current notification, explicitly selected or default                                                                                                                                             | `medium` |
-| notification_message       | Message of current notification                                                                                                                                                                              | *None*   |
-| notification_title         | Title of current notification                                                                                                                                                                                | *None*   |
-| applied_scenarios          | Scenarios explicitly selected in current notification call                                                                                                                                                   | `[]`     |
-| required_scenarios         | Scenarios a notification mandates to be enabled or else suppressed                                                                                                                                           | `[]`     |
-| constrain_scenarios        | Restricted list of scenarios                                                                                                                                                                                 | `[]`     |
-| occupancy                  | One or more occupancy states, e.g. ALL_HOME, LONE_HOME                                                                                                                                                       | `{}`     |
-| notification_data          | Additional `data` passed on notification action call                                                                                                                                                         | `{}`     |
-| notification_actions       | Ad-hoc `actions` passed on notification action call                                                                                                                                                          | `[]`     |
-| notification_action_groups | `action_groups` passed on notification action call, not ones added by a scenario                                                                                                                             | `[]`     |
-| camera                     | Camera of the notification, as `camera.entity_id` plus anything configured for it under `cameras:`, such as `camera.alias`. A camera chosen by a scenario is there for templates, but not yet for conditions | `{}`     |
+| Template Variable          | Description                                                                                                                                                                                                  | Default          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| notification_priority      | Priority of current notification, explicitly selected or default                                                                                                                                             | `medium`         |
+| notification_message       | Message of current notification                                                                                                                                                                              | *None*           |
+| notification_title         | Title of current notification                                                                                                                                                                                | *None*           |
+| applied_scenarios          | Scenarios explicitly selected in current notification call                                                                                                                                                   | `[]`             |
+| required_scenarios         | Scenarios a notification mandates to be enabled or else suppressed                                                                                                                                           | `[]`             |
+| constrain_scenarios        | Restricted list of scenarios                                                                                                                                                                                 | `[]`             |
+| occupancy                  | One or more occupancy states, e.g. ALL_HOME, LONE_HOME                                                                                                                                                       | `{}`             |
+| notification_data          | Additional `data` passed on notification action call                                                                                                                                                         | `{}`             |
+| notification_actions       | Ad-hoc `actions` passed on notification action call                                                                                                                                                          | `[]`             |
+| notification_action_groups | `action_groups` passed on notification action call, not ones added by a scenario                                                                                                                             | `[]`             |
+| camera                     | Camera of the notification, as `camera.entity_id` plus anything configured for it under `cameras:`, such as `camera.alias`. A camera chosen by a scenario is there for templates, but not yet for conditions | `{}`             |
+| notification_source        | What sent the notification and what it's about, see [Source](#source)                                                                                                                                        | *every key None* |
 
 These recipes demonstrate how the template variables can be used:
 
@@ -2324,6 +2428,21 @@ These recipes demonstrate how the template variables can be used:
 - [Send Buttons Only Where They Work](https://supernotify.rhizomatics.org.uk/latest/recipes/buttons_where_supported/index.md)
 
 Be aware of values that can be empty, and which can trip Jinja2 up with some checks. For example `{{ 'CRITICAL' in notification_title}}` will fail with a "not iterable" error if title is not set, which will be the case when the condition is validated at start up or if no title passed on a notification. This can be easily addressed with a filter, such as `{{ 'CRITICAL' in notification_title | trim}}`, or the `upper`,`lower` filters if checking for case.
+
+### Source
+
+`notification_source` has the [source](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#saying-where-a-notification-came-from) given for the notification, always in its full form whichever form was used. Every key is there, and is `None` if it wasn't given, so there's no need to check for it first:
+
+```yaml
+conditions: "{{ notification_source.caller.integration == 'camera_autonotify' }}"
+```
+
+| Block                                | Keys                                                           |
+| ------------------------------------ | -------------------------------------------------------------- |
+| `notification_source.caller`         | `integration`, `entity_id`, `name`, `entity_name`, `area_name` |
+| `notification_source.origin`         | `integration`, `entity_id`, `name`, `entity_name`, `area_name` |
+| `notification_source.external_event` | `system`, `type`, `id`                                         |
+| `notification_source.event`          | `event_id`, `time_fired`                                       |
 
 ## Debugging Conditions
 
@@ -2339,6 +2458,7 @@ The [Developer Tools Template Tab](https://www.home-assistant.io/docs/tools/dev-
 {% set occupancy = {} %}
 {% set notification_actions = [] %}
 {% set notification_action_groups = [] %}
+{% set notification_source = {'caller': {}, 'origin': {}, 'external_event': {}, 'event': {}} %}
 ```
 
 ## References
