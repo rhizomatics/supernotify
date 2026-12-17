@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigSubentryData, SubentryFlowResult
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
@@ -24,6 +25,7 @@ from .hass_setup_lib import register_mobile_app, serialize_form
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.device_registry import DeviceEntry
 
 PHONE_APP = "mobile_app_bobs_phone"
 TABLET_APP = "mobile_app_bobs_tablet"
@@ -95,24 +97,26 @@ def test_target_fields_reject_unrecognised_custom_target(custom: str) -> None:
 
 async def test_add_recipient(hass: HomeAssistant) -> None:
     hass_api = HomeAssistantAPI(hass)
-    register_mobile_app(hass_api, person="person.bob", device_name="Bobs Phone")
-    register_mobile_app(hass_api, person="person.bob", device_name="Bobs Tablet")
+    phone = register_mobile_app(hass_api, person="person.bob", device_name="Bobs Phone")
+    tablet = register_mobile_app(hass_api, person="person.bob", device_name="Bobs Tablet")
+    assert phone is not None
+    assert tablet is not None
     entry = await _entry(hass)
 
     result = await _start(hass, entry)
     assert result["step_id"] == "user"
     result = await _configure(hass, result, {"person": "person.bob"})
     assert result["step_id"] == "details"
-    assert {o["value"] for o in result["data_schema"].schema["mobile_devices"].config["options"]} == {
-        PHONE_APP,
-        TABLET_APP,
+    assert {o["value"]: o["label"] for o in result["data_schema"].schema["mobile_devices"].config["options"]} == {
+        phone.id: "Bobs Phone",
+        tablet.id: "Bobs Tablet",
     }
 
     details = {
         "email": "bob@example.com",
         "enabled": True,
         "mobile_discovery": True,
-        "mobile_devices": [PHONE_APP],
+        "mobile_devices": [phone.id],
         "custom_target": ["telegram_chat_id:12345"],
         "delivery_overrides": {"delivery": {"testing": {"enabled": False, "data": {"priority": "high"}}}},
     }
@@ -137,8 +141,8 @@ async def test_add_recipient(hass: HomeAssistant) -> None:
         "mobile_discovery": True,
         "target": {"telegram_chat_id": ["12345"]},
         "mobile_devices": [
-            {"mobile_app_id": PHONE_APP, "enabled": True},
-            {"mobile_app_id": TABLET_APP, "enabled": False},
+            {"device_id": phone.id, "mobile_app_id": PHONE_APP, "enabled": True},
+            {"device_id": tablet.id, "mobile_app_id": TABLET_APP, "enabled": False},
         ],
         "delivery": {"testing": {"enabled": False, "data": {"priority": "high"}}},
     }
@@ -469,3 +473,117 @@ async def test_recipients_retitled_in_home_assistant_language(hass: HomeAssistan
     by_key = {s.unique_id: s for s in _recipients(entry)}
     assert by_key["person.alice"].title == "Empfänger - Alice"
     assert by_key["person.bob"].title == "Empfänger - Bobby"
+
+
+def _phone(hass: HomeAssistant, name: str = "Bobs Phone") -> DeviceEntry:
+    device = register_mobile_app(HomeAssistantAPI(hass), person="person.bob", device_name=name)
+    assert device is not None
+    return device
+
+
+def _bob_with(*mobile_devices: dict[str, Any]) -> ConfigSubentryData:
+    return ConfigSubentryData(
+        data={"person": "person.bob", "mobile_devices": list(mobile_devices)},
+        subentry_type=SUBENTRY_TYPE_RECIPIENT,
+        title="Recipient - Bob",
+        unique_id="person.bob",
+    )
+
+
+@pytest.mark.parametrize(
+    "known_by",
+    [
+        {"mobile_app_id": PHONE_APP},
+        # as its notify action, regression: was taken for a second device, so the phone stayed switched on
+        {"mobile_app_id": f"notify.{PHONE_APP}"},
+        # regression: without a mobile_app_id, Supernotify didn't start
+        {"device_tracker": "device_tracker.bobs_phone"},
+    ],
+)
+async def test_yaml_mobile_devices_imported_by_device(hass: HomeAssistant, known_by: dict[str, str]) -> None:
+    phone = _phone(hass)
+    entry = await _entry(
+        hass,
+        {
+            "delivery": DELIVERY,
+            "recipients": [{"person": "person.bob", "mobile_devices": [{**known_by, "enabled": False}]}],
+        },
+    )
+
+    (subentry,) = _recipients(entry)
+    assert subentry.data["mobile_devices"] == [
+        {**known_by, "device_id": phone.id, "mobile_app_id": PHONE_APP, "enabled": False}
+    ]
+    recipient = entry.runtime_data.context.people_registry.people["person.bob"]
+    assert list(recipient.mobile_devices) == [PHONE_APP]
+    assert not recipient.enabled_mobile_devices
+
+
+async def test_stored_mobile_devices_identified_at_start(hass: HomeAssistant) -> None:
+    """Those stored before 2.22.0 gain their device, keeping their settings, and then aren't changed again"""
+    phone = _phone(hass)
+    stored = {"mobile_app_id": PHONE_APP, "enabled": True, "in_use_entity": "binary_sensor.bob_up"}
+    entry = await _entry(hass, subentries_data=[_bob_with(stored)])
+    (subentry,) = _recipients(entry)
+    assert subentry.data["mobile_devices"] == [{**stored, "device_id": phone.id}]
+
+    data = subentry.data
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _recipients(entry)[0].data is data
+
+
+@pytest.mark.parametrize("known_by", [{"mobile_app_id": PHONE_APP}, {"device_tracker": "device_tracker.bobs_phone"}])
+async def test_mobile_device_not_found_is_kept_until_it_is(hass: HomeAssistant, known_by: dict[str, str]) -> None:
+    stored = {**known_by, "enabled": False, "send_when_idle": True}
+    entry = await _entry(hass, subentries_data=[_bob_with(stored)])
+    (subentry,) = _recipients(entry)
+    assert subentry.data["mobile_devices"] == [stored]
+    (key,) = known_by.values()
+
+    # listed on the form by what it was configured with, and kept when the form is saved
+    result = await _start(hass, entry, SOURCE_RECONFIGURE, subentry_id=subentry.subentry_id)
+    assert result["data_schema"].schema["mobile_devices"].config["options"] == [{"value": key, "label": key}]
+    details = {"enabled": True, "mobile_discovery": True, "mobile_devices": [], "send_when_idle": [key]}
+    result = await _configure(hass, result, details)
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert subentry.data["mobile_devices"] == [stored]
+
+    phone = _phone(hass)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _recipients(entry)[0].data["mobile_devices"] == [
+        {**stored, "device_id": phone.id, "mobile_app_id": PHONE_APP}
+    ]
+
+
+async def test_renamed_phone_keeps_its_settings(hass: HomeAssistant) -> None:
+    """Regression: known only by a mobile_app_id made from its name, a renamed phone lost its settings,
+    so one switched off was notified again"""
+    phone = _phone(hass)
+    entry = await _entry(
+        hass, subentries_data=[_bob_with({"device_id": phone.id, "mobile_app_id": PHONE_APP, "enabled": False})]
+    )
+    dr.async_get(hass).async_update_device(phone.id, name="Bobs Pixel")
+    hass.services.async_register("notify", "mobile_app_bobs_pixel", lambda _call: None)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert _recipients(entry)[0].data["mobile_devices"] == [
+        {"device_id": phone.id, "mobile_app_id": "mobile_app_bobs_pixel", "enabled": False}
+    ]
+    recipient = entry.runtime_data.context.people_registry.people["person.bob"]
+    assert list(recipient.mobile_devices) == ["mobile_app_bobs_pixel"]
+    assert not recipient.enabled_mobile_devices
+
+
+async def test_phone_paired_again_keeps_its_settings(hass: HomeAssistant) -> None:
+    """A new device for the same phone, so found by its mobile_app_id"""
+    phone = _phone(hass)
+    entry = await _entry(
+        hass, subentries_data=[_bob_with({"device_id": "gone", "mobile_app_id": PHONE_APP, "enabled": False})]
+    )
+    assert _recipients(entry)[0].data["mobile_devices"] == [
+        {"device_id": phone.id, "mobile_app_id": PHONE_APP, "enabled": False}
+    ]

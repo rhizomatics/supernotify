@@ -165,6 +165,28 @@ class Devices:
         """The mobile app of this device, if any"""
         return self._mobile_apps_by_device_id.get(device_id)
 
+    def mobile_app_for(self, config: Mapping[str, Any]) -> TrackedDeviceDetails | None:
+        """The mobile app that an entry in a recipient's `mobile_devices` is for, if it can be found
+
+        By its device, which stays the same when the phone is renamed, else by the `mobile_app_id` or
+        `device_tracker`, for one from YAML, or that has since been paired again as a new device"""
+        return (
+            self.mobile_app_by_device_id(str(config.get(CONF_DEVICE_ID)))
+            or self.mobile_app_by_id(str(config.get(CONF_MOBILE_APP_ID)))
+            or self.mobile_app_by_tracker(str(config.get(CONF_DEVICE_TRACKER)))
+        )
+
+    def identified(self, config: Mapping[str, Any]) -> dict[str, Any]:
+        """An entry in a recipient's `mobile_devices` with the device, and its current `mobile_app_id`, filled in if found"""
+        identified: dict[str, Any] = dict(config)
+        if (mobile_app := self.mobile_app_for(config)) is not None:
+            identified[CONF_DEVICE_ID] = mobile_app.device_id
+            identified[CONF_MOBILE_APP_ID] = mobile_app.mobile_app_id
+        elif mobile_app_id := config.get(CONF_MOBILE_APP_ID):
+            # given as its notify action in some YAML
+            identified[CONF_MOBILE_APP_ID] = str(mobile_app_id).removeprefix("notify.")
+        return identified
+
     def mobile_app_by_user_id(self, user_id: str) -> list[TrackedDeviceDetails] | None:
         """The mobile apps registered by this Home Assistant user, if any"""
         return self._mobile_apps_by_user_id.get(user_id)

@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.repairs import RepairsFlow
 from homeassistant.config import async_check_ha_config_file
-from homeassistant.const import CONF_NAME
+from homeassistant.const import CONF_ALIAS, CONF_NAME
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util.yaml import Secrets, load_yaml_dict, save_yaml
 
@@ -48,18 +48,25 @@ from .const import (
     CONF_DEVICE_DOMAIN,
     CONF_DEVICE_MODEL_EXCLUDE,
     CONF_DEVICE_MODEL_INCLUDE,
+    CONF_PERSON,
     CONF_RECIPIENTS,
     CONF_SCENARIOS,
     CONF_SELECTION,
     CONF_SNOOZE,
     CONF_TRANSPORTS,
+    CONF_USER_ID,
+    SUBENTRY_TYPE_RECIPIENT,
 )
+from .people import recipient_key
 from .schema import RECIPIENT_SCHEMA, SUPERNOTIFY_YAML_SCHEMA, TRANSPORT_SCHEMA
+from .titles import subentry_title
 
 if TYPE_CHECKING:
     # only for type checking, since RepairsFlowResult isn't exported on every supported HA version
     from homeassistant.components.repairs import RepairsFlowResult
     from homeassistant.core import HomeAssistant
+
+    from . import SupernotifyConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -519,10 +526,27 @@ class SupernotifyLegacyYamlRepairFlow(RepairsFlow):
         else:
             async_sync_entry_from_legacy_config(self.hass, self._legacy_config)
         entry = self.hass.config_entries.async_entries(DOMAIN)[0]
+        _async_merge_legacy_recipients(self.hass, entry, recipients)
         async_add_recipient_subentries(self.hass, entry, recipients)
         async_add_transport_subentries(self.hass, entry, transports)
 
         await async_reload_yaml_config_and_entries(self.hass)
+
+
+def _async_merge_legacy_recipients(
+    hass: HomeAssistant, entry: SupernotifyConfigEntry, recipients: list[dict[str, Any]]
+) -> None:
+    """Keep what the legacy config set for people already listed, as everyone discovered is once the entry is
+    set up, though anything set for them in the UI since wins"""
+    existing = {s.unique_id: s for s in entry.subentries.values() if s.subentry_type == SUBENTRY_TYPE_RECIPIENT}
+    for recipient in recipients:
+        if (subentry := existing.get(recipient_key(recipient))) is None:
+            continue
+        # one only discovered has nothing but who they are, where the form always sets more
+        only_discovered = not set(subentry.data) - {CONF_PERSON, CONF_USER_ID, CONF_ALIAS}
+        data = {**subentry.data, **recipient} if only_discovered else {**recipient, **subentry.data}
+        title = subentry_title(hass, SUBENTRY_TYPE_RECIPIENT, str(data.get(CONF_ALIAS) or subentry.title))
+        hass.config_entries.async_update_subentry(entry, subentry, data=data, title=title)
 
 
 async def async_create_fix_flow(hass: HomeAssistant, issue_id: str, data: dict[str, Any] | None) -> RepairsFlow:
