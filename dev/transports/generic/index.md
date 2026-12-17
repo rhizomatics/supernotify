@@ -101,7 +101,7 @@ Several of these now have their own transports, and are effectively deprecated i
 | Domain                                 | Action Data                                                                                                                                                                                                                                                                                                                                                                                         | Target Data                                                            |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | notify ( `send_message` only)          | `message` and `title` only                                                                                                                                                                                                                                                                                                                                                                          | `entity_id` map                                                        |
-| notify ( other actions )               | `message` and `title` plus all `data` elements                                                                                                                                                                                                                                                                                                                                                      | big list of all targets                                                |
+| notify ( other actions )               | `message` and `title` plus all `data` elements, and [actions](#actions) where switched on                                                                                                                                                                                                                                                                                                           | big list of all targets                                                |
 | input_text                             | `value` with message, or `value` from `data` if supplied                                                                                                                                                                                                                                                                                                                                            | `entity_id` map                                                        |
 | switch                                 | Empty                                                                                                                                                                                                                                                                                                                                                                                               | `entity_id` map                                                        |
 | mqtt                                   | All [permitted](https://www.home-assistant.io/integrations/mqtt/#action-mqttpublish) `data` elements. `payload` set to message value if not already defined                                                                                                                                                                                                                                         | Empty                                                                  |
@@ -153,6 +153,32 @@ delivery:
 - `snapshot_image: true` also takes an image from the camera, if there's no `snapshot_url`
 
 An `image` already in the `data` is left as it is.
+
+### Actions
+
+Some `notify` actions can show buttons, using the same `actions` in their `data` as the Home Assistant Companion App, such as [HASS.Agent](https://www.hass-agent.io/). Switch on the `actions` feature for the delivery to send them the [Mobile Actions and Action Groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) of a notification:
+
+Buttons on a desktop
+
+```yaml
+delivery:
+  desk_pc:
+    transport: generic
+    action: notify.desk_pc
+    target_required: never
+    options:
+      action_event: hass_agent_notifications
+      features:
+        actions: true
+```
+
+Any `actions` already in the `data` are kept, and sent first. This only works for `notify` actions other than `notify.send_message`, which has no `data`, and not in raw mode.
+
+`action_event` is only needed for the [snooze buttons](https://supernotify.rhizomatics.org.uk/latest/usage/snoozing/index.md). It's the type of event Home Assistant gets when a button is pressed, which must have the name of the button's `action` in its data as `action`. For your own buttons, use the event as a trigger for an automation. If you use Generic to send to the Companion App itself, rather than Mobile Push, the event is `mobile_app_notification_action`.
+
+Note
+
+Anything able to fire the event can then snooze notifications for everyone, as any phone with the Companion App already can.
 
 ### Input Text Integration
 

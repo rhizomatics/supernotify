@@ -6,7 +6,14 @@ Note
 
 This page is about the buttons on an [Actionable Notification](https://companion.home-assistant.io/docs/notifications/actionable-notifications/) (referred to throughout as **Mobile Actions**), not Home Assistant *Actions* (previously known as 'services') such as `supernotify.notify` - those are documented at [Actions](https://supernotify.rhizomatics.org.uk/latest/usage/actions/index.md).
 
-Mobile Actions as buttons currently only affect the [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md) transport - other transports either ignore `actions`/`action_groups` entirely, or only pick up the single `action_url` link described below. A [notification level action](#notification-level-actions), which is what tapping the notification itself opens, also works for ntfy, Gotify and HTML5.
+| Transport                                                                                                                                                        | Mobile Actions as buttons                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md)                                                                     | Yes                                                                                |
+| [Telegram](https://supernotify.rhizomatics.org.uk/latest/transports/telegram/index.md)                                                                           | Yes, up to 5, with only the `title` and `action` used                              |
+| [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#actions)                                                                             | For a legacy `notify` action, where the delivery switches on the `actions` feature |
+| [HTML5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md), [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md) | No, only their own `html5_actions` and `ntfy_actions`                              |
+
+Other transports ignore `actions` and `action_groups`. A delivery can switch buttons off with the `actions` [feature](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features). A [notification level action](#notification-level-actions), which is what tapping the notification itself opens, also works for ntfy, Gotify and HTML5.
 
 Note
 
@@ -85,6 +92,12 @@ Notify call referencing a group
 
 `action_groups` in a notify call is a list of group *names*. Only those named groups' actions are added.
 
+### The same action more than once
+
+An action is only a duplicate of another with the same `action` in the same group, so two groups can each have their own button for one `action`, and both are sent.
+
+Where a notification's `actions` has the same `action` as one given directly in the transport's `data: actions:`, the one in `data` is sent. The exception is the Companion App's `URI` action, where both are sent unless the link is the same too.
+
 ### Attaching groups from a scenario
 
 More commonly, a [Scenario](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md) attaches the group instead, so the right buttons appear automatically depending on state, without every automation having to know about them:
@@ -154,7 +167,7 @@ Where a notification ends up with more than one, only one is used, in this order
 
 ## Snoozing from a Mobile Action
 
-When a notification includes `media.camera_entity_id`, Supernotify automatically appends one more action - `SUPERNOTIFY_SNOOZE_EVERYONE_CAMERA_<camera_entity_id>` - with a text-input prompt for minutes to snooze. This, and the wider `SUPERNOTIFY_<COMMAND>_<RecipientType>_<TargetType>` action naming scheme that Supernotify listens for on `mobile_app_notification_action` events, is covered in full on the [Snoozing](https://supernotify.rhizomatics.org.uk/latest/usage/snoozing/index.md) page - you don't need to wire up your own automation for it.
+When a notification includes `media.camera_entity_id`, Supernotify automatically appends one more action - `SUPERNOTIFY_SNOOZE_EVERYONE_CAMERA_<camera_entity_id>` - with a text-input prompt for minutes to snooze. This, and the wider `SUPERNOTIFY_<COMMAND>_<RecipientType>_<TargetType>` action naming scheme that Supernotify listens for on `mobile_app_notification_action` events, or on the `action_event` of a [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#actions) delivery, is covered in full on the [Snoozing](https://supernotify.rhizomatics.org.uk/latest/usage/snoozing/index.md) page - you don't need to wire up your own automation for it.
 
 ## Auto-fetched link titles
 
