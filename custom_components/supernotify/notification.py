@@ -192,6 +192,11 @@ class Notification(ArchivableObject):
         # Devices.is_own_device and the merge in generate_targets)
         self._apply_delivery_defaults: bool = False
         if self._target and self._target.device_ids:
+            # a device picked from under a recipient is only linked to the one that can be notified
+            for device_id in self._target.device_ids:
+                if (original := context.hass_api.devices.original(device_id)) != device_id:
+                    self._target.remove(ATTR_DEVICE_ID, [device_id])
+                    self._target.extend(ATTR_DEVICE_ID, original)
             own_device_ids = [d for d in self._target.device_ids if context.hass_api.devices.is_own_device(d)]
             if own_device_ids:
                 self._target.remove(ATTR_DEVICE_ID, own_device_ids)

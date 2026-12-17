@@ -6,6 +6,9 @@
 
 # v2.22.0
 
+## 🚨 Breaking changes
+- Home Assistant 2026.8 is now the oldest version supported, slightly ahead of planned retiral of 2026.7 support as 2027.1 is released, since the devices of recipients relies on changes in 2026.8.
+
 ## ✨ Enhancements
 ### Deliveries
 - Deliveries can switch any of their transport's features on or off, with a `features` option ([#396](https://github.com/rhizomatics/supernotify/issues/396))
@@ -18,6 +21,13 @@
   - *Telegram* now has buttons for action groups, including those added by a scenario, and for actions with templates, as well as the notification's own actions. Use `features: {actions: false}` for none
 - An action in a notification's `actions` is left out if there's one of the same name in `data: actions:`, where both were sent before. The same action in two action groups is still two buttons
 - Snooze events from phones are only listened for if there's a *Mobile Push* delivery, which there is by default. A *Generic* delivery sending snooze buttons to phones without one needs `action_event: mobile_app_notification_action`
+### Recipients
+- Each recipient's devices are listed under them in the integration, linked to the original device in Home Assistant ([#399](https://github.com/rhizomatics/supernotify/issues/399))
+  - A *Notify* switch for each device, and *Notify even when not in use* for those with an in-use sensor, replace the lists on the recipient's form. They take effect at once, and can be used in automations
+  - Add any personal device that Home Assistant has, such as a computer, or a phone that wasn't discovered, from the cog by the recipient. Delete it as any other device
+  - Share a device, like a family tablet, with other recipients, who are then reached on it too
+  - A device now belongs to one recipient. A phone listed in YAML for several people is kept by the one logged in on it, and shared with the others
+  - See [Devices](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices)
 ### Generic Transport
 - [HASS.Agent](https://www.hass-agent.io/) support for notifications on Windows PCs, with `handle_as_domain: hass_agent` on a delivery using its `notify` action ([#398](https://github.com/rhizomatics/supernotify/issues/398))
   - Mobile Actions and Action Groups are sent as buttons, up to the 5 Windows allows, and snooze buttons work without any more configuration

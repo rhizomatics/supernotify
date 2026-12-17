@@ -231,7 +231,8 @@ rules:
       scenario, recipient, delivery and transport switches, their binary_sensors
       and the notification/failure counter sensors (switch.py, binary_sensor.py,
       sensor.py), and the reset overrides button (button.py). The recipient notify
-      entities (people.py) are not on it.
+      entities (people.py) are not on it. Each device of a recipient is under their subentry,
+      linked to the original (recipient_devices.py).
 
   diagnostics:
     status: done
@@ -300,10 +301,11 @@ rules:
       docs/quick_start/ and docs/recipes/ cover use cases
 
   dynamic-devices:
-    status: exempt
+    status: done
     comment: |
-      A single fixed device is created per config entry (see devices); no
-      dynamically discovered devices are added after setup.
+      The devices under each recipient follow their phones, which are added, renamed and removed
+      while running (recipient_devices.py async_sync_devices, called by switch.py).
+      Covered in tests/components/supernotify/test_recipient_devices.py.
 
   entity-category:
     status: done
@@ -373,12 +375,11 @@ rules:
       them for invalid scenario conditions.
 
   stale-devices:
-    status: exempt
+    status: done
     comment: |
-      Renamed from stale-device-removal. The single "SuperNotify" device (see
-      devices) is fixed for the lifetime of its config entry - not discovered
-      or removable independently of it - so there is nothing that can go
-      stale.
+      Renamed from stale-device-removal. The device of a phone no longer in Home Assistant is
+      removed from its recipient, and one added by hand can be deleted, by
+      async_remove_config_entry_device (recipient_devices.py).
 
   # ==================
   # PLATINUM TIER

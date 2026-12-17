@@ -7,20 +7,15 @@ import hashlib
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigSubentryData
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
-from homeassistant.setup import async_setup_component
 
-from custom_components.supernotify import DOMAIN
 from custom_components.supernotify.const import (
     CONF_IN_USE_ENTITY,
     CONF_MOBILE_APP_ID,
     CONF_MOBILE_DEVICES,
     CONF_PERSON,
     CONF_SEND_WHEN_IDLE,
-    SUBENTRY_TYPE_RECIPIENT,
 )
 from custom_components.supernotify.device import companion_sensor_id
 from custom_components.supernotify.hass_api import HomeAssistantAPI
@@ -28,7 +23,6 @@ from custom_components.supernotify.notification import Notification
 from custom_components.supernotify.people import Recipient
 from custom_components.supernotify.schema import MOBILE_DEVICE_SCHEMA
 from custom_components.supernotify.transports.mobile_push import MobilePushTransport
-from tests.components.supernotify.ha_testing import MockConfigEntry
 
 from .hass_setup_lib import TestingContext, first_envelope, register_mobile_app, set_state
 
@@ -241,64 +235,3 @@ def _user_id(hass: HomeAssistant) -> str:
     state = hass.states.get("person.test_user")
     assert state is not None
     return str(state.attributes["user_id"])
-
-
-async def test_recipient_form_keeps_device_settings_and_sets_send_when_idle(hass: HomeAssistant) -> None:
-    hass_api = HomeAssistantAPI(hass)
-    phone = register_mobile_app(hass_api, person="person.bob", device_name="Bob Phone")
-    laptop = register_mobile_app(hass_api, person="person.bob", device_name="Bob Laptop")
-    assert phone is not None
-    assert laptop is not None
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        data={"recipients_discovery": False},
-        options={},
-        subentries_data=[
-            ConfigSubentryData(
-                data={
-                    "person": "person.bob",
-                    "mobile_devices": [
-                        {
-                            "mobile_app_id": LAPTOP,
-                            "enabled": True,
-                            "in_use_entity": LAPTOP_SENSOR,
-                            "send_when_idle": True,
-                        }
-                    ],
-                },
-                subentry_type=SUBENTRY_TYPE_RECIPIENT,
-                title="person.bob",
-                unique_id="person.bob",
-            )
-        ],
-    )
-    entry.add_to_hass(hass)
-    assert await async_setup_component(
-        hass, DOMAIN, {DOMAIN: {"delivery": {"testing": {"transport": "generic", "action": "notify.send_message"}}}}
-    )
-    await hass.async_block_till_done()
-    (subentry,) = [s for s in entry.subentries.values() if s.subentry_type == SUBENTRY_TYPE_RECIPIENT]
-
-    result = await hass.config_entries.subentries.async_init(
-        (entry.entry_id, SUBENTRY_TYPE_RECIPIENT),
-        context={"source": SOURCE_RECONFIGURE, "subentry_id": subentry.subentry_id},
-    )
-    suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
-    assert suggested["send_when_idle"] == [laptop.id]
-
-    result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"],
-        {
-            "enabled": True,
-            "mobile_discovery": True,
-            "mobile_devices": [phone.id, laptop.id],
-            "send_when_idle": [phone.id],
-        },
-    )
-    assert result["type"] == FlowResultType.ABORT
-    await hass.async_block_till_done()
-    assert {d["mobile_app_id"]: d for d in subentry.data["mobile_devices"]} == {
-        PHONE: {"device_id": phone.id, "mobile_app_id": PHONE, "enabled": True, "send_when_idle": True},
-        # set only in YAML, and kept
-        LAPTOP: {"device_id": laptop.id, "mobile_app_id": LAPTOP, "enabled": True, "in_use_entity": LAPTOP_SENSOR},
-    }

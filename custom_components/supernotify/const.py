@@ -290,6 +290,8 @@ CONF_MOBILE_APP_ID: Final[str] = "mobile_app_id"
 # or given in its `mobile_devices` entry, and whether to notify it all the same when it's off
 CONF_IN_USE_ENTITY: Final[str] = "in_use_entity"
 CONF_SEND_WHEN_IDLE: Final[str] = "send_when_idle"
+# the keys of other recipients also reached on a recipient's device
+CONF_SECONDARY_RECIPIENTS: Final[str] = "secondary_recipients"
 # Companion app sensors that are off when nobody is using the device: macOS `active` (asleep,
 # screensaver, locked) and Wear OS `on_body` (watch not worn). Android's `is_interactive` isn't
 # one, as a phone in a pocket has its screen off, but can be given as an `in_use_entity`

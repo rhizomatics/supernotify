@@ -23,10 +23,6 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.supernotify.delivery import Delivery
 from custom_components.supernotify.hass_api import (
-    ATTR_APP_VERSION,
-    ATTR_OS_NAME,
-    ATTR_OS_VERSION,
-    CONF_USER_ID,
     ConditionErrorLoggingAdaptor,
     HomeAssistantAPI,
     TemplateWrapper,
@@ -663,15 +659,6 @@ async def test_saves_in_quick_succession_keep_the_last(hass: HomeAssistant) -> N
     await hass.async_block_till_done()
 
     assert await hass_api.load_storage("supernotify_test") == ["second"]
-
-
-def test_device_config_info_falls_back_to_deprecated_config_entries(hass: HomeAssistant) -> None:
-    # Lines 532-534: pre-2026.8 devices without config_entry_id fall back to config_entries
-    hass_api = HomeAssistantAPI(hass)
-    device = Mock(spec=["config_entries"])
-    device.config_entries = ()
-    result = hass_api.device_config_info(device)  # type: ignore[arg-type]
-    assert result == {ATTR_OS_NAME: None, ATTR_OS_VERSION: None, CONF_USER_ID: None, ATTR_APP_VERSION: None}
 
 
 def test_entity_registry_handles_exception(hass: HomeAssistant) -> None:

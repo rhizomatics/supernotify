@@ -34,6 +34,14 @@ The override is kept across a restart or reload, until the configured value itse
 | Delivery *delivery* Enabled     | Whether the delivery is enabled, and so able to be used for notifications    |
 | *Transport* Enabled             | Whether the transport is enabled. When off, none of its deliveries are used  |
 
+Each device of a recipient has its own switches, under the recipient in the integration. These are the configuration
+itself rather than an override, so *Reset overrides* leaves them alone. See [Devices](../configuration/people.md#devices).
+
+| Entity                                     | What it does                                                                         |
+|--------------------------------------------|--------------------------------------------------------------------------------------|
+| *Device* Notify                            | Whether the device is notified                                                       |
+| *Device* Notify even when not in use       | Whether it's notified even when its in-use sensor says nobody is using it. Only for a device with such a sensor |
+
 ## Binary Sensors
 
 All are diagnostic entities.

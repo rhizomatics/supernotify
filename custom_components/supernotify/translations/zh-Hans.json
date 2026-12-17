@@ -55,6 +55,12 @@
             },
             "transport_enabled": {
                 "name": "已启用"
+            },
+            "device_enabled": {
+                "name": "通知"
+            },
+            "device_send_when_idle": {
+                "name": "未使用时也通知"
             }
         },
         "button": {
@@ -642,7 +648,7 @@
         },
         "recipient_mobile_app_not_found": {
             "title": "未找到接收人的移动应用",
-            "description": "接收人 {recipient} 有移动设备 {mobile_app}，但 Home Assistant 中没有 `notify.{mobile_app}` 操作，因此通知无法送达。如果该设备或其 Home Assistant 应用已不存在，请将其从 Home Assistant 中移除，或在接收人的 `mobile_devices` 中将其禁用。如果设备只是暂时不可用，请忽略此修复。"
+            "description": "接收人 {recipient} 有移动设备 {mobile_app}，但 Home Assistant 中没有 `notify.{mobile_app}` 操作，因此通知无法送达。如果该设备或其 Home Assistant 应用已不存在，请将其从 Home Assistant 中移除，或在 Supernotify 集成中删除或关闭该接收人下的设备。如果设备只是暂时不可用，请忽略此修复。"
         },
         "notify_entity_exists": {
             "title": "Notify 实体已存在",
@@ -766,6 +772,9 @@
         },
         "live_unknown_device": {
             "message": "Home Assistant 中没有可为其启动实时活动的设备 {device}"
+        },
+        "device_discovered": {
+            "message": "{device} 是由 Supernotify 发现的，删除后还会再次出现。请改为关闭其“通知”开关，或关闭其收件人的移动设备发现"
         }
     },
     "options": {
@@ -1028,8 +1037,6 @@
                         "phone_number": "电话号码",
                         "enabled": "已启用",
                         "mobile_discovery": "移动设备发现",
-                        "mobile_devices": "移动设备",
-                        "send_when_idle": "未使用时也通知",
                         "target": "目标",
                         "custom_target": "自定义目标"
                     },
@@ -1039,8 +1046,6 @@
                         "phone_number": "供短信及其他电话投递使用",
                         "enabled": "是否通知此收件人",
                         "mobile_discovery": "使用为此收件人新注册的移动应用设备",
-                        "mobile_devices": "要通知的移动应用设备 - 未勾选的会被排除",
-                        "send_when_idle": "即使使用状态传感器显示无人使用也要通知的设备 - 例如休眠的 Mac、未佩戴的手表",
                         "target": "作为此收件人通知的实体、设备、区域、楼层或标签，与 supernotify.notify 动作中相同",
                         "custom_target": "选择器无法选择的目标，每行一个 - 电子邮件地址、电话号码，或 类别:值，例如 telegram_chat_id:12345。类别有：{categories}"
                     },
@@ -1055,12 +1060,71 @@
                             }
                         }
                     }
+                },
+                "reconfigure": {
+                    "title": "{recipient}",
+                    "description": "选择要为 {recipient} 更改的内容。其每个设备都列在集成中该收件人下方，并有开关控制是否通知。\n\n[了解更多]({learn_more_url})",
+                    "menu_options": {
+                        "details": "联系方式",
+                        "add_device": "添加设备",
+                        "change_device": "共享设备"
+                    }
+                },
+                "add_device": {
+                    "title": "添加设备",
+                    "description": "Home Assistant 中 {recipient} 的任何个人设备，例如未被发现的手机或电脑。\n\n[了解更多]({learn_more_url})",
+                    "data": {
+                        "device_id": "设备"
+                    },
+                    "data_description": {
+                        "device_id": "可以接收通知的设备，而不是服务或网关"
+                    },
+                    "sections": {
+                        "secondary": {
+                            "name": "次要收件人",
+                            "data": {
+                                "secondary_recipients": "也在此设备上通知"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "发给这些收件人的通知除了发送到他们自己的设备外，也会发送到此设备"
+                            }
+                        }
+                    }
+                },
+                "change_device": {
+                    "title": "共享设备",
+                    "description": "选择还要在 {recipient} 的哪个设备上通知其他人。",
+                    "data": {
+                        "device_id": "设备"
+                    }
+                },
+                "device": {
+                    "title": "{device}",
+                    "description": "除 {recipient} 外，还有谁在 {device} 上接收通知。\n\n[了解更多]({learn_more_url})",
+                    "sections": {
+                        "secondary": {
+                            "name": "次要收件人",
+                            "data": {
+                                "secondary_recipients": "也在此设备上通知"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "发给这些收件人的通知除了发送到他们自己的设备外，也会发送到此设备"
+                            }
+                        }
+                    }
+                },
+                "move_device": {
+                    "title": "移动设备归属",
+                    "description": "{device} 属于 {owner}，而一个设备只能属于一个收件人。继续即可将其移至 {recipient}。如需共享，请更改收件人 {owner}，然后选择 *共享设备*。"
                 }
             },
             "error": {
                 "person_or_user_required": "请选择人员或用户，或填写名称",
                 "invalid_custom_target": "自定义目标既不是电子邮件地址、电话号码，也不是值对其类别有效的 类别:值",
-                "invalid_delivery": "每项更改都需要投递名称，且只能有 enabled、target 和 data，data 不能使用 Supernotify 保留的键"
+                "invalid_delivery": "每项更改都需要投递名称，且只能有 enabled、target 和 data，data 不能使用 Supernotify 保留的键",
+                "not_personal_device": "这是服务或网关，不是个人设备",
+                "device_already_added": "此收件人已有此设备",
+                "device_not_notifiable": "此设备在 Home Assistant 中没有通知操作，因此无法通知"
             },
             "abort": {
                 "already_configured": "此人员或用户已是收件人"

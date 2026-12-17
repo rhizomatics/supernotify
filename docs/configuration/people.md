@@ -39,18 +39,17 @@ everyone [discovered](#automatic-recipient-discovery) is already listed as a rec
 to change it. Anything set there adds to, or overrides, what Supernotify discovers for them, so you only need to
 set what discovery can't find.
 
-**Add recipient** is for someone who isn't discovered, usually someone who isn't a Home Assistant user at all, like a relative to be e-mailed. Give their **Name**, or pick a **Person** or **User** when [discovery](#automatic-recipient-discovery) is switched off. **User** only lists users with no Person, and isn't shown when every user has one. Someone with only a name has no mobile devices, and never counts towards occupancy.
+**Add recipient** is for someone who isn't discovered, usually someone who isn't a Home Assistant user at all, like a relative to be e-mailed. Give their **Name**, or pick a **Person** or **User** when [discovery](#automatic-recipient-discovery) is switched off. **User** only lists users with no Person, and isn't shown when every user has one. Someone with only a name has no mobile devices discovered, though [devices](#devices) can be added for them, and never counts towards occupancy.
 
 ![Recipient Email Address](../assets/images/recipient_email_address.png)
 
-When adding or changing a recipient:
+The cog offers **How to reach them**, described here, and their [devices](#devices). When adding a recipient, or
+changing how to reach them:
 
 1. Fill in how to reach them:
     - **E-mail address** and **Phone number**, used by e-mail and SMS deliveries
     - **Alias**, a name to use in place of the Person's
     - **Enabled**, to switch the recipient off without removing them
-    - **Mobile devices**, the mobile app devices to notify, from those registered in Home Assistant for them -
-      untick any that shouldn't be used
     - **Mobile Device Discovery**, to pick up devices newly registered for them
     - **Targets** and **Custom targets**, more places to notify them, chosen just as in the `supernotify.notify`
       action - entities, devices, areas, floors and labels from the selector, and anything else as text, one per
@@ -72,6 +71,34 @@ The registry is automatically populated from all *Person* entities defined in Ho
 
 Everyone discovered is listed as a recipient in the integration. To leave one out, change their recipient, and
 untick **Enabled** - deleting a discovered recipient only has them listed again at the next restart.
+
+## Devices
+
+Each recipient's devices are listed under them in *Settings → Devices & services → Supernotify*, both those
+[discovered](#automatic-mobile-app-discovery) and those added by hand. Each is linked to the original device in Home
+Assistant, such as the phone's own from the Companion App, so is shown on that device's page too.
+
+| Switch                            | Use                                                                                                                                                                                                            |
+|-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Notify**                        | Whether the device is notified at all                                                                                                                                                                          |
+| **Notify even when not in use**   | Only for a device with an in-use sensor, such as a Mac or a Wear OS watch, to notify it even when nobody is using it, see [Devices Not in Use](../transports/mobile_push.md#devices-not-in-use) |
+
+These take effect at once, and can be used in automations and dashboards like any other switch.
+
+To add or share one, choose the cog by the recipient:
+
+- **Add device** is for any personal device that Home Assistant has, such as a computer, or a phone that wasn't
+  discovered. A device that isn't a mobile app is only used by deliveries that send to a Home Assistant device: *Chime*,
+  or a *Generic* one whose `target_categories` include `device_id`
+- **Share a device** chooses **Secondary recipients**, who are reached on it as well as on their own devices, for
+  something like a family tablet. They're also on the form to add a device
+
+A device belongs to only one recipient. Adding one that's already someone else's asks first, then moves it. That's the
+answer for a child's tablet logged in to Home Assistant as a parent, for example. For a device that's nobody's in
+particular, you could add a recipient for it, like *Family*, with only a name, and add the device to that.
+
+To remove a device that was added, use *Delete* on it, as for any other device in Home Assistant. One that was
+discovered would only be back, so switch it off instead.
 
 ## Automatic Mobile App Discovery
 
@@ -105,14 +132,14 @@ From version `2.9.0`, Supernotify will also discover users and mobile app device
 ### Disabling Auto Discovered Devices
 
 Its usually easier to let Supernotify automatically find devices, and only intervene when there's one you
-don't want, or isn't working. Change the person's recipient, and untick the device under **Mobile devices**
-to stop it being used for notifications. It stays that way if the phone is renamed.
+don't want, or isn't working. Switch off **Notify** on the [device](#devices) under the recipient to stop it being
+used for notifications. It stays that way if the phone is renamed.
 
 ### Missing Mobile Apps
 
 At start up, each enabled mobile device of a recipient is checked for a matching `notify.mobile_app_XXXX` action.
 If there isn't one, for example because the phone was replaced or the Home Assistant app removed from it, a
-repair is raised in Home Assistant. Remove the device from Home Assistant, or untick it as above, to clear
+repair is raised in Home Assistant. Delete the device from under the recipient, or switch it off as above, to clear
 the repair, or ignore the repair in Home Assistant if the device is only away for a while.
 
 A notification that includes a device with no action still goes to all the other targets. The device is
@@ -271,8 +298,9 @@ Adding devices to the Person in Home Assistant affects the occupancy calculation
 if you have devices, like an iPad or laptop, that you would like to have notifications on, but aren't always with
 you, adding them to Person might make it look as if you're home when its only an iPad sitting on a shelf.
 
-**Mobile devices** offers every mobile app device registered in Home Assistant for the recipient's user, whether
-or not it's one of the Person's trackers, so these can be notified without counting towards occupancy.
+Every mobile app device registered in Home Assistant for the recipient's user is discovered, whether or not it's
+one of the Person's trackers, and any other can be [added](#devices), so these can be notified without counting
+towards occupancy.
 
 ## References
 

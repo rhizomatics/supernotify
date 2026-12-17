@@ -154,6 +154,7 @@ from .const import (
     CONF_REFRESH_INTERVAL,
     CONF_SCENARIO_CONTROL,
     CONF_SCENARIOS,
+    CONF_SECONDARY_RECIPIENTS,
     CONF_SELECTION,
     CONF_SELECTION_RANK,
     CONF_SEND_WHEN_IDLE,
@@ -310,6 +311,7 @@ MOBILE_DEVICE_SCHEMA = vol.Schema({
     vol.Optional(CONF_ENABLED, default=True): cv.boolean,
     vol.Optional(CONF_IN_USE_ENTITY): cv.entity_id,
     vol.Optional(CONF_SEND_WHEN_IDLE): cv.boolean,
+    vol.Optional(CONF_SECONDARY_RECIPIENTS): vol.All(cv.ensure_list, [cv.string]),
 })
 NOTIFICATION_DUPE_SCHEMA = vol.Schema({
     vol.Optional(CONF_TTL, default=120): cv.positive_int,

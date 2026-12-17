@@ -55,6 +55,12 @@
             },
             "transport_enabled": {
                 "name": "Ingeschakeld"
+            },
+            "device_enabled": {
+                "name": "Melden"
+            },
+            "device_send_when_idle": {
+                "name": "Ook melden als niet in gebruik"
             }
         },
         "button": {
@@ -642,7 +648,7 @@
         },
         "recipient_mobile_app_not_found": {
             "title": "Mobiele app niet gevonden voor ontvanger",
-            "description": "Ontvanger {recipient} heeft een mobiel apparaat {mobile_app}, maar er is geen actie `notify.{mobile_app}` in Home Assistant, dus meldingen kunnen het niet bereiken. Als het apparaat of de Home Assistant app ervan niet meer bestaat, verwijder het dan uit Home Assistant of schakel het uit in de `mobile_devices` van de ontvanger. Negeer deze reparatie als het apparaat slechts tijdelijk ontbreekt."
+            "description": "Ontvanger {recipient} heeft een mobiel apparaat {mobile_app}, maar er is geen actie `notify.{mobile_app}` in Home Assistant, dus meldingen kunnen het niet bereiken. Als het apparaat of de Home Assistant app ervan niet meer bestaat, verwijder het dan uit Home Assistant of verwijder het apparaat onder de ontvanger in de Supernotify-integratie of zet het daar uit. Negeer deze reparatie als het apparaat slechts tijdelijk ontbreekt."
         },
         "notify_entity_exists": {
             "title": "Notify-entiteit bestaat al",
@@ -766,6 +772,9 @@
         },
         "live_unknown_device": {
             "message": "Er is geen apparaat {device} in Home Assistant om een live-activiteit voor te starten"
+        },
+        "device_discovered": {
+            "message": "{device} is door Supernotify ontdekt, en zou na verwijderen gewoon terugkomen. Zet in plaats daarvan de schakelaar Melden uit, of zet het ontdekken van mobiele apparaten uit voor de ontvanger"
         }
     },
     "options": {
@@ -1028,8 +1037,6 @@
                         "phone_number": "Telefoonnummer",
                         "enabled": "Ingeschakeld",
                         "mobile_discovery": "Detectie van mobiele apparaten",
-                        "mobile_devices": "Mobiele apparaten",
-                        "send_when_idle": "Ook melden als niet in gebruik",
                         "target": "Doelen",
                         "custom_target": "Aangepaste doelen"
                     },
@@ -1039,8 +1046,6 @@
                         "phone_number": "Gebruikt door sms- en andere telefoonbezorgingen",
                         "enabled": "Of deze ontvanger überhaupt een melding krijgt",
                         "mobile_discovery": "Mobiele-app-apparaten gebruiken die nieuw voor deze ontvanger zijn geregistreerd",
-                        "mobile_devices": "De mobiele-app-apparaten om te melden - niet aangevinkte worden overgeslagen",
-                        "send_when_idle": "Apparaten die ook een melding krijgen als hun gebruikssensor zegt dat niemand ze gebruikt - een slapende Mac, een horloge dat niet gedragen wordt",
                         "target": "Entiteiten, apparaten, ruimtes, verdiepingen of labels om als deze ontvanger te melden, zoals in de actie supernotify.notify",
                         "custom_target": "Doelen die de kiezer niet biedt, één per regel - een e-mailadres, een telefoonnummer of categorie:waarde, zoals telegram_chat_id:12345. De categorieën zijn: {categories}"
                     },
@@ -1055,12 +1060,71 @@
                             }
                         }
                     }
+                },
+                "reconfigure": {
+                    "title": "{recipient}",
+                    "description": "Kies wat je voor {recipient} wilt wijzigen. Elk bijbehorend apparaat staat eronder in de integratie, met schakelaars om te bepalen of het meldingen krijgt.\n\n[Meer informatie]({learn_more_url})",
+                    "menu_options": {
+                        "details": "Hoe te bereiken",
+                        "add_device": "Apparaat toevoegen",
+                        "change_device": "Apparaat delen"
+                    }
+                },
+                "add_device": {
+                    "title": "Apparaat toevoegen",
+                    "description": "Elk persoonlijk apparaat van {recipient} dat Home Assistant kent, zoals een telefoon die niet ontdekt is, of een computer.\n\n[Meer informatie]({learn_more_url})",
+                    "data": {
+                        "device_id": "Apparaat"
+                    },
+                    "data_description": {
+                        "device_id": "Een apparaat dat meldingen kan krijgen, geen dienst of hub"
+                    },
+                    "sections": {
+                        "secondary": {
+                            "name": "Extra ontvangers",
+                            "data": {
+                                "secondary_recipients": "Ook bereikt op dit apparaat"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "Meldingen voor deze ontvangers gaan ook naar dit apparaat, naast hun eigen apparaten"
+                            }
+                        }
+                    }
+                },
+                "change_device": {
+                    "title": "Apparaat delen",
+                    "description": "Kies op welk apparaat van {recipient} ook anderen worden bereikt.",
+                    "data": {
+                        "device_id": "Apparaat"
+                    }
+                },
+                "device": {
+                    "title": "{device}",
+                    "description": "Wie er naast {recipient} op {device} wordt bereikt.\n\n[Meer informatie]({learn_more_url})",
+                    "sections": {
+                        "secondary": {
+                            "name": "Extra ontvangers",
+                            "data": {
+                                "secondary_recipients": "Ook bereikt op dit apparaat"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "Meldingen voor deze ontvangers gaan ook naar dit apparaat, naast hun eigen apparaten"
+                            }
+                        }
+                    }
+                },
+                "move_device": {
+                    "title": "Apparaat verplaatsen",
+                    "description": "{device} hoort bij {owner}, en een apparaat kan maar bij één ontvanger horen. Ga door om het naar {recipient} te verplaatsen. Wijzig om het te delen de ontvanger {owner} en kies *Apparaat delen*."
                 }
             },
             "error": {
                 "person_or_user_required": "Kies een persoon of een gebruiker, of geef een naam",
                 "invalid_custom_target": "Een aangepast doel is geen e-mailadres, telefoonnummer of categorie:waarde met een geldige waarde voor de categorie",
-                "invalid_delivery": "Elke wijziging heeft een leveringsnaam nodig, en alleen enabled, target en data, waarbij data geen door Supernotify gereserveerde sleutel mag gebruiken"
+                "invalid_delivery": "Elke wijziging heeft een leveringsnaam nodig, en alleen enabled, target en data, waarbij data geen door Supernotify gereserveerde sleutel mag gebruiken",
+                "not_personal_device": "Dit is een dienst of hub, geen persoonlijk apparaat",
+                "device_already_added": "Deze ontvanger heeft dit apparaat al",
+                "device_not_notifiable": "Dit apparaat heeft geen meldingsactie in Home Assistant, dus kan geen meldingen krijgen"
             },
             "abort": {
                 "already_configured": "Deze persoon of gebruiker is al een ontvanger"

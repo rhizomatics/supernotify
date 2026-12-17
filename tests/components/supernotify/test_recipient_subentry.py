@@ -47,6 +47,13 @@ def _recipients(entry: MockConfigEntry) -> list[Any]:
     return [s for s in entry.subentries.values() if s.subentry_type == SUBENTRY_TYPE_RECIPIENT]
 
 
+async def _change_details(hass: HomeAssistant, entry: MockConfigEntry, subentry_id: str) -> SubentryFlowResult:
+    """How to reach the recipient, from the menu of what to change"""
+    result = await _start(hass, entry, SOURCE_RECONFIGURE, subentry_id=subentry_id)
+    assert result["type"] == FlowResultType.MENU
+    return await _configure(hass, result, {"next_step_id": "details"})
+
+
 async def _start(
     hass: HomeAssistant, entry: MockConfigEntry, source: str = SOURCE_USER, subentry_id: str | None = None
 ) -> SubentryFlowResult:
@@ -97,26 +104,18 @@ def test_target_fields_reject_unrecognised_custom_target(custom: str) -> None:
 
 async def test_add_recipient(hass: HomeAssistant) -> None:
     hass_api = HomeAssistantAPI(hass)
-    phone = register_mobile_app(hass_api, person="person.bob", device_name="Bobs Phone")
-    tablet = register_mobile_app(hass_api, person="person.bob", device_name="Bobs Tablet")
-    assert phone is not None
-    assert tablet is not None
+    register_mobile_app(hass_api, person="person.bob", device_name="Bobs Phone")
+    register_mobile_app(hass_api, person="person.bob", device_name="Bobs Tablet")
     entry = await _entry(hass)
 
     result = await _start(hass, entry)
     assert result["step_id"] == "user"
     result = await _configure(hass, result, {"person": "person.bob"})
     assert result["step_id"] == "details"
-    assert {o["value"]: o["label"] for o in result["data_schema"].schema["mobile_devices"].config["options"]} == {
-        phone.id: "Bobs Phone",
-        tablet.id: "Bobs Tablet",
-    }
-
     details = {
         "email": "bob@example.com",
         "enabled": True,
         "mobile_discovery": True,
-        "mobile_devices": [phone.id],
         "custom_target": ["telegram_chat_id:12345"],
         "delivery_overrides": {"delivery": {"testing": {"enabled": False, "data": {"priority": "high"}}}},
     }
@@ -140,16 +139,12 @@ async def test_add_recipient(hass: HomeAssistant) -> None:
         "enabled": True,
         "mobile_discovery": True,
         "target": {"telegram_chat_id": ["12345"]},
-        "mobile_devices": [
-            {"device_id": phone.id, "mobile_app_id": PHONE_APP, "enabled": True},
-            {"device_id": tablet.id, "mobile_app_id": TABLET_APP, "enabled": False},
-        ],
         "delivery": {"testing": {"enabled": False, "data": {"priority": "high"}}},
     }
     # the entry reloads, and the running engine has the recipient as configured
     recipient = entry.runtime_data.context.people_registry.people["person.bob"]
     assert recipient.email == "bob@example.com"
-    assert list(recipient.enabled_mobile_devices) == [PHONE_APP]
+    assert set(recipient.enabled_mobile_devices) == {PHONE_APP, TABLET_APP}
     assert recipient.disabling_delivery_names() == ["testing"]
 
 
@@ -254,7 +249,7 @@ async def test_reconfigure_recipient(hass: HomeAssistant) -> None:
     )
     (subentry,) = _recipients(entry)
 
-    result = await _start(hass, entry, SOURCE_RECONFIGURE, subentry_id=subentry.subentry_id)
+    result = await _change_details(hass, entry, subentry.subentry_id)
     assert result["step_id"] == "details"
     suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
     assert suggested["email"] == "bob@example.com"
@@ -364,7 +359,6 @@ async def test_add_recipient_who_isnt_a_user(hass: HomeAssistant) -> None:
 
     result = await _configure(hass, await _start(hass, entry), {"alias": "Granny Smith"})
     assert result["step_id"] == "details"
-    assert result["data_schema"].schema["mobile_devices"].config["options"] == []
     result = await _configure(hass, result, {"email": "granny@example.com", "enabled": True, "mobile_discovery": False})
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert result["title"] == "Recipient - Granny Smith"
@@ -444,7 +438,7 @@ async def test_form_shows_stored_delivery_overrides(hass: HomeAssistant) -> None
             )
         ],
     )
-    result = await _start(hass, entry, SOURCE_RECONFIGURE, subentry_id=_recipients(entry)[0].subentry_id)
+    result = await _change_details(hass, entry, _recipients(entry)[0].subentry_id)
     fields = serialize_form(result["data_schema"])
     section = next(f for f in fields if f["name"] == "delivery_overrides")
     # no default, so the frontend fills it from what's inside
@@ -539,13 +533,10 @@ async def test_mobile_device_not_found_is_kept_until_it_is(hass: HomeAssistant, 
     entry = await _entry(hass, subentries_data=[_bob_with(stored)])
     (subentry,) = _recipients(entry)
     assert subentry.data["mobile_devices"] == [stored]
-    (key,) = known_by.values()
 
-    # listed on the form by what it was configured with, and kept when the form is saved
-    result = await _start(hass, entry, SOURCE_RECONFIGURE, subentry_id=subentry.subentry_id)
-    assert result["data_schema"].schema["mobile_devices"].config["options"] == [{"value": key, "label": key}]
-    details = {"enabled": True, "mobile_discovery": True, "mobile_devices": [], "send_when_idle": [key]}
-    result = await _configure(hass, result, details)
+    # kept when the form is saved
+    result = await _change_details(hass, entry, subentry.subentry_id)
+    result = await _configure(hass, result, {"enabled": True, "mobile_discovery": True})
     assert result["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
     assert subentry.data["mobile_devices"] == [stored]

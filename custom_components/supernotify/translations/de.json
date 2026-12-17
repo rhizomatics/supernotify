@@ -55,6 +55,12 @@
             },
             "transport_enabled": {
                 "name": "Aktiviert"
+            },
+            "device_enabled": {
+                "name": "Benachrichtigen"
+            },
+            "device_send_when_idle": {
+                "name": "Auch ohne Nutzung benachrichtigen"
             }
         },
         "button": {
@@ -642,7 +648,7 @@
         },
         "recipient_mobile_app_not_found": {
             "title": "Mobile App für Empfänger nicht gefunden",
-            "description": "Empfänger {recipient} hat ein Mobilgerät {mobile_app}, aber es gibt keine Aktion `notify.{mobile_app}` in Home Assistant, sodass Benachrichtigungen es nicht erreichen können. Wenn das Gerät oder seine Home Assistant App nicht mehr existiert, entferne es aus Home Assistant oder deaktiviere es in den `mobile_devices` des Empfängers. Ignoriere diese Reparatur, wenn das Gerät nur vorübergehend fehlt."
+            "description": "Empfänger {recipient} hat ein Mobilgerät {mobile_app}, aber es gibt keine Aktion `notify.{mobile_app}` in Home Assistant, sodass Benachrichtigungen es nicht erreichen können. Wenn das Gerät oder seine Home Assistant App nicht mehr existiert, entferne es aus Home Assistant oder lösche das zugehörige Gerät unter dem Empfänger in der Supernotify-Integration oder schalte es dort aus. Ignoriere diese Reparatur, wenn das Gerät nur vorübergehend fehlt."
         },
         "notify_entity_exists": {
             "title": "Notify-Entität existiert bereits",
@@ -766,6 +772,9 @@
         },
         "live_unknown_device": {
             "message": "Es gibt kein Gerät {device} in Home Assistant, für das eine Live-Aktivität gestartet werden kann"
+        },
+        "device_discovered": {
+            "message": "{device} wurde von Supernotify erkannt und wäre nach dem Löschen wieder da. Schalte stattdessen den Schalter Benachrichtigen aus, oder schalte die Erkennung mobiler Geräte für den Empfänger aus"
         }
     },
     "options": {
@@ -1028,8 +1037,6 @@
                         "phone_number": "Telefonnummer",
                         "enabled": "Aktiviert",
                         "mobile_discovery": "Mobilgeräte-Erkennung",
-                        "mobile_devices": "Mobilgeräte",
-                        "send_when_idle": "Auch ohne Nutzung benachrichtigen",
                         "target": "Ziele",
                         "custom_target": "Benutzerdefinierte Ziele"
                     },
@@ -1039,8 +1046,6 @@
                         "phone_number": "Wird von SMS- und anderen Telefon-Zustellungen verwendet",
                         "enabled": "Ob dieser Empfänger überhaupt benachrichtigt wird",
                         "mobile_discovery": "Neu für diesen Empfänger registrierte Mobile-App-Geräte verwenden",
-                        "mobile_devices": "Die zu benachrichtigenden Mobile-App-Geräte - nicht angehakte werden ausgelassen",
-                        "send_when_idle": "Geräte, die auch benachrichtigt werden, wenn ihr Nutzungssensor meldet, dass niemand sie verwendet - ein schlafender Mac, eine nicht getragene Uhr",
                         "target": "Entitäten, Geräte, Bereiche, Etagen oder Labels, die als dieser Empfänger benachrichtigt werden, wie in der Aktion supernotify.notify",
                         "custom_target": "Ziele, die die Auswahl nicht bietet, eines pro Zeile - eine E-Mail-Adresse, eine Telefonnummer oder Kategorie:Wert, etwa telegram_chat_id:12345. Die Kategorien sind: {categories}"
                     },
@@ -1055,12 +1060,71 @@
                             }
                         }
                     }
+                },
+                "reconfigure": {
+                    "title": "{recipient}",
+                    "description": "Wähle, was für {recipient} geändert werden soll. Alle zugehörigen Geräte sind in der Integration darunter aufgeführt, mit Schaltern dafür, ob sie benachrichtigt werden.\n\n[Mehr erfahren]({learn_more_url})",
+                    "menu_options": {
+                        "details": "Erreichbarkeit",
+                        "add_device": "Gerät hinzufügen",
+                        "change_device": "Gerät teilen"
+                    }
+                },
+                "add_device": {
+                    "title": "Gerät hinzufügen",
+                    "description": "Ein beliebiges persönliches Gerät von {recipient}, das Home Assistant kennt, etwa ein nicht erkanntes Telefon oder ein Computer.\n\n[Mehr erfahren]({learn_more_url})",
+                    "data": {
+                        "device_id": "Gerät"
+                    },
+                    "data_description": {
+                        "device_id": "Ein Gerät, das benachrichtigt werden kann, kein Dienst oder Hub"
+                    },
+                    "sections": {
+                        "secondary": {
+                            "name": "Weitere Empfänger",
+                            "data": {
+                                "secondary_recipients": "Auch auf diesem Gerät erreichbar"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "Benachrichtigungen für diese Empfänger gehen zusätzlich zu ihren eigenen Geräten auch an dieses Gerät"
+                            }
+                        }
+                    }
+                },
+                "change_device": {
+                    "title": "Gerät teilen",
+                    "description": "Wähle, auf welchem Gerät von {recipient} auch andere Personen erreicht werden.",
+                    "data": {
+                        "device_id": "Gerät"
+                    }
+                },
+                "device": {
+                    "title": "{device}",
+                    "description": "Wer außer {recipient} auf {device} erreicht wird.\n\n[Mehr erfahren]({learn_more_url})",
+                    "sections": {
+                        "secondary": {
+                            "name": "Weitere Empfänger",
+                            "data": {
+                                "secondary_recipients": "Auch auf diesem Gerät erreichbar"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "Benachrichtigungen für diese Empfänger gehen zusätzlich zu ihren eigenen Geräten auch an dieses Gerät"
+                            }
+                        }
+                    }
+                },
+                "move_device": {
+                    "title": "Gerät verschieben",
+                    "description": "{device} gehört zu {owner}, und ein Gerät kann nur zu einem Empfänger gehören. Fahre fort, um es zu {recipient} zu verschieben. Um es stattdessen zu teilen, ändere den Empfänger {owner} und wähle *Gerät teilen*."
                 }
             },
             "error": {
                 "person_or_user_required": "Eine Person oder einen Benutzer wählen, oder einen Namen angeben",
                 "invalid_custom_target": "Ein benutzerdefiniertes Ziel ist weder eine E-Mail-Adresse, eine Telefonnummer noch Kategorie:Wert mit einem für die Kategorie gültigen Wert",
-                "invalid_delivery": "Jede Änderung braucht einen Lieferungsnamen und nur enabled, target und data, wobei data keinen von Supernotify reservierten Schlüssel verwenden darf"
+                "invalid_delivery": "Jede Änderung braucht einen Lieferungsnamen und nur enabled, target und data, wobei data keinen von Supernotify reservierten Schlüssel verwenden darf",
+                "not_personal_device": "Dies ist ein Dienst oder Hub, kein persönliches Gerät",
+                "device_already_added": "Dieser Empfänger hat dieses Gerät bereits",
+                "device_not_notifiable": "Für dieses Gerät gibt es keine Benachrichtigungsaktion in Home Assistant, daher kann es nicht benachrichtigt werden"
             },
             "abort": {
                 "already_configured": "Diese Person oder dieser Benutzer ist bereits ein Empfänger"

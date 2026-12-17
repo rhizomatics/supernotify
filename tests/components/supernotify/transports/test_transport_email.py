@@ -21,6 +21,7 @@ from homeassistant.const import (
     CONF_VERIFY_SSL,
 )
 
+from custom_components.supernotify.compat import vol
 from custom_components.supernotify.const import (
     ATTR_DATA,
     ATTR_DELIVERY,
@@ -1298,12 +1299,19 @@ async def test_ha_smtp_mode_uses_smtp_send_message(hass: HomeAssistant) -> None:
 
     assert envelope.delivered == 1
     assert len(calls) == 1
+    from homeassistant.components.smtp.services import SERVICE_SEND_MESSAGE_SCHEMA
+
+    priority = {"priority": "highest"}
+    try:
+        SERVICE_SEND_MESSAGE_SCHEMA({"entity_id": ["notify.alice"], "message": "hello", **priority})
+    except vol.Invalid:
+        priority = {}  # not there yet in Home Assistant 2026.8, and left out as cc is
     assert dict(calls[0].data) == {
         "entity_id": ["notify.alice"],
         "message": "hello there",
         "title": "testing",
         "html": "<b>hello</b>",
-        "priority": "highest",  # cc isn't a field of smtp.send_message, so left out
+        **priority,  # cc isn't a field of smtp.send_message, so left out
     }
 
 

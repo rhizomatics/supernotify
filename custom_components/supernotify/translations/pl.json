@@ -55,6 +55,12 @@
             },
             "transport_enabled": {
                 "name": "Włączony"
+            },
+            "device_enabled": {
+                "name": "Powiadamiaj"
+            },
+            "device_send_when_idle": {
+                "name": "Powiadamiaj także, gdy nieużywane"
             }
         },
         "button": {
@@ -642,7 +648,7 @@
         },
         "recipient_mobile_app_not_found": {
             "title": "Nie znaleziono aplikacji mobilnej dla odbiorcy",
-            "description": "Odbiorca {recipient} ma urządzenie mobilne {mobile_app}, ale w Home Assistant nie ma akcji `notify.{mobile_app}`, więc powiadomienia nie mogą do niego dotrzeć. Jeśli urządzenie lub jego aplikacja Home Assistant już nie istnieje, usuń je z Home Assistant albo wyłącz w `mobile_devices` odbiorcy. Zignoruj tę naprawę, jeśli urządzenie jest niedostępne tylko tymczasowo."
+            "description": "Odbiorca {recipient} ma urządzenie mobilne {mobile_app}, ale w Home Assistant nie ma akcji `notify.{mobile_app}`, więc powiadomienia nie mogą do niego dotrzeć. Jeśli urządzenie lub jego aplikacja Home Assistant już nie istnieje, usuń je z Home Assistant albo usuń lub wyłącz jego urządzenie pod odbiorcą w integracji Supernotify. Zignoruj tę naprawę, jeśli urządzenie jest niedostępne tylko tymczasowo."
         },
         "notify_entity_exists": {
             "title": "Encja notify już istnieje",
@@ -766,6 +772,9 @@
         },
         "live_unknown_device": {
             "message": "W Home Assistant nie ma urządzenia {device}, dla którego można rozpocząć aktywność na żywo"
+        },
+        "device_discovered": {
+            "message": "{device} zostało wykryte przez Supernotify, więc po usunięciu pojawiłoby się ponownie. Zamiast tego wyłącz jego przełącznik Powiadamiaj lub wyłącz wykrywanie urządzeń mobilnych dla odbiorcy"
         }
     },
     "options": {
@@ -1028,8 +1037,6 @@
                         "phone_number": "Numer telefonu",
                         "enabled": "Włączony",
                         "mobile_discovery": "Wykrywanie urządzeń mobilnych",
-                        "mobile_devices": "Urządzenia mobilne",
-                        "send_when_idle": "Powiadamiaj także, gdy nieużywane",
                         "target": "Cele",
                         "custom_target": "Własne cele"
                     },
@@ -1039,8 +1046,6 @@
                         "phone_number": "Używany przez dostarczenia SMS i inne telefoniczne",
                         "enabled": "Czy ten odbiorca jest w ogóle powiadamiany",
                         "mobile_discovery": "Używaj urządzeń aplikacji mobilnej nowo zarejestrowanych dla tego odbiorcy",
-                        "mobile_devices": "Urządzenia aplikacji mobilnej do powiadamiania - niezaznaczone są pomijane",
-                        "send_when_idle": "Urządzenia powiadamiane także wtedy, gdy ich czujnik użycia wskazuje, że nikt z nich nie korzysta - uśpiony Mac, niezałożony zegarek",
                         "target": "Encje, urządzenia, obszary, piętra lub etykiety powiadamiane jako ten odbiorca, jak w akcji supernotify.notify",
                         "custom_target": "Cele, których selektor nie oferuje, po jednym w wierszu - adres e-mail, numer telefonu lub kategoria:wartość, np. telegram_chat_id:12345. Kategorie to: {categories}"
                     },
@@ -1055,12 +1060,71 @@
                             }
                         }
                     }
+                },
+                "reconfigure": {
+                    "title": "{recipient}",
+                    "description": "Wybierz, co zmienić dla {recipient}. Każde urządzenie tej osoby jest wymienione poniżej w integracji, z przełącznikami określającymi, czy ma być powiadamiane.\n\n[Dowiedz się więcej]({learn_more_url})",
+                    "menu_options": {
+                        "details": "Jak się kontaktować",
+                        "add_device": "Dodaj urządzenie",
+                        "change_device": "Udostępnij urządzenie"
+                    }
+                },
+                "add_device": {
+                    "title": "Dodaj urządzenie",
+                    "description": "Dowolne urządzenie osobiste {recipient}, które zna Home Assistant, np. telefon, który nie został wykryty, lub komputer.\n\n[Dowiedz się więcej]({learn_more_url})",
+                    "data": {
+                        "device_id": "Urządzenie"
+                    },
+                    "data_description": {
+                        "device_id": "Urządzenie, które można powiadomić, a nie usługa ani koncentrator"
+                    },
+                    "sections": {
+                        "secondary": {
+                            "name": "Dodatkowi odbiorcy",
+                            "data": {
+                                "secondary_recipients": "Powiadamiani także na tym urządzeniu"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "Powiadomienia dla tych odbiorców trafiają także na to urządzenie, oprócz ich własnych"
+                            }
+                        }
+                    }
+                },
+                "change_device": {
+                    "title": "Udostępnij urządzenie",
+                    "description": "Wybierz, na którym urządzeniu {recipient} powiadamiane są też inne osoby.",
+                    "data": {
+                        "device_id": "Urządzenie"
+                    }
+                },
+                "device": {
+                    "title": "{device}",
+                    "description": "Kto oprócz {recipient} jest powiadamiany na {device}.\n\n[Dowiedz się więcej]({learn_more_url})",
+                    "sections": {
+                        "secondary": {
+                            "name": "Dodatkowi odbiorcy",
+                            "data": {
+                                "secondary_recipients": "Powiadamiani także na tym urządzeniu"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "Powiadomienia dla tych odbiorców trafiają także na to urządzenie, oprócz ich własnych"
+                            }
+                        }
+                    }
+                },
+                "move_device": {
+                    "title": "Przenieś urządzenie",
+                    "description": "{device} należy do {owner}, a urządzenie może należeć tylko do jednego odbiorcy. Kontynuuj, aby przenieść je do {recipient}. Aby je udostępnić, zmień odbiorcę {owner} i wybierz *Udostępnij urządzenie*."
                 }
             },
             "error": {
                 "person_or_user_required": "Wybierz osobę lub użytkownika albo podaj nazwę",
                 "invalid_custom_target": "Własny cel nie jest adresem e-mail, numerem telefonu ani kategorią:wartością z poprawną dla kategorii wartością",
-                "invalid_delivery": "Każda zmiana wymaga nazwy dostarczenia i tylko enabled, target i data, przy czym data nie może używać klucza zarezerwowanego przez Supernotify"
+                "invalid_delivery": "Każda zmiana wymaga nazwy dostarczenia i tylko enabled, target i data, przy czym data nie może używać klucza zarezerwowanego przez Supernotify",
+                "not_personal_device": "To usługa lub koncentrator, a nie urządzenie osobiste",
+                "device_already_added": "Ten odbiorca ma już to urządzenie",
+                "device_not_notifiable": "To urządzenie nie ma akcji powiadamiania w Home Assistant, więc nie można go powiadomić"
             },
             "abort": {
                 "already_configured": "Ta osoba lub użytkownik jest już odbiorcą"

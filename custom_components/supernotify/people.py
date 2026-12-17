@@ -10,9 +10,11 @@ from homeassistant.components.notify import (
 )
 from homeassistant.components.person.const import DOMAIN as PERSON_DOMAIN
 from homeassistant.const import (
+    ATTR_DEVICE_ID,
     ATTR_ENTITY_ID,
     ATTR_FRIENDLY_NAME,
     CONF_ALIAS,
+    CONF_DEVICE_ID,
     CONF_EMAIL,
     CONF_ENABLED,
     CONF_TARGET,
@@ -42,6 +44,7 @@ from .const import (
     CONF_MOBILE_DISCOVERY,
     CONF_PERSON,
     CONF_PHONE_NUMBER,
+    CONF_SECONDARY_RECIPIENTS,
     CONF_SEND_WHEN_IDLE,
     CONF_USER_ID,
     OCCUPANCY_ALL,
@@ -54,10 +57,11 @@ from .const import (
     OCCUPANCY_ONLY_OUT,
     SUBENTRY_TYPE_RECIPIENT,
 )
+from .device import device_key
 from .model import DeliveryCustomization, NotifyEntityPlatform, Target
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from homeassistant.config_entries import ConfigSubentry
     from homeassistant.core import Context, State
@@ -240,6 +244,16 @@ class Recipient:
             k for k, v in self.mobile_devices.items() if not v.get(CONF_ENABLED, True)
         ]
         self._mobile_app_issues: set[str] = set()
+        # the recipient's own devices, by device_key(), mobile apps or not, without any shared with them as
+        # a secondary recipient, which are only in mobile_devices
+        self.devices: dict[str, dict[str, Any]] = {}
+        # those of them that were discovered, so would be again if removed
+        self.discovered_device_ids: set[str] = set()
+        # and those discovered that can't be notified, for now at least, so aren't in devices
+        self.unreachable_device_ids: set[str] = set()
+        self._configured_by_key: dict[str, dict[str, Any]] = {}
+        # target devices that aren't mobile apps, and weren't in the recipient's own target already
+        self._target_device_ids: list[str] = []
         _LOGGER.debug("SUPERNOTIFY Recipient config %s -> %s", config, self.as_dict(redact=True))
 
     def initialize(self, people_registry: PeopleRegistry) -> None:
@@ -273,11 +287,17 @@ class Recipient:
         """The configured mobile devices plus those discovered now - again whenever one is re-paired or renamed"""
         previous: list[str] = list(self.mobile_devices)
         self.mobile_devices = {}
+        self.devices = {}
+        self.discovered_device_ids = set()
+        self.unreachable_device_ids = set()
+        self._configured_by_key = {}
         for configured in self._configured_mobile_devices:
             device: dict[str, Any] = people_registry.hass_api.devices.identified(configured)
+            self.devices[device_key(device)] = device
+            self._configured_by_key[device_key(device)] = configured
             if mobile_app_id := device.get(CONF_MOBILE_APP_ID):
                 self.mobile_devices[mobile_app_id] = device
-            else:
+            elif not device.get(CONF_DEVICE_ID):
                 _LOGGER.warning("SUPERNOTIFY No mobile app found for %s mobile device %s", self.entity_id, configured)
         self._configured_mobile_app_ids = set(self.mobile_devices)
         # someone who isn't a Home Assistant user has no mobile app devices to discover
@@ -292,11 +312,15 @@ class Recipient:
             if discovered_devices:
                 new_ids = []
                 for d in discovered_devices:
+                    if people_registry.configured_for_another(self, d.device_id):
+                        _LOGGER.debug("SUPERNOTIFY %s mobile device %s is someone else's", self.entity_id, d.device_id)
+                        continue
                     if d.mobile_app_id in self.mobile_devices:
                         # merge with manual registrations, with priority to manually overridden values
                         merged = d.as_dict()
                         merged.update(self.mobile_devices[d.mobile_app_id])
-                        self.mobile_devices[d.mobile_app_id] = merged
+                        self.mobile_devices[d.mobile_app_id] = self.devices[d.device_id] = merged
+                        self.discovered_device_ids.add(d.device_id)
                         new_ids.append(d.mobile_app_id)
                         _LOGGER.debug(
                             "SUPERNOTIFY Updating %s mobile device %s from registry", self.entity_id, d.mobile_app_id
@@ -304,8 +328,11 @@ class Recipient:
                     elif d.mobile_app_id is not None and d.action:
                         # a mobile app with no notify action can't be notified, and may never be,
                         # like an Apple Watch, which registers with Home Assistant without a push token
-                        self.mobile_devices[d.mobile_app_id] = d.as_dict()
+                        self.mobile_devices[d.mobile_app_id] = self.devices[d.device_id] = d.as_dict()
+                        self.discovered_device_ids.add(d.device_id)
                         new_ids.append(d.mobile_app_id)
+                    else:
+                        self.unreachable_device_ids.add(d.device_id)
                 _LOGGER.info(
                     "SUPERNOTIFY Auto configured %s for mobile devices %s",
                     self.entity_id,
@@ -316,7 +343,56 @@ class Recipient:
         self._target.remove(ATTR_MOBILE_APP_ID, previous)
         if self.mobile_devices:
             self._target.extend(ATTR_MOBILE_APP_ID, list(self.enabled_mobile_devices.keys()))
+        self._target.remove(ATTR_DEVICE_ID, self._target_device_ids)
+        self._target_device_ids = []
+        for device in self.devices.values():
+            self._target_other_device(device)
         self.check_mobile_actions(people_registry.hass_api)
+
+    def _target_other_device(self, device: dict[str, Any]) -> None:
+        """Target a device that isn't a mobile app by its device id, for the transports that take one"""
+        device_id = device.get(CONF_DEVICE_ID)
+        if (
+            device_id
+            and not device.get(CONF_MOBILE_APP_ID)
+            and device.get(CONF_ENABLED, True)
+            and device_id not in self._target.device_ids
+        ):
+            self._target.extend(ATTR_DEVICE_ID, device_id)
+            self._target_device_ids.append(device_id)
+
+    def share_device(self, device: dict[str, Any]) -> None:
+        """Be reached on someone else's device too, as its secondary recipient, for as long as it's switched on"""
+        mobile_app_id = device.get(CONF_MOBILE_APP_ID)
+        if not mobile_app_id:
+            self._target_other_device(device)
+        elif mobile_app_id not in self.mobile_devices:
+            self.mobile_devices[mobile_app_id] = device
+            if device.get(CONF_ENABLED, True):
+                self._target.extend(ATTR_MOBILE_APP_ID, mobile_app_id)
+
+    def configure_device(self, key: str, **settings: Any) -> list[dict[str, Any]]:
+        """Change settings of one of the recipient's devices, giving the configuration of all of them to be stored.
+        A device only discovered until now is configured from then on"""
+        configured = self._configured_by_key.get(key)
+        if configured is None:
+            device = self.devices[key]
+            configured = {k: device[k] for k in (CONF_DEVICE_ID, CONF_MOBILE_APP_ID) if device.get(k)}
+            self._configured_mobile_devices.append(configured)
+            self._configured_by_key[key] = configured
+        configured.update(settings)
+        return [dict(d) for d in self._configured_mobile_devices]
+
+    def release_device(self, key: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        """Remove the configuration of one of the recipient's devices, giving it, and what's left of the others'"""
+        released = self._configured_by_key.pop(key, {})
+        self._configured_mobile_devices = [d for d in self._configured_mobile_devices if d is not released]
+        return released, [dict(d) for d in self._configured_mobile_devices]
+
+    def configures(self, device_id: str, people_registry: PeopleRegistry) -> bool:
+        """Whether this device has been configured for the recipient, rather than only discovered"""
+        devices = people_registry.hass_api.devices
+        return any(devices.identified(c).get(CONF_DEVICE_ID) == device_id for c in self._configured_mobile_devices)
 
     def check_mobile_actions(self, hass_api: HomeAssistantAPI) -> None:
         """Raise a repair for a configured, enabled mobile device with no notify action, and clear it once that's resolved
@@ -399,6 +475,13 @@ class Recipient:
                 recipient_target += Target([], target_data=personal_delivery.data, target_specific_data=True)
         return recipient_target
 
+    def _all_devices(self) -> list[dict[str, Any]]:
+        """The mobile devices, including any shared with the recipient, and their other devices"""
+        return [
+            *self.mobile_devices.values(),
+            *(d for d in self.devices.values() if not d.get(CONF_MOBILE_APP_ID) and d.get(CONF_DEVICE_ID)),
+        ]
+
     def as_dict(self, occupancy_only: bool = False, redact: bool = False, **_kwargs: Any) -> dict[str, Any]:
         result = {CONF_PERSON: self.entity_id, CONF_ENABLED: self.enabled}
         if not occupancy_only:
@@ -408,7 +491,7 @@ class Recipient:
                 CONF_PHONE_NUMBER: self.phone_number,
                 ATTR_USER_ID: self.user_id,
                 CONF_MOBILE_DISCOVERY: self.mobile_discovery,
-                CONF_MOBILE_DEVICES: list(self.mobile_devices.values()),
+                CONF_MOBILE_DEVICES: self._all_devices(),
                 CONF_TARGET: self._target.as_dict() if self._target else None,
                 CONF_DELIVERY: {d: c.as_dict() for d, c in self.delivery_overrides.items()}
                 if self.delivery_overrides
@@ -428,7 +511,7 @@ class Recipient:
             CONF_EMAIL: self.email,
             CONF_PHONE_NUMBER: self.phone_number,
             ATTR_USER_ID: self.user_id,
-            CONF_MOBILE_DEVICES: list(self.mobile_devices.values()),
+            CONF_MOBILE_DEVICES: self._all_devices(),
             CONF_MOBILE_DISCOVERY: self.mobile_discovery,
             CONF_TARGET: self._target,
             CONF_DELIVERY: self.delivery_overrides,
@@ -458,6 +541,8 @@ class PeopleRegistry:
         # register_entity/unregister_entity. Empty (and harmless to look up against) before
         # then, and in tests that build PeopleRegistry directly without a config entry.
         self._entities: dict[str, SupernotifyRecipientBinarySensor] = {}
+        # set by switch.py once loaded, to keep the devices shown under each recipient up to date
+        self.on_devices_changed: Callable[[], None] | None = None
 
     async def initialize(self) -> None:
         recipients: dict[str, dict[str, Any]] = {}
@@ -498,15 +583,49 @@ class PeopleRegistry:
 
         for r in recipients.values():
             recipient: Recipient = Recipient(r, default_mobile_discovery=self.mobile_discovery)
-            recipient.initialize(self)
-
             self.people[recipient.entity_id] = recipient
+        # once all are known, since a device configured for one isn't discovered for another
+        for recipient in self.people.values():
+            recipient.initialize(self)
+        self._share_devices()
+
+    def configured_for_another(self, recipient: Recipient, device_id: str) -> bool:
+        """Whether a device discovered for this recipient has been given to another, such as a tablet that uses
+        a parent's Home Assistant login"""
+        return any(other is not recipient and other.configures(device_id, self) for other in self.people.values())
+
+    def recipient_for_key(self, key: str) -> Recipient | None:
+        """The recipient with this recipient_key(), or who had it as a user before being given a Person"""
+        return next((r for r in self.people.values() if key in (r.key, r.user_id)), None)
+
+    def owner_of_device(self, device_id: str) -> Recipient | None:
+        """The recipient whose device this is"""
+        return next((r for r in self.people.values() if device_id in r.devices), None)
+
+    def _share_devices(self) -> None:
+        """Give each device's secondary recipients the use of it"""
+        for owner in self.people.values():
+            for device in owner.devices.values():
+                for key in device.get(CONF_SECONDARY_RECIPIENTS) or []:
+                    secondary = self.recipient_for_key(key)
+                    if secondary is None:
+                        _LOGGER.debug("SUPERNOTIFY No recipient %s to share a device of %s", key, owner.entity_id)
+                    elif secondary is not owner:
+                        secondary.share_device(device)
 
     def refresh_mobile_devices(self) -> None:
         """Rediscover every recipient's mobile devices, after one was added, removed, re-paired or renamed"""
         self.hass_api.devices.build_mobile_app_cache()
+        self.resolve_mobile_devices()
+        if self.on_devices_changed is not None:
+            self.on_devices_changed()
+
+    def resolve_mobile_devices(self) -> None:
+        """Work out every recipient's devices again, after any of their settings changed"""
         for recipient in self.people.values():
             recipient.resolve_mobile_devices(self)
+        self._share_devices()
+        for recipient in self.people.values():
             self.async_refresh_entity(recipient.name)
 
     def register_entity(self, name: str, entity: SupernotifyRecipientBinarySensor) -> None:

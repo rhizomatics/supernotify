@@ -19,6 +19,7 @@ from .compat import vol
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant, ServiceCall
+    from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers.typing import ConfigType
 
     from .notify import SuperNotificationService, SupernotifyEngine
@@ -300,18 +301,58 @@ def _async_identify_recipient_devices(hass: HomeAssistant, entry: SupernotifyCon
     2.22.0, when they were known by a `mobile_app_id` that changes with the name of the phone
 
     Done at each start, so one that can't be found yet, or is paired again, is picked up later"""
-    from .const import CONF_MOBILE_DEVICES, SUBENTRY_TYPE_RECIPIENT
+    from homeassistant.const import CONF_DEVICE_ID, CONF_ENABLED
+
+    from .const import (
+        CONF_MOBILE_DEVICES,
+        CONF_PERSON,
+        CONF_SECONDARY_RECIPIENTS,
+        CONF_USER_ID,
+        SUBENTRY_TYPE_RECIPIENT,
+    )
     from .hass_api import HomeAssistantAPI
 
     hass_api = HomeAssistantAPI(hass)
     hass_api.devices.build_mobile_app_cache()
-    for subentry in [s for s in entry.subentries.values() if s.subentry_type == SUBENTRY_TYPE_RECIPIENT]:
-        mobile_devices = list(subentry.data.get(CONF_MOBILE_DEVICES, []))
-        identified = [hass_api.devices.identified(d) for d in mobile_devices]
-        if identified != mobile_devices:
+    subentries = {s.subentry_id: s for s in entry.subentries.values() if s.subentry_type == SUBENTRY_TYPE_RECIPIENT}
+    identified = {
+        subentry_id: [hass_api.devices.identified(d) for d in subentry.data.get(CONF_MOBILE_DEVICES, [])]
+        for subentry_id, subentry in subentries.items()
+    }
+
+    def is_users(subentry_id: str, device_id: str) -> bool:
+        """Whether the phone is logged in to Home Assistant as this recipient"""
+        mobile_app = hass_api.devices.mobile_app_by_device_id(device_id)
+        data = subentries[subentry_id].data
+        person = hass.states.get(data.get(CONF_PERSON, ""))
+        user_id = data.get(CONF_USER_ID) or (person.attributes.get(CONF_USER_ID) if person else None)
+        return mobile_app is not None and user_id is not None and mobile_app.user_id == user_id
+
+    # a device has one recipient, so where YAML listed it for several, the others it was switched on for are its
+    # secondary recipients
+    listed: dict[str, dict[str, dict[str, Any]]] = {}
+    for subentry_id, devices in identified.items():
+        for device in devices:
+            if device_id := device.get(CONF_DEVICE_ID):
+                listed.setdefault(device_id, {})[subentry_id] = device
+    for device_id, by_subentry in listed.items():
+        if len(by_subentry) < 2:
+            continue
+        ranked = sorted(
+            by_subentry, key=lambda s: (by_subentry[s].get(CONF_ENABLED, True), is_users(s, device_id)), reverse=True
+        )
+        owner, others = ranked[0], ranked[1:]
+        secondary = [subentries[s].unique_id for s in others if by_subentry[s].get(CONF_ENABLED, True)]
+        if secondary:
+            by_subentry[owner][CONF_SECONDARY_RECIPIENTS] = secondary
+        for other in others:
+            identified[other] = [d for d in identified[other] if d.get(CONF_DEVICE_ID) != device_id]
+
+    for subentry_id, subentry in subentries.items():
+        if identified[subentry_id] != list(subentry.data.get(CONF_MOBILE_DEVICES, [])):
             _LOGGER.info("SUPERNOTIFY Updating devices of %s", subentry.title)
             hass.config_entries.async_update_subentry(
-                entry, subentry, data={**subentry.data, CONF_MOBILE_DEVICES: identified}
+                entry, subentry, data={**subentry.data, CONF_MOBILE_DEVICES: identified[subentry_id]}
             )
 
 
@@ -359,6 +400,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SupernotifyConfigEntry) 
     _async_identify_recipient_devices(hass, entry)
     _async_import_yaml_transports(hass, entry)
     _async_check_transport_deprecated_config(hass, entry)
+    applied_config = _entry_config(entry)
     full_config = _entry_full_config(hass, entry)
     engine: SupernotifyEngine = build_supernotify_engine(hass, full_config)
     try:
@@ -376,6 +418,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: SupernotifyConfigEntry) 
     async_add_recipient_subentries(hass, entry, list(engine.context.people_registry.discovered.values()))
     # likewise every transport in use, whether configured or set up automatically
     async_add_transport_subentries(hass, entry, {name: {} for name in engine.context.delivery_registry.transports})
+    # with the subentries just added, but nothing else that changed since the configuration was read
+    engine.applied_config = {**_entry_config(entry), **applied_config}
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     # Add NotifyEntities via notify.py, plus the scenario/recipient entities and notification/
@@ -419,9 +463,30 @@ async def async_setup_entry(hass: HomeAssistant, entry: SupernotifyConfigEntry) 
     return True
 
 
+def _entry_config(entry: SupernotifyConfigEntry) -> dict[str, Any]:
+    """Everything configured in the entry, with that of each subentry by its id"""
+    return {
+        "data": dict(entry.data),
+        "options": dict(entry.options),
+        **{s.subentry_id: (s.title, dict(s.data)) for s in entry.subentries.values()},
+    }
+
+
 async def _async_update_listener(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> None:
-    """Reload the entry so archive/dupe_check/housekeeping options apply immediately."""
+    """Reload the entry so archive/dupe_check/housekeeping options apply immediately - but not for what's
+    in use already, as when a recipient's device is switched on or off"""
+    if _entry_config(entry) == entry.runtime_data.applied_config:
+        return
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: SupernotifyConfigEntry, device_entry: dr.AnyDeviceEntry
+) -> bool:
+    """Delete on a recipient's device, which removes it from them"""
+    from .recipient_devices import async_remove_device
+
+    return async_remove_device(hass, entry, device_entry)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> bool:

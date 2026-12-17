@@ -65,6 +65,18 @@
                 "state": {
                     "off": "mdi:truck-remove"
                 }
+            },
+            "device_enabled": {
+                "default": "mdi:bell-check",
+                "state": {
+                    "off": "mdi:bell-off"
+                }
+            },
+            "device_send_when_idle": {
+                "default": "mdi:bell-sleep",
+                "state": {
+                    "off": "mdi:bell-sleep-outline"
+                }
             }
         },
         "button": {

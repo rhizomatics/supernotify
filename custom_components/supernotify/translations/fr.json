@@ -55,6 +55,12 @@
             },
             "transport_enabled": {
                 "name": "Activé"
+            },
+            "device_enabled": {
+                "name": "Notifier"
+            },
+            "device_send_when_idle": {
+                "name": "Notifier même hors utilisation"
             }
         },
         "button": {
@@ -642,7 +648,7 @@
         },
         "recipient_mobile_app_not_found": {
             "title": "Application mobile introuvable pour le destinataire",
-            "description": "Le destinataire {recipient} a un appareil mobile {mobile_app}, mais il n'existe aucune action `notify.{mobile_app}` dans Home Assistant, les notifications ne peuvent donc pas l'atteindre. Si l'appareil ou son application Home Assistant n'existe plus, supprimez-le de Home Assistant ou désactivez-le dans les `mobile_devices` du destinataire. Ignorez cette réparation si l'appareil n'est absent que temporairement."
+            "description": "Le destinataire {recipient} a un appareil mobile {mobile_app}, mais il n'existe aucune action `notify.{mobile_app}` dans Home Assistant, les notifications ne peuvent donc pas l'atteindre. Si l'appareil ou son application Home Assistant n'existe plus, supprimez-le de Home Assistant ou supprimez ou désactivez son appareil sous le destinataire dans l'intégration Supernotify. Ignorez cette réparation si l'appareil n'est absent que temporairement."
         },
         "notify_entity_exists": {
             "title": "L'entité notify existe déjà",
@@ -766,6 +772,9 @@
         },
         "live_unknown_device": {
             "message": "Il n'y a pas d'appareil {device} dans Home Assistant pour lequel démarrer une activité en direct"
+        },
+        "device_discovered": {
+            "message": "{device} a été découvert par Supernotify, et reviendrait donc s'il était supprimé. Désactivez plutôt son interrupteur Notifier, ou la découverte des appareils mobiles de son destinataire"
         }
     },
     "options": {
@@ -1028,8 +1037,6 @@
                         "phone_number": "Numéro de téléphone",
                         "enabled": "Activé",
                         "mobile_discovery": "Découverte des appareils mobiles",
-                        "mobile_devices": "Appareils mobiles",
-                        "send_when_idle": "Notifier même hors utilisation",
                         "target": "Cibles",
                         "custom_target": "Cibles personnalisées"
                     },
@@ -1039,8 +1046,6 @@
                         "phone_number": "Utilisé par les envois SMS et autres envois téléphoniques",
                         "enabled": "Si ce destinataire est notifié ou non",
                         "mobile_discovery": "Utiliser les appareils de l'application mobile nouvellement enregistrés pour ce destinataire",
-                        "mobile_devices": "Les appareils de l'application mobile à notifier - ceux non cochés sont exclus",
-                        "send_when_idle": "Appareils à notifier même lorsque leur capteur d'utilisation indique que personne ne s'en sert - un Mac en veille, une montre non portée",
                         "target": "Entités, appareils, pièces, étages ou étiquettes à notifier pour ce destinataire, comme dans l'action supernotify.notify",
                         "custom_target": "Cibles que le sélecteur ne propose pas, une par ligne - une adresse e-mail, un numéro de téléphone ou catégorie:valeur, comme telegram_chat_id:12345. Les catégories sont : {categories}"
                     },
@@ -1055,12 +1060,71 @@
                             }
                         }
                     }
+                },
+                "reconfigure": {
+                    "title": "{recipient}",
+                    "description": "Choisissez ce que vous voulez modifier pour {recipient}. Chacun de ses appareils est listé en dessous dans l'intégration, avec des interrupteurs pour choisir s'il est notifié.\n\n[En savoir plus]({learn_more_url})",
+                    "menu_options": {
+                        "details": "Comment le joindre",
+                        "add_device": "Ajouter un appareil",
+                        "change_device": "Partager un appareil"
+                    }
+                },
+                "add_device": {
+                    "title": "Ajouter un appareil",
+                    "description": "Tout appareil personnel de {recipient} connu de Home Assistant, comme un téléphone qui n'a pas été découvert, ou un ordinateur.\n\n[En savoir plus]({learn_more_url})",
+                    "data": {
+                        "device_id": "Appareil"
+                    },
+                    "data_description": {
+                        "device_id": "Un appareil qui peut être notifié, pas un service ni un concentrateur"
+                    },
+                    "sections": {
+                        "secondary": {
+                            "name": "Destinataires secondaires",
+                            "data": {
+                                "secondary_recipients": "Également joints sur cet appareil"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "Les notifications pour ces destinataires sont aussi envoyées à cet appareil, en plus des leurs"
+                            }
+                        }
+                    }
+                },
+                "change_device": {
+                    "title": "Partager un appareil",
+                    "description": "Choisissez sur quel appareil de {recipient} d'autres personnes sont aussi jointes.",
+                    "data": {
+                        "device_id": "Appareil"
+                    }
+                },
+                "device": {
+                    "title": "{device}",
+                    "description": "Qui est joint sur {device}, en plus de {recipient}.\n\n[En savoir plus]({learn_more_url})",
+                    "sections": {
+                        "secondary": {
+                            "name": "Destinataires secondaires",
+                            "data": {
+                                "secondary_recipients": "Également joints sur cet appareil"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "Les notifications pour ces destinataires sont aussi envoyées à cet appareil, en plus des leurs"
+                            }
+                        }
+                    }
+                },
+                "move_device": {
+                    "title": "Déplacer l'appareil",
+                    "description": "{device} appartient à {owner}, et un appareil ne peut appartenir qu'à un seul destinataire. Continuez pour le déplacer vers {recipient}. Pour le partager, modifiez plutôt le destinataire {owner} et choisissez *Partager un appareil*."
                 }
             },
             "error": {
                 "person_or_user_required": "Choisissez une personne ou un utilisateur, ou donnez un nom",
                 "invalid_custom_target": "Une cible personnalisée n'est ni une adresse e-mail, ni un numéro de téléphone, ni catégorie:valeur avec une valeur valide pour sa catégorie",
-                "invalid_delivery": "Chaque modification nécessite un nom de livraison et uniquement enabled, target et data, et data ne peut pas utiliser une clé réservée par Supernotify"
+                "invalid_delivery": "Chaque modification nécessite un nom de livraison et uniquement enabled, target et data, et data ne peut pas utiliser une clé réservée par Supernotify",
+                "not_personal_device": "Ceci est un service ou un concentrateur, pas un appareil personnel",
+                "device_already_added": "Ce destinataire a déjà cet appareil",
+                "device_not_notifiable": "Cet appareil n'a pas d'action de notification dans Home Assistant, il ne peut donc pas être notifié"
             },
             "abort": {
                 "already_configured": "Cette personne ou cet utilisateur est déjà un destinataire"
