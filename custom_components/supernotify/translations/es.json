@@ -650,6 +650,10 @@
             "title": "Aplicación móvil no encontrada para el destinatario",
             "description": "El destinatario {recipient} tiene un dispositivo móvil {mobile_app}, pero no existe la acción `notify.{mobile_app}` en Home Assistant, por lo que las notificaciones no pueden llegarle. Si el dispositivo o su aplicación de Home Assistant ya no existe, elimínalo de Home Assistant o elimina o apaga su dispositivo bajo el destinatario en la integración Supernotify. Ignora esta reparación si el dispositivo solo falta temporalmente."
         },
+        "recipient_device_delivery_not_found": {
+            "title": "Entrega no encontrada para el dispositivo de un destinatario",
+            "description": "Un dispositivo de {recipient} recibe notificaciones mediante la entrega {delivery}, que no existe o tiene un error, por lo que las notificaciones no pueden llegarle. Restaura la entrega o elige otra para el dispositivo cambiando el destinatario en la integración Supernotify."
+        },
         "notify_entity_exists": {
             "title": "La entidad notify ya existe",
             "description": "{kind} {name} tiene un `notify_entity`, pero `{entity_id}` ya existe en Home Assistant, por lo que no se ha expuesto como entidad notify. Elige otro `notify_entity`, o renombra o elimina la entidad existente, y después recarga Supernotify."
@@ -1067,17 +1071,19 @@
                     "menu_options": {
                         "details": "Cómo contactar",
                         "add_device": "Añadir dispositivo",
-                        "change_device": "Compartir un dispositivo"
+                        "change_device": "Cambiar un dispositivo"
                     }
                 },
                 "add_device": {
                     "title": "Añadir dispositivo",
-                    "description": "Cualquier dispositivo personal de {recipient} que tenga Home Assistant, como un teléfono que no se descubrió o un ordenador.\n\n[Más información]({learn_more_url})",
+                    "description": "Cualquier dispositivo personal de {recipient} que tenga Home Assistant, como un teléfono que no se descubrió o un ordenador. Para notificar a un dispositivo que no sea un teléfono, configura antes una entrega *Generic* para su acción de notificación.\n\n[Más información]({learn_more_url})",
                     "data": {
-                        "device_id": "Dispositivo"
+                        "device_id": "Dispositivo",
+                        "delivery": "Entrega"
                     },
                     "data_description": {
-                        "device_id": "Un dispositivo al que se pueda notificar, no un servicio ni un concentrador"
+                        "device_id": "Un dispositivo al que se pueda notificar, no un servicio ni un concentrador",
+                        "delivery": "La entrega *Generic* que notifica a este dispositivo, si no es un teléfono, por ejemplo un PC con Windows y HASS.Agent. Se usa siempre que se notifica a alguien con quien se contacta en este dispositivo"
                     },
                     "sections": {
                         "secondary": {
@@ -1092,8 +1098,8 @@
                     }
                 },
                 "change_device": {
-                    "title": "Compartir un dispositivo",
-                    "description": "Elige en cuál de los dispositivos de {recipient} se contacta también con otras personas.",
+                    "title": "Cambiar un dispositivo",
+                    "description": "Elige qué dispositivo de {recipient} quieres cambiar: con quién más se contacta en él o la entrega que le notifica.",
                     "data": {
                         "device_id": "Dispositivo"
                     }
@@ -1101,6 +1107,12 @@
                 "device": {
                     "title": "{device}",
                     "description": "A quién se contacta en {device}, además de {recipient}.\n\n[Más información]({learn_more_url})",
+                    "data": {
+                        "delivery": "Entrega"
+                    },
+                    "data_description": {
+                        "delivery": "La entrega *Generic* que notifica a este dispositivo, si no es un teléfono, por ejemplo un PC con Windows y HASS.Agent. Se usa siempre que se notifica a alguien con quien se contacta en este dispositivo"
+                    },
                     "sections": {
                         "secondary": {
                             "name": "Destinatarios secundarios",
@@ -1115,7 +1127,7 @@
                 },
                 "move_device": {
                     "title": "Mover dispositivo",
-                    "description": "{device} pertenece a {owner}, y un dispositivo solo puede pertenecer a un destinatario. Continúa para moverlo a {recipient}. Para compartirlo, cambia el destinatario {owner} y elige *Compartir un dispositivo*."
+                    "description": "{device} pertenece a {owner}, y un dispositivo solo puede pertenecer a un destinatario. Continúa para moverlo a {recipient}. Para compartirlo, cambia el destinatario {owner} y elige *Cambiar un dispositivo*."
                 }
             },
             "error": {
@@ -1124,7 +1136,8 @@
                 "invalid_delivery": "Cada cambio necesita un nombre de entrega y solo enabled, target y data, y data no puede usar una clave reservada por Supernotify",
                 "not_personal_device": "Esto es un servicio o concentrador, no un dispositivo personal",
                 "device_already_added": "Este destinatario ya tiene este dispositivo",
-                "device_not_notifiable": "Este dispositivo no tiene acción de notificación en Home Assistant, así que no se le puede notificar"
+                "device_not_notifiable": "Este dispositivo no tiene acción de notificación en Home Assistant, así que no se le puede notificar",
+                "delivery_not_for_mobile_app": "A este dispositivo le notifica la aplicación móvil, así que deja la entrega vacía"
             },
             "abort": {
                 "already_configured": "Esta persona o usuario ya es un destinatario"

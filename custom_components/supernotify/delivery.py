@@ -210,6 +210,11 @@ class Delivery(DeliveryConfig):
         to avoid raising issues for a `Delivery` that's constructed but never initialized (as
         in many unit tests).
         """
+        issue_id = f"delivery_{self.name}_lost_implicit_inclusion"
+        if context.people_registry.devices_notified_by(self.name):
+            # included for the recipients with a device that it was chosen for
+            context.hass_api.delete_issue(issue_id)
+            return
         if (
             self.provenance == DeliveryProvenance.CONFIG
             and CONF_INCLUSION not in self._raw_conf
@@ -223,7 +228,7 @@ class Delivery(DeliveryConfig):
                 self.transport.name,
             )
             context.hass_api.raise_issue(
-                f"delivery_{self.name}_lost_implicit_inclusion",
+                issue_id,
                 issue_key="delivery_lost_implicit_inclusion",
                 issue_map={"delivery": self.name, "transport": self.transport.name},
                 learn_more_url="https://supernotify.rhizomatics.org.uk/configuration/deliveries/",

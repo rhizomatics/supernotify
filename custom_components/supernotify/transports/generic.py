@@ -299,13 +299,15 @@ class GenericTransport(Transport):
         if _missing_entities(target_data):
             return self._skip_no_target(envelope, qualified_action)
 
+        # a recipient's device only chooses this delivery, and means nothing to its action
+        own_devices: set[str] = self.context.people_registry.devices_notified_by(envelope.delivery.name)
         if build_targets:
             all_targets: list[str] = []
             if OPTION_TARGET_CATEGORIES in envelope.delivery.options:
                 for category in ensure_list(envelope.delivery.options.get(OPTION_TARGET_CATEGORIES, [])):
                     all_targets.extend(envelope.target.for_category(category))
             else:
-                all_targets = envelope.target.resolved_targets()
+                all_targets = [t for t in envelope.target.resolved_targets() if t not in own_devices]
             if len(all_targets) == 1:
                 action_data[ATTR_TARGET] = all_targets[0]
             elif len(all_targets) >= 1:
@@ -317,7 +319,13 @@ class GenericTransport(Transport):
             # use the service schema to remove unsupported fields or force type
             action_data = self.context.hass_api.coerce_schema(domain, service, action_data)
 
-        return await self.call_action(envelope, qualified_action, action_data=action_data, target_data=target_data)
+        return await self.call_action(
+            envelope,
+            qualified_action,
+            action_data=action_data,
+            target_data=target_data,
+            implied_target=not own_devices.isdisjoint(envelope.target.device_ids),
+        )
 
     async def _image_url(self, envelope: Envelope) -> str | None:
         """The notification's image, for a delivery with images, or camera snapshots, switched on"""

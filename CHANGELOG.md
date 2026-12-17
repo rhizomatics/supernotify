@@ -25,6 +25,7 @@
 - Each recipient's devices are listed under them in the integration, linked to the original device in Home Assistant ([#399](https://github.com/rhizomatics/supernotify/issues/399))
   - A *Notify* switch for each device, and *Notify even when not in use* for those with an in-use sensor, replace the lists on the recipient's form. They take effect at once, and can be used in automations
   - Add any personal device that Home Assistant has, such as a computer, or a phone that wasn't discovered, from the cog by the recipient. Delete it as any other device
+  - Choose the *Generic* delivery that notifies a device that isn't a phone, such as a Windows PC with HASS.Agent, and it's used whenever its owner is notified. See [Devices That Aren't Phones](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices-that-arent-phones)
   - Share a device, like a family tablet, with other recipients, who are then reached on it too
   - A device now belongs to one recipient. A phone listed in YAML for several people is kept by the one logged in on it, and shared with the others
   - See [Devices](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices)

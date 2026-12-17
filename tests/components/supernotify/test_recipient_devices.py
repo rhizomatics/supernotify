@@ -11,6 +11,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
 from custom_components.supernotify import DOMAIN, async_remove_config_entry_device
@@ -35,7 +36,9 @@ def _recipient(name: str, **data: Any) -> ConfigSubentryData:
     )
 
 
-async def _entry(hass: HomeAssistant, *recipients: ConfigSubentryData) -> MockConfigEntry:
+async def _entry(
+    hass: HomeAssistant, *recipients: ConfigSubentryData, config: dict[str, Any] | None = None
+) -> MockConfigEntry:
     for name in ("bob", "alice"):
         if hass.states.get(f"person.{name}") is None:
             attributes = {"user_id": f"{name}_user", "friendly_name": name.title()}
@@ -47,7 +50,7 @@ async def _entry(hass: HomeAssistant, *recipients: ConfigSubentryData) -> MockCo
         subentries_data=list(recipients) or [_recipient("bob"), _recipient("alice")],
     )
     entry.add_to_hass(hass)
-    assert await async_setup_component(hass, DOMAIN, {DOMAIN: {}})
+    assert await async_setup_component(hass, DOMAIN, {DOMAIN: config or {}})
     await hass.async_block_till_done()
     return entry
 
@@ -437,3 +440,201 @@ async def test_device_yaml_switched_off_for_its_user_is_the_others(hass: HomeAss
     people = entry.runtime_data.context.people_registry.people
     assert not people["person.bob"].mobile_devices
     assert list(people["person.alice"].enabled_mobile_devices) == [PHONE_APP]
+
+
+PC_DELIVERY: dict[str, Any] = {
+    "transport": "generic",
+    "action": "notify.bobs_desktop",
+    "target_required": "never",
+    "options": {"handle_as_domain": "hass_agent"},
+}
+MISSING_DELIVERY_ISSUE = "recipient_bob_device_delivery_not_found"
+
+
+async def _pc_entry(
+    hass: HomeAssistant, pc: DeviceEntry, shared_with: list[str] | None = None, **delivery: Any
+) -> tuple[MockConfigEntry, list[dict[str, Any]]]:
+    """Bob's desktop, notified by its own delivery, and what's sent to it"""
+    sent: list[dict[str, Any]] = []
+
+    async def record(call: ServiceCall) -> None:
+        sent.append(dict(call.data))
+
+    hass.services.async_register("notify", "bobs_desktop", record)
+    device = {"device_id": pc.id, "delivery": "desk_pc", "secondary_recipients": shared_with or []}
+    entry = await _entry(
+        hass,
+        _recipient("bob", mobile_devices=[device], email="bob@example.com", phone_number="+447979123456"),
+        _recipient("alice"),
+        config={"delivery": {"desk_pc": {**PC_DELIVERY, **delivery}}},
+    )
+    return entry, sent
+
+
+async def test_add_device_with_its_delivery(hass: HomeAssistant) -> None:
+    pc = _pc(hass)
+    phone = _phone(hass)
+    email = {"transport": "generic", "action": "notify.x", "options": {"target_categories": "email"}}
+    sent = _record_pushes(hass, "bobs_desktop", "x")
+    entry = await _entry(hass, config={"delivery": {"desk_pc": PC_DELIVERY, "emailer": email}})
+
+    # only those that a device could be for are offered, and not for a phone
+    result = await _change(hass, entry, "alice", "add_device")
+    assert [o["value"] for o in result["data_schema"].schema["delivery"].config["options"]] == ["desk_pc"]
+    result = await _change(hass, entry, "alice", "add_device", {"device_id": phone.id, "delivery": "desk_pc"})
+    assert result["errors"] == {"delivery": "delivery_not_for_mobile_app"}
+
+    result = await _change(hass, entry, "bob", "add_device", {"device_id": pc.id, "delivery": "desk_pc"})
+    assert result["reason"] == "reconfigure_successful"
+    await _notify(hass, "person.bob")
+    assert sent == ["bobs_desktop"]
+    sent.clear()
+
+    # moved to someone else, with its delivery
+    result = await _change(hass, entry, "alice", "add_device", {"device_id": pc.id}, {})
+    assert result["reason"] == "reconfigure_successful"
+    await _notify(hass, "person.bob")
+    assert sent == []
+    await _notify(hass, "person.alice")
+    assert sent == ["bobs_desktop"]
+
+
+async def test_no_repair_for_inclusion_of_delivery_for_device(hass: HomeAssistant) -> None:
+    """It's included for the device, so there's nothing for the user to do"""
+    pc = _pc(hass)
+    _record_pushes(hass, "bobs_desktop")
+    entry = await _entry(hass, config={"delivery": {"desk_pc": PC_DELIVERY}})
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, "delivery_desk_pc_lost_implicit_inclusion") is not None
+    await _change(hass, entry, "bob", "add_device", {"device_id": pc.id, "delivery": "desk_pc"})
+    assert issues.async_get_issue(DOMAIN, "delivery_desk_pc_lost_implicit_inclusion") is None
+
+
+@pytest.mark.parametrize("inclusion", ["explicit", "scenario"])
+async def test_device_delivery_used_whatever_its_inclusion(hass: HomeAssistant, inclusion: str) -> None:
+    pc = _pc(hass)
+    _, sent = await _pc_entry(hass, pc, inclusion=inclusion)
+    await _notify(hass, "person.bob")
+    assert len(sent) == 1
+
+
+async def test_change_delivery_of_device(hass: HomeAssistant) -> None:
+    pc = _pc(hass)
+    phone = _phone(hass)
+    entry, sent = await _pc_entry(hass, pc)
+
+    result = await _change(hass, entry, "bob", "change_device", {"device_id": pc.id})
+    (field, *_others) = result["data_schema"].schema
+    assert field == "delivery"
+    assert field.description["suggested_value"] == "desk_pc"
+    result = await _change(hass, entry, "bob", "change_device", {"device_id": pc.id}, {})
+    assert result["reason"] == "reconfigure_successful"
+    await _notify(hass, "person.bob")
+    assert sent == []
+
+    # a phone has no delivery to choose
+    result = await _change(hass, entry, "bob", "change_device", {"device_id": phone.id})
+    assert list(result["data_schema"].schema) == ["secondary"]
+
+
+async def test_only_recipient_can_change_delivery_but_not_share(hass: HomeAssistant) -> None:
+    pc = _pc(hass)
+    _phone(hass)
+    _record_pushes(hass, "bobs_desktop")
+    entry = await _entry(
+        hass, _recipient("bob", mobile_devices=[{"device_id": pc.id}]), config={"delivery": {"desk_pc": PC_DELIVERY}}
+    )
+    result = await _change(hass, entry, "bob", "change_device")
+    assert [o["value"] for o in result["data_schema"].schema["device_id"].config["options"]] == [pc.id]
+
+
+async def test_device_delivery_used_for_its_recipients_only(hass: HomeAssistant) -> None:
+    pc = _pc(hass)
+    entry, sent = await _pc_entry(hass, pc)
+
+    # without anything of Bob's that its action knows nothing of
+    await _notify(hass, "person.bob")
+    assert sent == [{"message": "hello"}]
+    sent.clear()
+
+    await _notify(hass, "person.alice")
+    assert sent == []
+
+    # for everyone, so Bob too, whose notify entity records it
+    await hass.services.async_call(DOMAIN, "notify", {"message": "all", "force_resend": True}, blocking=True)
+    assert len(sent) == 1
+    notification = entry.runtime_data.last_notification
+    (envelope,) = notification.deliveries["desk_pc"]["success"]
+    assert envelope.target.person_ids == ["person.bob"]
+    sent.clear()
+
+    # a notification that chooses its own deliveries doesn't use it
+    await hass.services.async_call(
+        DOMAIN, "notify", {"message": "x", "target": "person.bob", "delivery_selection": "explicit"}, blocking=True
+    )
+    assert sent == []
+
+    await _turn(hass, _switch(hass, pc), "off")
+    await _notify(hass, "person.bob")
+    assert sent == []
+
+
+async def test_shared_device_delivery_sent_once(hass: HomeAssistant) -> None:
+    pc = _pc(hass)
+    _, sent = await _pc_entry(hass, pc, shared_with=["person.alice"])
+    await _notify(hass, "person.alice")
+    assert len(sent) == 1
+    sent.clear()
+    await _notify(hass, ["person.alice", "person.bob"])
+    assert len(sent) == 1
+
+
+@pytest.mark.parametrize("target_required", ["never", "optional", "always"])
+async def test_device_delivery_not_sent_while_snoozed(hass: HomeAssistant, target_required: str) -> None:
+    pc = _pc(hass)
+    entry, sent = await _pc_entry(hass, pc, shared_with=["person.alice"], target_required=target_required)
+    await hass.services.async_call(DOMAIN, "snooze", {"person": "person.bob", "minutes": 60}, blocking=True)
+    await _notify(hass, "person.bob")
+    assert sent == []
+    assert entry.runtime_data.last_notification.missed == 0
+    # though it still is for someone else reached on it
+    await _notify(hass, ["person.bob", "person.alice"])
+    assert len(sent) == 1
+
+
+async def test_device_delivery_follows_occupancy(hass: HomeAssistant) -> None:
+    pc = _pc(hass)
+    _, sent = await _pc_entry(hass, pc, occupancy="only_in")
+    hass.states.async_set("person.bob", "not_home", {"user_id": "bob_user"})
+    # Alice is in, but it isn't hers
+    await hass.services.async_call(DOMAIN, "notify", {"message": "one"}, blocking=True)
+    assert sent == []
+    hass.states.async_set("person.bob", "home", {"user_id": "bob_user"})
+    await hass.services.async_call(DOMAIN, "notify", {"message": "two, at home"}, blocking=True)
+    assert len(sent) == 1
+
+
+async def test_device_delivery_sent_once_if_also_selected(hass: HomeAssistant) -> None:
+    pc = _pc(hass)
+    _, sent = await _pc_entry(hass, pc, inclusion="default")
+    await _notify(hass, "person.bob")
+    assert len(sent) == 1
+
+
+async def test_repair_for_device_whose_delivery_has_gone(hass: HomeAssistant) -> None:
+    pc = _pc(hass)
+    _record_pushes(hass, "bobs_desktop")
+    entry = await _entry(
+        hass,
+        _recipient("bob", mobile_devices=[{"device_id": pc.id, "delivery": "old_pc"}]),
+        _recipient("alice"),
+        config={"delivery": {"desk_pc": PC_DELIVERY}},
+    )
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue(DOMAIN, MISSING_DELIVERY_ISSUE)
+    assert issue is not None
+    assert issue.translation_placeholders == {"recipient": "Bob", "delivery": "old_pc"}
+    await _notify(hass, "person.bob")  # without failing
+
+    await _change(hass, entry, "bob", "change_device", {"device_id": pc.id}, {"delivery": "desk_pc"})
+    assert issues.async_get_issue(DOMAIN, MISSING_DELIVERY_ISSUE) is None

@@ -174,6 +174,7 @@ class SupernotifyEngine:
         self.context.hass_api.initialize()
         await self.context.people_registry.initialize()
         await self.context.delivery_registry.initialize(self.context)
+        self.context.people_registry.check_device_deliveries(self.context.delivery_registry.deliveries)
         await self.context.scenario_registry.initialize(
             self.context.delivery_registry,
             self.context.mobile_actions,

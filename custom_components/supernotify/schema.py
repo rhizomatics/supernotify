@@ -312,6 +312,8 @@ MOBILE_DEVICE_SCHEMA = vol.Schema({
     vol.Optional(CONF_IN_USE_ENTITY): cv.entity_id,
     vol.Optional(CONF_SEND_WHEN_IDLE): cv.boolean,
     vol.Optional(CONF_SECONDARY_RECIPIENTS): vol.All(cv.ensure_list, [cv.string]),
+    # the delivery that notifies it, for one that isn't a mobile app
+    vol.Optional(CONF_DELIVERY): vol.Maybe(cv.string),
 })
 NOTIFICATION_DUPE_SCHEMA = vol.Schema({
     vol.Optional(CONF_TTL, default=120): cv.positive_int,

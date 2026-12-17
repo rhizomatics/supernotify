@@ -650,6 +650,10 @@
             "title": "Application mobile introuvable pour le destinataire",
             "description": "Le destinataire {recipient} a un appareil mobile {mobile_app}, mais il n'existe aucune action `notify.{mobile_app}` dans Home Assistant, les notifications ne peuvent donc pas l'atteindre. Si l'appareil ou son application Home Assistant n'existe plus, supprimez-le de Home Assistant ou supprimez ou désactivez son appareil sous le destinataire dans l'intégration Supernotify. Ignorez cette réparation si l'appareil n'est absent que temporairement."
         },
+        "recipient_device_delivery_not_found": {
+            "title": "Livraison introuvable pour l'appareil d'un destinataire",
+            "description": "Un appareil de {recipient} est notifié par la livraison {delivery}, qui n'existe pas ou comporte une erreur, les notifications ne peuvent donc pas l'atteindre. Rétablissez la livraison, ou choisissez-en une autre pour l'appareil en modifiant le destinataire dans l'intégration Supernotify."
+        },
         "notify_entity_exists": {
             "title": "L'entité notify existe déjà",
             "description": "{kind} {name} a un `notify_entity`, mais `{entity_id}` existe déjà dans Home Assistant, il n'a donc pas été exposé comme entité notify. Choisissez un autre `notify_entity`, ou renommez ou supprimez l'entité existante, puis rechargez Supernotify."
@@ -1067,17 +1071,19 @@
                     "menu_options": {
                         "details": "Comment le joindre",
                         "add_device": "Ajouter un appareil",
-                        "change_device": "Partager un appareil"
+                        "change_device": "Modifier un appareil"
                     }
                 },
                 "add_device": {
                     "title": "Ajouter un appareil",
-                    "description": "Tout appareil personnel de {recipient} connu de Home Assistant, comme un téléphone qui n'a pas été découvert, ou un ordinateur.\n\n[En savoir plus]({learn_more_url})",
+                    "description": "Tout appareil personnel de {recipient} connu de Home Assistant, comme un téléphone qui n'a pas été découvert, ou un ordinateur. Pour notifier un appareil qui n'est pas un téléphone, configurez d'abord une livraison *Generic* pour son action de notification.\n\n[En savoir plus]({learn_more_url})",
                     "data": {
-                        "device_id": "Appareil"
+                        "device_id": "Appareil",
+                        "delivery": "Livraison"
                     },
                     "data_description": {
-                        "device_id": "Un appareil qui peut être notifié, pas un service ni un concentrateur"
+                        "device_id": "Un appareil qui peut être notifié, pas un service ni un concentrateur",
+                        "delivery": "La livraison *Generic* qui notifie cet appareil, s'il ne s'agit pas d'un téléphone, par exemple un PC Windows avec HASS.Agent. Elle est alors utilisée chaque fois qu'une personne jointe sur cet appareil est notifiée"
                     },
                     "sections": {
                         "secondary": {
@@ -1092,8 +1098,8 @@
                     }
                 },
                 "change_device": {
-                    "title": "Partager un appareil",
-                    "description": "Choisissez sur quel appareil de {recipient} d'autres personnes sont aussi jointes.",
+                    "title": "Modifier un appareil",
+                    "description": "Choisissez quel appareil de {recipient} modifier : qui d'autre y est joint, ou la livraison qui le notifie.",
                     "data": {
                         "device_id": "Appareil"
                     }
@@ -1101,6 +1107,12 @@
                 "device": {
                     "title": "{device}",
                     "description": "Qui est joint sur {device}, en plus de {recipient}.\n\n[En savoir plus]({learn_more_url})",
+                    "data": {
+                        "delivery": "Livraison"
+                    },
+                    "data_description": {
+                        "delivery": "La livraison *Generic* qui notifie cet appareil, s'il ne s'agit pas d'un téléphone, par exemple un PC Windows avec HASS.Agent. Elle est alors utilisée chaque fois qu'une personne jointe sur cet appareil est notifiée"
+                    },
                     "sections": {
                         "secondary": {
                             "name": "Destinataires secondaires",
@@ -1115,7 +1127,7 @@
                 },
                 "move_device": {
                     "title": "Déplacer l'appareil",
-                    "description": "{device} appartient à {owner}, et un appareil ne peut appartenir qu'à un seul destinataire. Continuez pour le déplacer vers {recipient}. Pour le partager, modifiez plutôt le destinataire {owner} et choisissez *Partager un appareil*."
+                    "description": "{device} appartient à {owner}, et un appareil ne peut appartenir qu'à un seul destinataire. Continuez pour le déplacer vers {recipient}. Pour le partager, modifiez plutôt le destinataire {owner} et choisissez *Modifier un appareil*."
                 }
             },
             "error": {
@@ -1124,7 +1136,8 @@
                 "invalid_delivery": "Chaque modification nécessite un nom de livraison et uniquement enabled, target et data, et data ne peut pas utiliser une clé réservée par Supernotify",
                 "not_personal_device": "Ceci est un service ou un concentrateur, pas un appareil personnel",
                 "device_already_added": "Ce destinataire a déjà cet appareil",
-                "device_not_notifiable": "Cet appareil n'a pas d'action de notification dans Home Assistant, il ne peut donc pas être notifié"
+                "device_not_notifiable": "Cet appareil n'a pas d'action de notification dans Home Assistant, il ne peut donc pas être notifié",
+                "delivery_not_for_mobile_app": "Cet appareil est notifié par l'application mobile, laissez donc la livraison vide"
             },
             "abort": {
                 "already_configured": "Cette personne ou cet utilisateur est déjà un destinataire"

@@ -832,6 +832,10 @@
             "title": "Mobile App Not Found for Recipient",
             "description": "Recipient {recipient} has a mobile device {mobile_app}, but there is no `notify.{mobile_app}` action in Home Assistant, so notifications can't reach it. If the device or its Home Assistant app has gone, remove it from Home Assistant, or delete or switch off its device under the recipient in the Supernotify integration. Ignore this repair if the device is only away temporarily."
         },
+        "recipient_device_delivery_not_found": {
+            "title": "Delivery Not Found for Recipient's Device",
+            "description": "A device of {recipient} is notified by the delivery {delivery}, which doesn't exist or has an error, so notifications can't reach it. Restore the delivery, or choose another for the device by changing the recipient in the Supernotify integration."
+        },
         "notify_entity_exists": {
             "title": "Notify Entity Already Exists",
             "description": "The {kind} {name} has a `notify_entity`, but `{entity_id}` already exists in Home Assistant, so it hasn't been exposed as a notify entity. Choose another `notify_entity`, or rename or remove the existing entity, then reload Supernotify."
@@ -1102,17 +1106,19 @@
                     "menu_options": {
                         "details": "How to reach them",
                         "add_device": "Add device",
-                        "change_device": "Share a device"
+                        "change_device": "Change a device"
                     }
                 },
                 "add_device": {
                     "title": "Add device",
-                    "description": "Any personal device of {recipient}'s that Home Assistant has, such as a phone that wasn't discovered, or a computer.\n\n[Learn more]({learn_more_url})",
+                    "description": "Any personal device of {recipient}'s that Home Assistant has, such as a phone that wasn't discovered, or a computer. To notify a device that isn't a phone, set up a *Generic* delivery for its notify action first.\n\n[Learn more]({learn_more_url})",
                     "data": {
-                        "device_id": "Device"
+                        "device_id": "Device",
+                        "delivery": "Delivery"
                     },
                     "data_description": {
-                        "device_id": "A device that can be notified, not a service or hub"
+                        "device_id": "A device that can be notified, not a service or hub",
+                        "delivery": "The *Generic* delivery that notifies this device, where it isn't a phone, for example a Windows PC with HASS.Agent. It's then used whenever anyone reached on this device is notified"
                     },
                     "sections": {
                         "secondary": {
@@ -1127,8 +1133,8 @@
                     }
                 },
                 "change_device": {
-                    "title": "Share a device",
-                    "description": "Choose which of {recipient}'s devices other people are reached on too.",
+                    "title": "Change a device",
+                    "description": "Choose which of {recipient}'s devices to change, for who else is reached on it, or the delivery that notifies it.",
                     "data": {
                         "device_id": "Device"
                     }
@@ -1136,6 +1142,12 @@
                 "device": {
                     "title": "{device}",
                     "description": "Who is reached on {device}, as well as {recipient}.\n\n[Learn more]({learn_more_url})",
+                    "data": {
+                        "delivery": "Delivery"
+                    },
+                    "data_description": {
+                        "delivery": "The *Generic* delivery that notifies this device, where it isn't a phone, for example a Windows PC with HASS.Agent. It's then used whenever anyone reached on this device is notified"
+                    },
                     "sections": {
                         "secondary": {
                             "name": "Secondary recipients",
@@ -1150,7 +1162,7 @@
                 },
                 "move_device": {
                     "title": "Move device",
-                    "description": "{device} belongs to {owner}, and a device can only belong to one recipient. Continue to move it to {recipient}. To share it instead, change {owner}'s recipient, and choose *Share a device*."
+                    "description": "{device} belongs to {owner}, and a device can only belong to one recipient. Continue to move it to {recipient}. To share it instead, change {owner}'s recipient, and choose *Change a device*."
                 }
             },
             "error": {
@@ -1159,7 +1171,8 @@
                 "invalid_delivery": "Each change needs a delivery name, and only enabled, target and data, where data can't use a key Supernotify reserves",
                 "not_personal_device": "This is a service or hub, not a personal device",
                 "device_already_added": "This recipient has this device already",
-                "device_not_notifiable": "This device has no notify action in Home Assistant, so can't be notified"
+                "device_not_notifiable": "This device has no notify action in Home Assistant, so can't be notified",
+                "delivery_not_for_mobile_app": "This device is notified by the mobile app, so leave the delivery empty"
             },
             "abort": {
                 "already_configured": "This person or user is already a recipient"

@@ -291,6 +291,8 @@ class Notification(ArchivableObject):
         # why select_deliveries() chose nothing, when it did, for the log and the archive
         self.no_delivery_reason: str | None = None
         self.implicit_only_deliveries: set[str] = set()
+        # selected only to notify recipients' devices that they were chosen for
+        self.device_only_deliveries: set[str] = set()
         self.enabled_scenarios: dict[str, Scenario] = {}
         self.selected_scenario_names: list[str] = []
         self._suppression_reason: SuppressionReason | None = None
@@ -633,6 +635,8 @@ class Notification(ArchivableObject):
         default_enable_deliveries: list[str] = []
         recipients_enable_deliveries: list[str] = []
         recipients_disable_deliveries: list[str] = []
+        # the recipients with a device to notify, by the delivery chosen for it
+        device_deliveries: dict[str, list[str]] = {}
         all_recipients: list[Recipient] = self.all_recipients()
 
         trace: DebugTrace = self.debug_trace
@@ -691,6 +695,16 @@ class Notification(ArchivableObject):
                     ) or self._category_satisfied(candidate.transport.fallback_target_categories, pool):
                         default_enable_deliveries.append(candidate.name)
                         trace.record_delivery_provenance(candidate.name, "enabled_by", "default")
+                for recipient in pool_recipients:
+                    for name in recipient.device_delivery_names():
+                        device_delivery = self.delivery_registry.deliveries.get(name)
+                        if device_delivery is None:
+                            continue
+                        if (self._target and recipient.entity_id in self._target.person_ids) or (
+                            recipient in self.people_registry.filter_recipients_by_occupancy(device_delivery.occupancy)
+                        ):
+                            device_deliveries.setdefault(name, []).append(recipient.entity_id)
+                            trace.record_delivery_provenance(name, "enabled_by", f"device:{recipient.name}")
 
         trace.record_delivery_selection("scenario_enable_deliveries", scenario_enable_deliveries)
         trace.record_delivery_selection("scenario_disable_deliveries", scenario_disable_deliveries)
@@ -719,7 +733,7 @@ class Notification(ArchivableObject):
         all_global_enabled: list[str] = list(
             dict.fromkeys(scenario_enable_deliveries + default_enable_deliveries + override_enable_deliveries)
         )
-        all_enabled: list[str] = all_global_enabled + recipients_enable_deliveries
+        all_enabled: list[str] = [*all_global_enabled, *recipients_enable_deliveries, *device_deliveries]
         # outside debug, only trace a scenario disable that actually switched something off - a
         # wildcard disable otherwise names every delivery it matched, selected or not
         for scenario in self.enabled_scenarios.values():
@@ -763,7 +777,12 @@ class Notification(ArchivableObject):
         # call-specific runtime data (who's a recipient, who's home), not a standing rule, and
         # plenty of tests/behaviour deliberately rely on selection being independent of that.
         self.implicit_only_deliveries = {
-            d.name for d in unsorted_objs if d.name in default_enable_deliveries and d.name not in explicitly_enabled
+            d.name
+            for d in unsorted_objs
+            if (d.name in default_enable_deliveries or d.name in device_deliveries) and d.name not in explicitly_enabled
+        }
+        self.device_only_deliveries = {
+            d for d in device_deliveries if d not in all_global_enabled and d not in recipients_enable_deliveries
         }
 
         def tie_break(d: Delivery) -> tuple[bool, bool]:
@@ -791,7 +810,7 @@ class Notification(ArchivableObject):
             self._skip_reasons.append(SuppressionReason.NO_DELIVERY_SELECTED)
 
         selected_deliveries: dict[str, DeliveryTargetOverride | None] = dict.fromkeys(selected)
-        personal_deliveries = [d for d in selected if d in recipients_enable_deliveries]
+        personal_deliveries = [d for d in selected if d in recipients_enable_deliveries or d in device_deliveries]
         for personal_delivery in personal_deliveries:
             fixed_targets: list[str] = []
             include_targets: list[str] = []
@@ -806,6 +825,9 @@ class Notification(ArchivableObject):
                         fixed_targets.append(recipient.entity_id)
                 elif personal_delivery in (resolve_name(d) for d in recipient.disabling_delivery_names()):
                     exclude_targets.append(recipient.entity_id)
+            # in the same way, for the recipients with a device that this delivery is for
+            reached = include_targets if personal_delivery in all_global_enabled else fixed_targets
+            reached.extend(p for p in device_deliveries.get(personal_delivery, []) if p not in reached)
             selected_deliveries[personal_delivery] = DeliveryTargetOverride(
                 fixed=fixed_targets, exclude=exclude_targets, include=include_targets
             )
@@ -1070,7 +1092,12 @@ class Notification(ArchivableObject):
         asked for - a user's own mqtt delivery with a fixed topic baked into its `data:`
         (CONFIG provenance), or a call that explicitly names the standard delivery with a
         `data:`-only target - both legitimately mean to fire with nothing resolved.
+
+        One selected only for recipients' devices is always ALWAYS, so isn't sent if none of them
+        is left, such as when they're all snoozed.
         """
+        if delivery.name in self.device_only_deliveries:
+            return TargetRequired.ALWAYS
         if (
             delivery.target_required == TargetRequired.OPTIONAL
             and delivery.provenance != DeliveryProvenance.CONFIG
@@ -1468,7 +1495,7 @@ class Notification(ArchivableObject):
         self, delivery: Delivery, target_override: DeliveryTargetOverride | None = None
     ) -> list[Target]:
 
-        if delivery.target_required == TargetRequired.NEVER:
+        if self._target_required(delivery) == TargetRequired.NEVER:
             # don't waste time computing targets for deliveries that don't need them
             return [Target(None, target_data=delivery.data)]
 
@@ -1685,7 +1712,9 @@ class Notification(ArchivableObject):
                 # the action's targets, so a snoozed device is dropped here - the person stays in the
                 # target, as the link back to who is being notified
                 recipient_target = self.context.snoozer.filter_mobile_app_ids(
-                    recipient.target(delivery.name), self.priority, delivery
+                    recipient.target(delivery.name, devices_only=delivery.name in self.device_only_deliveries),
+                    self.priority,
+                    delivery,
                 )
                 recipient_target = self._without_idle_mobile_devices(recipient, recipient_target, delivery)
                 if recipient_target.target_specific_data:
