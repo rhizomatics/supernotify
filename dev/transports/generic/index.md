@@ -102,6 +102,7 @@ Several of these now have their own transports, and are effectively deprecated i
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | notify ( `send_message` only)          | `message` and `title` only                                                                                                                                                                                                                                                                                                                                                                          | `entity_id` map                                                        |
 | notify ( other actions )               | `message` and `title` plus all `data` elements, and [actions](#actions) where switched on                                                                                                                                                                                                                                                                                                           | big list of all targets                                                |
+| hass_agent (by `handle_as_domain`)     | As for other `notify` actions, with up to 5 [actions](#hassagent)                                                                                                                                                                                                                                                                                                                                   | big list of all targets                                                |
 | input_text                             | `value` with message, or `value` from `data` if supplied                                                                                                                                                                                                                                                                                                                                            | `entity_id` map                                                        |
 | switch                                 | Empty                                                                                                                                                                                                                                                                                                                                                                                               | `entity_id` map                                                        |
 | mqtt                                   | All [permitted](https://www.home-assistant.io/integrations/mqtt/#action-mqttpublish) `data` elements. `payload` set to message value if not already defined                                                                                                                                                                                                                                         | Empty                                                                  |
@@ -126,14 +127,15 @@ Notify Events
 
 What a Generic delivery supports depends on the action it calls, or on `handle_as_domain`. For example `mqtt` has a message but no title, and `tts` has a spoken message. In raw mode it's always a message and title.
 
-| Domain                            | Features                     |
-| --------------------------------- | ---------------------------- |
-| `mqtt`, `input_text`              | `message`                    |
-| `tts`                             | `message`, `spoken`          |
-| `notify_events`, `ntfy`           | `message`, `title`, `images` |
-| `siren`                           | `sound`                      |
-| `switch`, `light`, `rest_command` | None                         |
-| `notify`, `script` and all others | `message`, `title`           |
+| Domain                            | Features                      |
+| --------------------------------- | ----------------------------- |
+| `mqtt`, `input_text`              | `message`                     |
+| `tts`                             | `message`, `spoken`           |
+| `notify_events`, `ntfy`           | `message`, `title`, `images`  |
+| `hass_agent`                      | `message`, `title`, `actions` |
+| `siren`                           | `sound`                       |
+| `switch`, `light`, `rest_command` | None                          |
+| `notify`, `script` and all others | `message`, `title`            |
 
 A delivery can change these with the [`features`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features) option. For a `notify` action, other than `notify.send_message`, it can be used to send the notification's image as `image` in the `data`:
 
@@ -156,18 +158,18 @@ An `image` already in the `data` is left as it is.
 
 ### Actions
 
-Some `notify` actions can show buttons, using the same `actions` in their `data` as the Home Assistant Companion App, such as [HASS.Agent](https://www.hass-agent.io/). Switch on the `actions` feature for the delivery to send them the [Mobile Actions and Action Groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) of a notification:
+Some `notify` actions can show buttons, using the same `actions` in their `data` as the Home Assistant Companion App. For HASS.Agent, see [below](#hassagent). For any other, switch on the `actions` feature for the delivery to send them the [Mobile Actions and Action Groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) of a notification:
 
-Buttons on a desktop
+Buttons for any notify action
 
 ```yaml
 delivery:
-  desk_pc:
+  wall_panel:
     transport: generic
-    action: notify.desk_pc
+    action: notify.wall_panel
     target_required: never
     options:
-      action_event: hass_agent_notifications
+      action_event: wall_panel_button_pressed
       features:
         actions: true
 ```
@@ -179,6 +181,32 @@ Any `actions` already in the `data` are kept, and sent first. This only works fo
 Note
 
 Anything able to fire the event can then snooze notifications for everyone, as any phone with the Companion App already can.
+
+### HASS.Agent
+
+[HASS.Agent](https://www.hass-agent.io/) shows notifications on a Windows PC, with a `notify` action for each one. Use `handle_as_domain: hass_agent` for Supernotify to know it's HASS.Agent:
+
+Windows PC with HASS.Agent
+
+```yaml
+delivery:
+  desk_pc:
+    transport: generic
+    action: notify.desk_pc
+    target_required: never
+    options:
+      handle_as_domain: hass_agent
+```
+
+- [Mobile Actions and Action Groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) are sent as buttons, without needing to switch on the `actions` feature. Only the `action`, `title` and `uri` of each are used, and `uri` has to be a full URL
+- No more than 5 buttons are sent, including any in `data: actions:`, since Windows won't show a notification with more
+- [Snooze buttons](https://supernotify.rhizomatics.org.uk/latest/usage/snoozing/index.md) work, with `action_event` set to `hass_agent_notifications`. A snooze for one `USER` is for the person whose Home Assistant login HASS.Agent was set up with, so needs each person to use their own, and Home Assistant only lets an administrator's login send the event
+- All `data` is passed on, for example `duration`, `sticky` or `inputs`
+- For images, switch on `snapshot_image` or `images` as in [Features](#features). The PC has to be able to reach the image's URL
+
+Other button presses can be used as an automation trigger, with the `hass_agent_notifications` event.
+
+The older HASS.Agent Notifier integration isn't supported. The [media player transport](https://supernotify.rhizomatics.org.uk/latest/transports/media/index.md) and others can use the `media_player` HASS.Agent makes for the PC.
 
 ### Input Text Integration
 

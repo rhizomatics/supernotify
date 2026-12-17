@@ -51,7 +51,7 @@ Who can snooze
 
 Snoozing is open to everyone in the household. Any Home Assistant user can call the `snooze` and `silence` actions, and any phone with the Companion App can send a snooze for `EVERYONE`, whether or not it was offered that button, as Home Assistant lets a registered app fire any event. A snooze for one `USER` only ever applies to the person the phone belongs to. A `NONCRITICAL` snooze leaves critical notifications alone, an `EVERYTHING` one does not. `clear_snoozes` is for administrators only.
 
-Buttons sent by a [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#actions) delivery can also snooze, if its `action_event` option says which event comes back. These only work for `EVERYONE`, unless the event is fired by the person's own Home Assistant user.
+Buttons sent by a [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#actions) delivery can also snooze, if its `action_event` option says which event comes back. These only work for `EVERYONE`, unless the event is fired by the person's own Home Assistant user, as [HASS.Agent](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#hassagent) does.
 
 #### Action structure
 
