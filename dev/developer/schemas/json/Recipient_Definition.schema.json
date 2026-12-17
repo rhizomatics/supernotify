@@ -118,6 +118,12 @@
           "in_use_entity": {},
           "send_when_idle": {
             "type": "boolean"
+          },
+          "secondary_recipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false
