@@ -927,6 +927,7 @@ class HomeAssistantAPI:
         except Exception:
             _LOGGER.exception("SUPERNOTIFY Conditions validation failed")
             raise
+        test: ConditionsFunc | None = None
         try:
             if strict:
                 # can't be an error, the entity may belong to an integration that hasn't loaded yet
@@ -936,10 +937,10 @@ class HomeAssistantAPI:
                             _LOGGER.warning("SUPERNOTIFY Condition for %s refers to unknown entity %s", name, entity_id)
                 force_strict_template_mode(cond_list, undo=False)
 
-            test: ConditionsFunc = await condition_helper.async_conditions_from_config(
+            test = await condition_helper.async_conditions_from_config(
                 self._hass, cond_list, cast("logging.Logger", capturing_logger), name
             )
-            test(condition_variables.as_dict())
+            test.async_check(variables=condition_variables.as_dict())
             if strict:
                 # compound conditions short-circuit, so a nested template may never have been
                 # reached by the evaluation above - check each one on its own, unless it
@@ -950,16 +951,22 @@ class HomeAssistantAPI:
                     ):
                         continue
                     force_strict_template_mode([template_cond], undo=False)
+                    nested_test: ConditionsFunc | None = None
                     try:
-                        nested_test: ConditionsFunc = await condition_helper.async_conditions_from_config(
+                        nested_test = await condition_helper.async_conditions_from_config(
                             self._hass, [template_cond], cast("logging.Logger", capturing_logger), name
                         )
-                        nested_test(condition_variables.as_dict())
+                        nested_test.async_check(variables=condition_variables.as_dict())
                     finally:
+                        if nested_test is not None:
+                            nested_test.async_unload()
                         force_strict_template_mode([template_cond], undo=True)
             return test
         except Exception:
             _LOGGER.exception("SUPERNOTIFY Conditions eval failed")
+            if test is not None:
+                test.async_unload()
+                test = None
             raise
         finally:
             if strict:
@@ -967,6 +974,8 @@ class HomeAssistantAPI:
             if strict and capturing_logger.condition_errors and len(capturing_logger.condition_errors) > 0:
                 for exception in capturing_logger.condition_errors:
                     _LOGGER.warning("SUPERNOTIFY Invalid condition %s:%s", condition_config, exception)
+                if test is not None:
+                    test.async_unload()
                 raise capturing_logger.condition_errors[0]
 
     def evaluate_conditions(
@@ -978,7 +987,9 @@ class HomeAssistantAPI:
         try:
             if not condition_variables:
                 _LOGGER.warning("SUPERNOTIFY No cond vars provided for condition")
-            return conditions(condition_variables.as_dict() if condition_variables is not None else None)
+            return conditions.async_check(
+                variables=condition_variables.as_dict() if condition_variables is not None else None
+            )
         except Exception as e:
             _LOGGER.error("SUPERNOTIFY Condition eval failed: %s", e)
             raise

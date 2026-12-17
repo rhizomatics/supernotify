@@ -247,6 +247,7 @@ class Delivery(DeliveryConfig):
 
         if self.conditions_config:
             try:
+                self.unload_conditions()
                 self.conditions = await context.hass_api.build_conditions(
                     self.conditions_config, validate=True, strict=True, name=self.name
                 )
@@ -375,6 +376,11 @@ class Delivery(DeliveryConfig):
         return target.select(
             self.target_categories, (self.name, self.transport.name), self.transport.hass_api, self.target_selector
         )
+
+    def unload_conditions(self) -> None:
+        if self.conditions is not None:
+            self.conditions.async_unload()
+            self.conditions = None
 
     def evaluate_conditions(self, condition_variables: ConditionVariables) -> bool | None:
         if not self.enabled:
