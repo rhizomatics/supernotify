@@ -3424,11 +3424,11 @@ Everyone discovered is listed as a recipient in the integration. To leave one ou
 
 Each recipient's devices are listed under them in *Settings → Devices & services → Supernotify*, both those [discovered](#automatic-mobile-app-discovery) and those added by hand. Each is linked to the original device in Home Assistant, such as the phone's own from the Companion App, so is shown on that device's page too.
 
-| Control                         | Use                                                                                                                                                                                            |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Notify**                      | Whether the device is notified at all                                                                                                                                                          |
-| **In-use sensor**               | Which of the device's own binary sensors is `off` when nobody is using it. Not shown for a Mac or a Wear OS watch, whose sensor is found automatically, or for a device with no binary sensors |
-| **Notify even when not in use** | Whether to notify it all the same when its in-use sensor is `off`. Only shown once there's a sensor, chosen or found                                                                           |
+| Control                         | Use                                                                                                                                                                                                                        |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Notify**                      | Whether the device is notified at all                                                                                                                                                                                      |
+| **In-use sensor**               | Which of the device's own binary sensors is `off` when nobody is using it. Not shown for a Mac or a Wear OS watch, whose sensor is found automatically, or for a device with no suitable binary sensors, such as an iPhone |
+| **Notify even when not in use** | Whether to notify it all the same when its in-use sensor is `off`. Only shown once there's a sensor, chosen or found                                                                                                       |
 
 See [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use) for how the last two work.
 
@@ -6656,6 +6656,8 @@ A recipient's mobile devices that nobody is using are left out, so a sleeping Ma
 - Devices left out are listed in the notification's debug trace, as `idle_mobile_devices`
 
 Android's `is_interactive` sensor isn't used, since it's only whether the screen is on, so it's off for a phone in a pocket. Where that does mean nobody is using it, such as for a tablet, choose it as the **In-use sensor** on the [device under the recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices). Any other binary sensor of the device can be chosen too. To use one that's somewhere else, make a template binary sensor helper from it, and set the helper's device to this one.
+
+The Companion App's own sensors on an iPhone or iPad, *Focus* and *Kiosk Mode*, aren't offered, since they don't say whether anyone is using it. The dropdown only appears there once the device has a sensor of another kind, such as a template helper.
 
 Sensors that are added or enabled later are found within a few seconds.
 

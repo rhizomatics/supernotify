@@ -244,6 +244,8 @@ A recipient's mobile devices that nobody is using are left out, so a sleeping Ma
 
 Android's `is_interactive` sensor isn't used, since it's only whether the screen is on, so it's off for a phone in a pocket. Where that does mean nobody is using it, such as for a tablet, choose it as the **In-use sensor** on the [device under the recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices). Any other binary sensor of the device can be chosen too. To use one that's somewhere else, make a template binary sensor helper from it, and set the helper's device to this one.
 
+The Companion App's own sensors on an iPhone or iPad, *Focus* and *Kiosk Mode*, aren't offered, since they don't say whether anyone is using it. The dropdown only appears there once the device has a sensor of another kind, such as a template helper.
+
 Sensors that are added or enabled later are found within a few seconds.
 
 In YAML, it's `in_use_entity`, which can be any `binary_sensor`:
