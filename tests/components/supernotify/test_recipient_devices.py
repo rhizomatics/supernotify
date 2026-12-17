@@ -306,6 +306,43 @@ async def test_no_sensor_to_choose_where_known(hass: HomeAssistant) -> None:
     assert bob.devices[mac.id]["in_use_entity"] == active
 
 
+async def test_apple_app_sensors_not_offered(hass: HomeAssistant) -> None:
+    """Focus is off most of the time, so the iPhone would seem idle"""
+    phone = _phone(hass, "Bobs iPhone")
+    dr.async_get(hass).async_update_device(phone.id, manufacturer="Apple")
+    _sensor(hass, phone, "focus")
+    _sensor(hass, phone, "kiosk_mode")
+    entry = await _entry(hass)
+    assert _select(hass, phone) is None
+
+    # only a sensor made for it
+    _sensor(hass, phone, "in_use", platform="template")
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(_select(hass, phone) or "")
+    assert state is not None
+    assert state.attributes["options"] == ["not_set", "Bobs iPhone in_use"]
+
+
+async def test_controls_of_no_more_use_removed_on_restart(hass: HomeAssistant) -> None:
+    """Such as an iPhone's choice of sensor from 2.22.0-beta2, or a sensor deleted while stopped"""
+    tablet = _phone(hass, "Bobs Tablet")
+    entry = await _entry(hass)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    registry = er.async_get(hass)
+    notify = _switch(hass, tablet)
+    for domain, setting in (("select", "in_use_entity"), ("switch", "send_when_idle")):
+        registry.async_get_or_create(domain, DOMAIN, f"device_{tablet.id}_{setting}", config_entry=entry)
+    assert _select(hass, tablet) is not None
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert _select(hass, tablet) is None
+    assert _idle_switch(hass, tablet) is None
+    assert _switch(hass, tablet) == notify
+
+
 async def test_known_sensor_used_for_phone_of_another_login(hass: HomeAssistant) -> None:
     mac = _phone(hass, "Family Mac", owner="alice")
     active = _sensor(hass, mac, "active")

@@ -27,6 +27,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
+from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import CONF_ENABLED, EntityCategory
 from homeassistant.core import Context, callback
@@ -121,7 +122,7 @@ async def async_setup_entry(
             settings.append(CONF_SEND_WHEN_IDLE)
         return [SupernotifyDeviceSwitch(entry, recipient, key, setting) for setting in settings]
 
-    async_track_device_entities(hass, entry, async_add_entities, switches_for)
+    async_track_device_entities(hass, entry, async_add_entities, switches_for, SWITCH_DOMAIN, CONF_SEND_WHEN_IDLE)
 
 
 class Overridable(Protocol):

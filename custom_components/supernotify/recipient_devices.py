@@ -94,9 +94,12 @@ def async_track_device_entities(
     entities_for: Callable[
         [Recipient, str, dict[str, Any]], Sequence[SupernotifyDeviceSwitch | SupernotifyInUseSensorSelect]
     ],
+    domain: str,
+    optional_setting: str,
 ) -> None:
     """Add a platform's entities for each recipient's device, now and whenever a phone is added, removed or renamed,
-    and remove any no longer of use to a device that's still there"""
+    and remove any no longer of use to a device that's still there, including the one for `optional_setting` where it
+    stopped being of use before a restart"""
     people = entry.runtime_data.context.people_registry
     subentry_ids = people.subentry_ids(entry.subentries)
     registry = er.async_get(hass)
@@ -133,6 +136,11 @@ def async_track_device_entities(
 
     people.on_devices_changed.append(async_update)
     async_update()
+    for recipient in people.people.values():
+        for key in recipient.devices:
+            unique_id = f"device_{key}_{optional_setting}"
+            if unique_id not in tracked and (entity_id := registry.async_get_entity_id(domain, DOMAIN, unique_id)):
+                registry.async_remove(entity_id)
 
 
 def _async_move_device(hass: HomeAssistant, device: dr.DeviceEntry, subentry_id: str | None) -> None:
