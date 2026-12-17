@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.core import Context as HAContext
 
 from custom_components.supernotify.envelope import Envelope
 from custom_components.supernotify.notification import Notification
@@ -95,6 +96,70 @@ async def test_generic_without_actions_is_unchanged(conf: dict[str, Any]) -> Non
     assert sent.get("data", sent)["actions"] == given["actions"]
 
 
+HASS_AGENT: dict[str, Any] = {"action": "notify.desk_pc", "options": {"handle_as_domain": "hass_agent"}}
+
+
+async def test_hass_agent_sends_only_the_fields_it_has() -> None:
+    link = {"action": "URI", "title": "Open", "uri": "https://my.home", "icon": "sfsymbols:bell", "destructive": True}
+    given = [{"action": "MINE", "title": "Mine", "other": "kept"}]
+    sent = await _sent(
+        GenericTransport,
+        HASS_AGENT,
+        data={"actions": given, "duration": 10},
+        actions=[link, *AD_HOC],
+        action_groups=["shed"],
+    )
+    assert sent["message"] == "hello"
+    assert sent["data"] == {
+        "actions": [
+            *given,
+            {"action": "URI", "title": "Open", "uri": "https://my.home"},
+            {"action": "CLOSE_DOOR", "title": "Close it"},
+            {"action": "OPEN_DOOR", "title": "Open shed"},
+        ],
+        "duration": 10,
+    }
+
+
+@pytest.mark.parametrize(("given", "added"), [(0, 5), (3, 2), (6, 0)])
+async def test_hass_agent_limited_to_what_windows_shows(
+    given: int, added: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    sent = await _sent(
+        GenericTransport,
+        HASS_AGENT,
+        data={"actions": [{"action": f"GIVEN_{i}", "title": "Given"} for i in range(given)]},
+        actions=[{"action": f"ADDED_{i}", "title": "Added"} for i in range(6)],
+    )
+    assert [a["title"] for a in sent["data"]["actions"]] == ["Given"] * given + ["Added"] * added
+    assert "more than 5 actions" in caplog.text
+
+
+async def test_hass_agent_features_can_be_overridden() -> None:
+    conf = {"action": "notify.desk_pc", "options": {"handle_as_domain": "hass_agent", "features": {"actions": False}}}
+    sent = await _sent(GenericTransport, conf, actions=AD_HOC)
+    assert "data" not in sent
+
+
+@pytest.mark.parametrize(
+    ("options", "event"),
+    [
+        ({}, None),
+        ({"handle_as_domain": "light"}, None),
+        ({"handle_as_domain": "hass_agent"}, "hass_agent_notifications"),
+        ({"handle_as_domain": "hass_agent", "action_event": "my_event"}, "my_event"),
+    ],
+)
+async def test_generic_action_event(options: dict[str, Any], event: str | None) -> None:
+    ctx = TestingContext(
+        deliveries={"uut": {"transport": "generic", "action": "notify.desk_pc", "options": options}},
+        viable_transport_types=[GenericTransport],
+    )
+    await ctx.test_initialize()
+    delivery = ctx.delivery("uut")
+    assert delivery.transport.action_event(delivery.options) == event
+
+
 async def test_links_to_different_places_do_not_clash() -> None:
     """`URI` is how the Companion App says to open a link, so isn't the name of one action"""
     given = [{"action": "URI", "title": "Mine", "uri": "https://a.example"}]
@@ -152,6 +217,34 @@ delivery:
       features:
         actions: true
 """
+
+
+async def test_hass_agent_snooze_for_the_person_at_the_pc(hass: HomeAssistant) -> None:
+    """HASS.Agent fires the event over the Home Assistant API, so as the user whose token it has"""
+    house = House(
+        users={"Joe": "joe", "Jane": "jane"},
+        config="""
+delivery:
+  desk_pc:
+    transport: generic
+    action: notify.desk_pc
+    options:
+      handle_as_domain: hass_agent
+""",
+        stub_actions=["notify.desk_pc"],
+    )
+    await house.setup(hass)
+    try:
+        hass.bus.async_fire(
+            "hass_agent_notifications",
+            {"device_name": "DESK", "action": "SUPERNOTIFY_SNOOZE_USER_EVERYTHING", "input": None, "uri": None},
+            context=HAContext(user_id=house.user_ids["Jane"]),
+        )
+        await hass.async_block_till_done()
+        snoozer = hass.config_entries.async_entries("supernotify")[0].runtime_data.context.snoozer
+        assert [s.recipient for s in snoozer.snoozes.values()] == ["person.jane"]
+    finally:
+        house.cleanup()
 
 
 async def test_only_configured_events_snooze(hass: HomeAssistant) -> None:

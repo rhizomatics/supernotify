@@ -17,7 +17,7 @@ description: How Actionable Notification buttons (Mobile Actions) and reusable A
 |-----------|---------------------------|
 | [Mobile Push](../transports/mobile_push.md) | Yes |
 | [Telegram](../transports/telegram.md) | Yes, up to 5, with only the `title` and `action` used |
-| [Generic](../transports/generic.md#actions) | For a legacy `notify` action, where the delivery switches on the `actions` feature |
+| [Generic](../transports/generic.md#actions) | For [HASS.Agent](../transports/generic.md#hassagent), or any legacy `notify` action where the delivery switches on the `actions` feature |
 | [HTML5](../transports/html5.md), [ntfy](../transports/ntfy.md) | No, only their own `html5_actions` and `ntfy_actions` |
 
 Other transports ignore `actions` and `action_groups`. A delivery can switch buttons off with the `actions` [feature](../configuration/deliveries.md#features). A [notification level action](#notification-level-actions), which is what tapping the notification itself opens, also works for ntfy, Gotify and HTML5.

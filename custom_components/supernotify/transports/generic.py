@@ -15,12 +15,14 @@ from yarl import URL
 
 from custom_components.supernotify.common import ensure_list
 from custom_components.supernotify.const import (
+    ATTR_ACTION,
     ATTR_ACTION_URL,
     ATTR_ACTIONS,
     ATTR_IMAGE,
     ATTR_MEDIA,
     ATTR_MEDIA_SNAPSHOT_URL,
     ATTR_PRIORITY,
+    CONF_URI,
     PRIORITY_CRITICAL,
     PRIORITY_HIGH,
     PRIORITY_LOW,
@@ -65,8 +67,14 @@ ATTR_MEDIA_PLAYER_ENTITY_ID = "media_player_entity_id"  # as in tts transport
 DEPRECATED_ACTIONS: dict[str, str] = {"ntfy.publish": "ntfy"}
 OPTION_GENERIC_DOMAIN_STYLE = "handle_as_domain"
 OPTION_ACTION_EVENT = "action_event"
+# HASS.Agent, https://www.hass-agent.io, whose notify actions are named after each PC, so only known by `handle_as_domain`
+HASS_AGENT = "hass_agent"
+HASS_AGENT_ACTION_EVENT = "hass_agent_notifications"
+HASS_AGENT_ACTION_FIELDS = (ATTR_ACTION, ATTR_TITLE, CONF_URI)
+HASS_AGENT_MAX_BUTTONS = 5  # with any more, Windows won't show the notification at all
 # what each kind of action can be sent, where it isn't the transport's usual message and title
 DOMAIN_FEATURES: dict[str, TransportFeature] = {
+    HASS_AGENT: TransportFeature.MESSAGE | TransportFeature.TITLE | TransportFeature.ACTIONS,
     "input_text": TransportFeature.MESSAGE,
     "light": TransportFeature(0),
     "mqtt": TransportFeature.MESSAGE,
@@ -111,7 +119,10 @@ class GenericTransport(Transport):
         return DOMAIN_FEATURES.get(domain, self.supported_features)
 
     def action_event(self, options: dict[str, Any]) -> str | None:
-        return options.get(OPTION_ACTION_EVENT)
+        default: str | None = (
+            HASS_AGENT_ACTION_EVENT if options.get(OPTION_GENERIC_DOMAIN_STYLE) == HASS_AGENT else None
+        )
+        return options.get(OPTION_ACTION_EVENT) or default
 
     @property
     def default_config(self) -> TransportConfig:
@@ -199,7 +210,7 @@ class GenericTransport(Transport):
             action_data = core_action_data
             action_data.update(data)
             build_targets = True
-        elif equiv_domain == "notify":
+        elif equiv_domain in ("notify", HASS_AGENT):
             action_data = core_action_data
             if qualified_action == "notify.send_message":
                 # amongst the wild west of notifty handling, at least care for the modern core one
@@ -214,6 +225,8 @@ class GenericTransport(Transport):
                     data.setdefault(ATTR_IMAGE, image_url)
                 given_actions: list[Any] = ensure_list(data.get(ATTR_ACTIONS))
                 buttons: list[dict[str, Any]] = envelope.buttons(given=given_actions)
+                if equiv_domain == HASS_AGENT:
+                    buttons = hass_agent_buttons(buttons, HASS_AGENT_MAX_BUTTONS - len(given_actions))
                 if buttons:
                     data[ATTR_ACTIONS] = [*given_actions, *buttons]
                 build_targets = True
@@ -330,6 +343,15 @@ def _missing_entities(target_data: dict[str, Any] | None) -> bool:
 class MiniEnvelope:
     action_data: dict[str, Any] = field(default_factory=dict)
     target_data: dict[str, Any] | None = None
+
+
+def hass_agent_buttons(buttons: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+    """Only the fields HASS.Agent has for an action, and no more buttons than Windows takes"""
+    if len(buttons) > limit:
+        _LOGGER.warning(
+            "SUPERNOTIFY HASS.Agent notification has more than %s actions, leaving out the rest", HASS_AGENT_MAX_BUTTONS
+        )
+    return [{k: v for k, v in b.items() if k in HASS_AGENT_ACTION_FIELDS} for b in buttons[: max(limit, 0)]]
 
 
 def script(
