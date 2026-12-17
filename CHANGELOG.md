@@ -7,7 +7,8 @@
 # v2.22.0
 
 ## 🚨 Breaking changes
-- Home Assistant 2026.8 is now the oldest version supported, slightly ahead of planned retiral of 2026.7 support as 2027.1 is released, since the devices of recipients relies on changes in 2026.8.
+- Home Assistant 2026.8 is now the oldest version supported, slightly ahead of planned retiral of 2026.7 support as 2027.1 is released, since the devices of recipients relies on changes in 2026.8
+  - Due to the critical security flaw in versions of Home Assistant prior to 2026.12.2, its strongly recommended to upgrade to that version, however Supernotify will keep working on older releases back to 2026.8
 
 ## ✨ Enhancements
 ### Deliveries
