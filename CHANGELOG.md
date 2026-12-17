@@ -13,12 +13,14 @@
   - See [Features](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features)
 ### Mobile Actions
 - [Mobile Actions and Action Groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/) are no longer only for *Mobile Push* ([#397](https://github.com/rhizomatics/supernotify/issues/397))
-  - *Generic* sends them to a legacy `notify` action, such as for HASS.Agent, where switched on for the delivery with `features: {actions: true}`
+  - *Generic* sends them to a legacy `notify` action, where switched on for the delivery with `features: {actions: true}`
   - *Generic* has a new `action_event` option, for the event fired when a button is pressed, so snooze buttons work
   - *Telegram* now has buttons for action groups, including those added by a scenario, and for actions with templates, as well as the notification's own actions. Use `features: {actions: false}` for none
 - An action in a notification's `actions` is left out if there's one of the same name in `data: actions:`, where both were sent before. The same action in two action groups is still two buttons
 - Snooze events from phones are only listened for if there's a *Mobile Push* delivery, which there is by default. A *Generic* delivery sending snooze buttons to phones without one needs `action_event: mobile_app_notification_action`
 ### Generic Transport
+- [HASS.Agent](https://www.hass-agent.io/) support for notifications on Windows PCs, with `handle_as_domain: hass_agent` on a delivery using its `notify` action ([#398](https://github.com/rhizomatics/supernotify/issues/398))
+  - Mobile Actions and Action Groups are sent as buttons, up to the 5 Windows allows, and snooze buttons work without any more configuration
 - Notification images, for a legacy `notify` action, sent as `image` in its `data`, where switched on for the delivery with `features: {images: true}`, or `snapshot_image: true` to include camera snapshots
 - Features now depend on the action called, which makes small changes to some deliveries:
   - `mqtt`, `input_text` and `tts` use the title as the message where a notification has only a title

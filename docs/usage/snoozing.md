@@ -70,7 +70,7 @@ person in Supernotify, either manually configured or automatically discovered.
 
 Buttons sent by a [Generic](../transports/generic.md#actions) delivery can also snooze, if its `action_event`
 option says which event comes back. These only work for `EVERYONE`, unless the event is fired by the person's own
-Home Assistant user.
+Home Assistant user, as [HASS.Agent](../transports/generic.md#hassagent) does.
 
 #### Action structure
 
