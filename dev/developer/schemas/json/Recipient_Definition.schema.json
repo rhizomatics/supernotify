@@ -104,6 +104,9 @@
           "class": {
             "type": "string"
           },
+          "device_id": {
+            "type": "string"
+          },
           "mobile_app_id": {
             "type": "string"
           },
