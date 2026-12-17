@@ -28,7 +28,15 @@
 
 ## 🐛 Bug fixes
 - *Mobile Push*: Actions in an action group with an `action_url` have their title fetched from the page, as documented, and as already done for a notification's own actions
-- *Archive*: `enquire_archive` lists notifications by when they were created, not by the time of the archive file, so the order is right for those sent together, or in an archive restored from a backup
+### Recipients
+- The mobile devices chosen for a recipient are now known by their Home Assistant device, so keep their settings when a phone is renamed. Before, a renamed phone was taken for a new one, so one switched off was notified again ([#399](https://github.com/rhizomatics/supernotify/issues/399))
+  - Nothing to change, existing recipients are updated at start up, and any still in YAML when imported
+- Fixes for recipients in YAML:
+  - The repair that moves an old `notify: platform: supernotify` configuration lost everything set on a recipient, like their email, phone number and mobile devices, if Supernotify had also discovered them. Anything set for them in the UI since is kept
+  - A mobile device with a `device_tracker` and no `mobile_app_id` stopped Supernotify starting
+  - A mobile device with its `mobile_app_id` given as the notify action, `notify.mobile_app_pixel`, and `enabled: false` was still notified
+### Archive
+- `enquire_archive` lists notifications by when they were created, not by the time of the archive file, so the order is right for those sent together, or in an archive restored from a backup
 
 # v2.21.0
 

@@ -295,6 +295,26 @@ def _async_import_yaml_recipients(hass: HomeAssistant, entry: SupernotifyConfigE
     async_check_yaml_recipients(hass, bool(recipients))
 
 
+def _async_identify_recipient_devices(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> None:
+    """Keep the Home Assistant device of each recipient's mobile devices, whether from YAML or from before
+    2.22.0, when they were known by a `mobile_app_id` that changes with the name of the phone
+
+    Done at each start, so one that can't be found yet, or is paired again, is picked up later"""
+    from .const import CONF_MOBILE_DEVICES, SUBENTRY_TYPE_RECIPIENT
+    from .hass_api import HomeAssistantAPI
+
+    hass_api = HomeAssistantAPI(hass)
+    hass_api.devices.build_mobile_app_cache()
+    for subentry in [s for s in entry.subentries.values() if s.subentry_type == SUBENTRY_TYPE_RECIPIENT]:
+        mobile_devices = list(subentry.data.get(CONF_MOBILE_DEVICES, []))
+        identified = [hass_api.devices.identified(d) for d in mobile_devices]
+        if identified != mobile_devices:
+            _LOGGER.info("SUPERNOTIFY Updating devices of %s", subentry.title)
+            hass.config_entries.async_update_subentry(
+                entry, subentry, data={**subentry.data, CONF_MOBILE_DEVICES: identified}
+            )
+
+
 # Delivery names auto-configured under the old "DEFAULT_x" naming (see
 # DeliveryRegistry.resolve_name()), long since replaced by plain transport names - their
 # binary_sensor entities are orphaned now that nothing in current use is named with that prefix.
@@ -336,6 +356,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SupernotifyConfigEntry) 
     await async_load_titles(hass)
     _async_merge_user_recipients(hass, entry)
     _async_import_yaml_recipients(hass, entry)
+    _async_identify_recipient_devices(hass, entry)
     _async_import_yaml_transports(hass, entry)
     _async_check_transport_deprecated_config(hass, entry)
     full_config = _entry_full_config(hass, entry)

@@ -33,6 +33,7 @@ from homeassistant.const import (
     CONF_ACTION,
     CONF_ALIAS,
     CONF_DEBUG,
+    CONF_DEVICE_ID,
     CONF_EMAIL,
     CONF_ENABLED,
     CONF_HOST,
@@ -94,6 +95,7 @@ from .const import (
     CONF_DEVICE_DOMAIN,
     CONF_DEVICE_MODEL_EXCLUDE,
     CONF_DEVICE_MODEL_INCLUDE,
+    CONF_DEVICE_TRACKER,
     CONF_DUPE_CHECK,
     CONF_DUPE_POLICY,
     CONF_ENCRYPTION,
@@ -738,7 +740,7 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
     async def async_step_details(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """How to reach the recipient, and which of their mobile devices to use"""
         errors: dict[str, str] = {}
-        devices = self._mobile_device_options()
+        devices = self._mobile_devices()
         if user_input is not None:
             try:
                 target = target_from_fields(user_input.get(CONF_TARGET), user_input.get(ATTR_CUSTOM_TARGET))
@@ -767,32 +769,27 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
                         self._recipient.pop(key, None)
                 selected = user_input.get(CONF_MOBILE_DEVICES, [])
                 send_when_idle = user_input.get(CONF_SEND_WHEN_IDLE, [])
-                # anything else set for a device in YAML, like its in_use_entity, is kept
-                configured = {d.get(CONF_MOBILE_APP_ID): d for d in self._recipient.get(CONF_MOBILE_DEVICES, [])}
                 mobile_devices: list[dict[str, Any]] = []
-                for d in devices:
-                    device = {k: v for k, v in configured.get(d["value"], {}).items() if k != CONF_SEND_WHEN_IDLE}
-                    device.update({CONF_MOBILE_APP_ID: d["value"], CONF_ENABLED: d["value"] in selected})
-                    if d["value"] in send_when_idle:
+                for key, (_label, configured) in devices.items():
+                    # anything else set for a device in YAML, like its in_use_entity, is kept
+                    device = {k: v for k, v in configured.items() if k != CONF_SEND_WHEN_IDLE}
+                    device[CONF_ENABLED] = key in selected
+                    if key in send_when_idle:
                         device[CONF_SEND_WHEN_IDLE] = True
                     mobile_devices.append(device)
                 self._recipient[CONF_MOBILE_DEVICES] = mobile_devices
                 return await self.async_step_save()
 
         selected_target, custom_target = target_to_fields(self._recipient.get(CONF_TARGET))
-        disabled = {
-            d.get(CONF_MOBILE_APP_ID)
-            for d in self._recipient.get(CONF_MOBILE_DEVICES, [])
-            if not d.get(CONF_ENABLED, True)
-        }
+        options = [SelectOptionDict(value=key, label=label) for key, (label, _device) in devices.items()]
         schema = vol.Schema({
             vol.Optional(CONF_ALIAS): TextSelector(),
             vol.Optional(CONF_EMAIL): TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL)),
             vol.Optional(CONF_PHONE_NUMBER): TextSelector(TextSelectorConfig(type=TextSelectorType.TEL)),
             vol.Optional(CONF_ENABLED, default=True): cv.boolean,
             vol.Optional(CONF_MOBILE_DISCOVERY, default=True): cv.boolean,
-            vol.Optional(CONF_MOBILE_DEVICES): SelectSelector(SelectSelectorConfig(options=devices, multiple=True)),
-            vol.Optional(CONF_SEND_WHEN_IDLE): SelectSelector(SelectSelectorConfig(options=devices, multiple=True)),
+            vol.Optional(CONF_MOBILE_DEVICES): SelectSelector(SelectSelectorConfig(options=options, multiple=True)),
+            vol.Optional(CONF_SEND_WHEN_IDLE): SelectSelector(SelectSelectorConfig(options=options, multiple=True)),
             vol.Optional(CONF_TARGET): TargetSelector(),
             vol.Optional(ATTR_CUSTOM_TARGET): TextSelector(TextSelectorConfig(multiple=True)),
             vol.Optional(SECTION_DELIVERY_OVERRIDES): section(
@@ -806,13 +803,8 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
             CONF_PHONE_NUMBER: self._recipient.get(CONF_PHONE_NUMBER),
             CONF_ENABLED: self._recipient.get(CONF_ENABLED, True),
             CONF_MOBILE_DISCOVERY: self._recipient.get(CONF_MOBILE_DISCOVERY, self._mobile_discovery_default()),
-            CONF_MOBILE_DEVICES: [d["value"] for d in devices if d["value"] not in disabled],
-            CONF_SEND_WHEN_IDLE: [
-                d.get(CONF_MOBILE_APP_ID)
-                for d in self._recipient.get(CONF_MOBILE_DEVICES, [])
-                if d.get(CONF_SEND_WHEN_IDLE)
-            ]
-            or None,
+            CONF_MOBILE_DEVICES: [k for k, (_label, d) in devices.items() if d.get(CONF_ENABLED, True)],
+            CONF_SEND_WHEN_IDLE: [k for k, (_label, d) in devices.items() if d.get(CONF_SEND_WHEN_IDLE)] or None,
             CONF_TARGET: selected_target or None,
             ATTR_CUSTOM_TARGET: custom_target or None,
             SECTION_DELIVERY_OVERRIDES: {CONF_DELIVERY: self._recipient.get(CONF_DELIVERY) or None},
@@ -855,9 +847,9 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
             name = str(self._recipient.get(CONF_PERSON) or self._recipient.get(CONF_USER_ID))
         return subentry_title(self.hass, SUBENTRY_TYPE_RECIPIENT, name)
 
-    def _mobile_device_options(self) -> list[SelectOptionDict]:
-        """The recipient's discovered mobile devices that can be notified, and any already
-        configured for them that weren't discovered"""
+    def _mobile_devices(self) -> dict[str, tuple[str, dict[str, Any]]]:
+        """The name and configuration of each of the recipient's discovered mobile devices that can be
+        notified, and any already configured for them that weren't discovered, by device id"""
         hass_api = HomeAssistantAPI(self.hass)
         hass_api.devices.build_mobile_app_cache()
         registry = PeopleRegistry([], hass_api)
@@ -869,16 +861,24 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
             discovered = registry.mobile_devices_for_person(person)
         else:
             discovered = []
-        options = {
-            d.mobile_app_id: SelectOptionDict(value=d.mobile_app_id, label=d.device_name or d.mobile_app_id)
+        devices: dict[str, tuple[str, dict[str, Any]]] = {
+            d.device_id: (
+                d.device_name or d.mobile_app_id,
+                {CONF_DEVICE_ID: d.device_id, CONF_MOBILE_APP_ID: d.mobile_app_id},
+            )
             for d in discovered
             if d.mobile_app_id and d.action
         }
-        for d in self._recipient.get(CONF_MOBILE_DEVICES, []):
-            app_id = d.get(CONF_MOBILE_APP_ID)
-            if app_id and app_id not in options:
-                options[app_id] = SelectOptionDict(value=app_id, label=app_id)
-        return list(options.values())
+        for configured in self._recipient.get(CONF_MOBILE_DEVICES, []):
+            device = hass_api.devices.identified(configured)
+            mobile_app = hass_api.devices.mobile_app_for(configured)
+            # one that can't be found is known by whatever it was configured with
+            known_as = str(device.get(CONF_MOBILE_APP_ID) or device.get(CONF_DEVICE_TRACKER) or device)
+            if mobile_app is not None:
+                devices[mobile_app.device_id] = (mobile_app.device_name or known_as, device)
+            else:
+                devices[known_as] = (known_as, device)
+        return devices
 
     def _delivery_names(self) -> list[str]:
         """The running deliveries, to list for the delivery field"""

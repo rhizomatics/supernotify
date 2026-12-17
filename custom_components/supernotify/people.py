@@ -229,16 +229,16 @@ class Recipient:
         # as configured, which enabled can be overridden from at runtime by the recipient switch
         self.config_enabled: bool = self.enabled
         self.mobile_discovery: bool = config.get(CONF_MOBILE_DISCOVERY, default_mobile_discovery)
+        # as configured, to start again from each time the discovered devices are refreshed
+        self._configured_mobile_devices: list[dict[str, Any]] = list(config.get(CONF_MOBILE_DEVICES, []))
+        # by mobile_app_id, with those configured only known for sure once resolved
         self.mobile_devices: dict[str, dict[str, str | list[str] | None]] = {
-            c[CONF_MOBILE_APP_ID]: c for c in config.get(CONF_MOBILE_DEVICES, [])
+            c[CONF_MOBILE_APP_ID]: c for c in self._configured_mobile_devices if c.get(CONF_MOBILE_APP_ID)
         }
+        self._configured_mobile_app_ids: set[str] = set(self.mobile_devices)
         self.disabled_mobile_app_ids: list[str] = [
             k for k, v in self.mobile_devices.items() if not v.get(CONF_ENABLED, True)
         ]
-        # as configured, to start again from each time the discovered devices are refreshed
-        self._configured_mobile_devices: dict[str, dict[str, str | list[str] | None]] = {
-            k: dict(v) for k, v in self.mobile_devices.items()
-        }
         self._mobile_app_issues: set[str] = set()
         _LOGGER.debug("SUPERNOTIFY Recipient config %s -> %s", config, self.as_dict(redact=True))
 
@@ -272,7 +272,14 @@ class Recipient:
     def resolve_mobile_devices(self, people_registry: PeopleRegistry) -> None:
         """The configured mobile devices plus those discovered now - again whenever one is re-paired or renamed"""
         previous: list[str] = list(self.mobile_devices)
-        self.mobile_devices = {k: dict(v) for k, v in self._configured_mobile_devices.items()}
+        self.mobile_devices = {}
+        for configured in self._configured_mobile_devices:
+            device: dict[str, Any] = people_registry.hass_api.devices.identified(configured)
+            if mobile_app_id := device.get(CONF_MOBILE_APP_ID):
+                self.mobile_devices[mobile_app_id] = device
+            else:
+                _LOGGER.warning("SUPERNOTIFY No mobile app found for %s mobile device %s", self.entity_id, configured)
+        self._configured_mobile_app_ids = set(self.mobile_devices)
         # someone who isn't a Home Assistant user has no mobile app devices to discover
         if self.mobile_discovery and (self.user_id or self.has_person):
             # a known user_id (explicitly configured, or already backfilled below from a prior
@@ -318,7 +325,7 @@ class Recipient:
         """
         missing: set[str] = set()
         for mobile_app_id in self.enabled_mobile_devices:
-            if mobile_app_id not in self._configured_mobile_devices:
+            if mobile_app_id not in self._configured_mobile_app_ids:
                 continue
             action: str = mobile_app_id.removeprefix("notify.")
             if not hass_api.mobile_app_action_exists(action):

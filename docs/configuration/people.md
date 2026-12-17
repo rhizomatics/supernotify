@@ -106,7 +106,7 @@ From version `2.9.0`, Supernotify will also discover users and mobile app device
 
 Its usually easier to let Supernotify automatically find devices, and only intervene when there's one you
 don't want, or isn't working. Change the person's recipient, and untick the device under **Mobile devices**
-to stop it being used for notifications.
+to stop it being used for notifications. It stays that way if the phone is renamed.
 
 ### Missing Mobile Apps
 

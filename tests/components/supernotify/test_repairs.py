@@ -5,11 +5,14 @@ import json
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
+import pytest
 import yaml
+from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.supernotify import DOMAIN
+from custom_components.supernotify.hass_api import HomeAssistantAPI
 from custom_components.supernotify.notify import async_get_service
 from custom_components.supernotify.repairs import (
     ISSUE_ID,
@@ -20,6 +23,8 @@ from custom_components.supernotify.repairs import (
     async_create_fix_flow,
 )
 from tests.components.supernotify.ha_testing import MockConfigEntry
+
+from .hass_setup_lib import register_mobile_app
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -255,6 +260,87 @@ async def test_fix_flow_happy_path(hass: HomeAssistant, tmp_path: Path) -> None:
 
     issue_registry = ir.async_get(hass)
     assert issue_registry.async_get_issue(DOMAIN, MANUAL_MIGRATION_ISSUE_ID) is None
+
+
+async def test_fix_flow_keeps_recipient_mobile_devices(hass: HomeAssistant, tmp_path: Path) -> None:
+    """A phone in a legacy recipient's `mobile_devices` is found, with its settings, however it was given"""
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "configuration.yaml").write_text("homeassistant:\n")
+    hass_api = HomeAssistantAPI(hass)
+    phone = register_mobile_app(hass_api, person="person.house_owner", device_name="Pixel")
+    tablet = register_mobile_app(hass_api, person="person.house_owner", device_name="Tablet")
+    assert phone is not None
+    assert tablet is not None
+
+    mobile_devices = [
+        {"mobile_app_id": "notify.mobile_app_pixel", "enabled": False},
+        {"device_tracker": "device_tracker.tablet", "send_when_idle": True},
+    ]
+    flow = _flow(
+        hass, {**LEGACY_CONFIG, "recipients": [{"person": "person.house_owner", "mobile_devices": mobile_devices}]}
+    )
+    await flow.async_step_init()
+    result = await flow.async_step_confirm({})
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
+    (subentry,) = [s for s in entry.subentries.values() if s.unique_id == "person.house_owner"]
+    assert subentry.data["mobile_devices"] == [
+        {"device_id": phone.id, "mobile_app_id": "mobile_app_pixel", "enabled": False},
+        {
+            "device_id": tablet.id,
+            "mobile_app_id": "mobile_app_tablet",
+            "device_tracker": "device_tracker.tablet",
+            "enabled": True,
+            "send_when_idle": True,
+        },
+    ]
+    recipient = entry.runtime_data.context.people_registry.people["person.house_owner"]
+    assert list(recipient.enabled_mobile_devices) == ["mobile_app_tablet"]
+
+
+@pytest.mark.parametrize("already_set_up", [False, True])
+async def test_fix_flow_keeps_settings_of_discovered_recipient(
+    hass: HomeAssistant, tmp_path: Path, already_set_up: bool
+) -> None:
+    """Regression: people are discovered, and listed, as soon as the entry is set up, so their
+    legacy recipients were taken as already there, and everything set on them was lost"""
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "configuration.yaml").write_text("homeassistant:\n")
+    hass.states.async_set("person.house_owner", "home", {"user_id": "owner", "friendly_name": "Owner"})
+    hass.states.async_set("person.bob", "home", {"user_id": "bob", "friendly_name": "Bob"})
+    if already_set_up:
+        # with what's been set in the UI since
+        data = {"person": "person.bob", "email": "bob@new.example.com"}
+        subentry = ConfigSubentryData(
+            data=data, subentry_type="recipient", title="Recipient - Bob", unique_id="person.bob"
+        )
+        existing = MockConfigEntry(domain=DOMAIN, data={}, options={}, subentries_data=[subentry])
+        existing.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(existing.entry_id)
+        await hass.async_block_till_done()
+
+    recipients = [
+        {"person": "person.house_owner", "alias": "Boss", "email": "owner@example.com", "enabled": False},
+        {"person": "person.bob", "email": "bob@example.com", "phone_number": "+447700900123"},
+    ]
+    flow = _flow(hass, {**LEGACY_CONFIG, "recipients": recipients})
+    await flow.async_step_init()
+    result = await flow.async_step_confirm({})
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
+    by_key = {s.unique_id: s for s in entry.subentries.values() if s.subentry_type == "recipient"}
+    assert set(by_key) == {"person.house_owner", "person.bob"}
+    assert by_key["person.house_owner"].title == "Recipient - Boss"
+    assert by_key["person.house_owner"].data["email"] == "owner@example.com"
+    people = entry.runtime_data.context.people_registry.people
+    assert not people["person.house_owner"].enabled
+    assert people["person.bob"].phone_number == "+447700900123"
+    # the UI's wins over the legacy YAML's
+    assert people["person.bob"].email == ("bob@new.example.com" if already_set_up else "bob@example.com")
 
 
 async def test_fix_flow_accepts_bare_string_template_condition(hass: HomeAssistant, tmp_path: Path) -> None:

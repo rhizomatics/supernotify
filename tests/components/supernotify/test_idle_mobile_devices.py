@@ -245,8 +245,10 @@ def _user_id(hass: HomeAssistant) -> str:
 
 async def test_recipient_form_keeps_device_settings_and_sets_send_when_idle(hass: HomeAssistant) -> None:
     hass_api = HomeAssistantAPI(hass)
-    register_mobile_app(hass_api, person="person.bob", device_name="Bob Phone")
-    register_mobile_app(hass_api, person="person.bob", device_name="Bob Laptop")
+    phone = register_mobile_app(hass_api, person="person.bob", device_name="Bob Phone")
+    laptop = register_mobile_app(hass_api, person="person.bob", device_name="Bob Laptop")
+    assert phone is not None
+    assert laptop is not None
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={"recipients_discovery": False},
@@ -282,16 +284,21 @@ async def test_recipient_form_keeps_device_settings_and_sets_send_when_idle(hass
         context={"source": SOURCE_RECONFIGURE, "subentry_id": subentry.subentry_id},
     )
     suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
-    assert suggested["send_when_idle"] == [LAPTOP]
+    assert suggested["send_when_idle"] == [laptop.id]
 
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
-        {"enabled": True, "mobile_discovery": True, "mobile_devices": [PHONE, LAPTOP], "send_when_idle": [PHONE]},
+        {
+            "enabled": True,
+            "mobile_discovery": True,
+            "mobile_devices": [phone.id, laptop.id],
+            "send_when_idle": [phone.id],
+        },
     )
     assert result["type"] == FlowResultType.ABORT
     await hass.async_block_till_done()
     assert {d["mobile_app_id"]: d for d in subentry.data["mobile_devices"]} == {
-        PHONE: {"mobile_app_id": PHONE, "enabled": True, "send_when_idle": True},
+        PHONE: {"device_id": phone.id, "mobile_app_id": PHONE, "enabled": True, "send_when_idle": True},
         # set only in YAML, and kept
-        LAPTOP: {"mobile_app_id": LAPTOP, "enabled": True, "in_use_entity": LAPTOP_SENSOR},
+        LAPTOP: {"device_id": laptop.id, "mobile_app_id": LAPTOP, "enabled": True, "in_use_entity": LAPTOP_SENSOR},
     }
