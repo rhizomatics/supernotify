@@ -63,8 +63,9 @@ _LOGGER = logging.getLogger(__name__)
 
 OPTION_RAW = "raw"
 ATTR_MEDIA_PLAYER_ENTITY_ID = "media_player_entity_id"  # as in tts transport
-# actions handled here that now have their own transport, mapped to that transport
-DEPRECATED_ACTIONS: dict[str, str] = {"ntfy.publish": "ntfy"}
+# actions, or whole domains, handled here that now have their own transport, mapped to that transport
+# (tts by domain, since the legacy `tts.<platform>_say` actions can have any name)
+DEPRECATED_ACTIONS: dict[str, str] = {"mqtt.publish": "mqtt", "ntfy.publish": "ntfy", "tts": "tts"}
 OPTION_GENERIC_DOMAIN_STYLE = "handle_as_domain"
 OPTION_ACTION_EVENT = "action_event"
 # HASS.Agent, https://www.hass-agent.io, whose notify actions are named after each PC, so only known by `handle_as_domain`
@@ -88,7 +89,7 @@ DOMAIN_FEATURES: dict[str, TransportFeature] = {
 
 
 class GenericTransport(Transport):
-    """Call any service, including non-notify ones, like switch.turn_on or mqtt.publish"""
+    """Call any service, including non-notify ones, like switch.turn_on or a rest_command"""
 
     name = TRANSPORT_GENERIC
     declared_options: ClassVar[list[DeliveryOption]] = [
@@ -145,7 +146,7 @@ class GenericTransport(Transport):
     def validate_action(self, action: str | None) -> bool:
         domain, _, service = (action or "").partition(".")
         if domain and service:
-            replacement: str | None = DEPRECATED_ACTIONS.get(action or "")
+            replacement: str | None = DEPRECATED_ACTIONS.get(action or "") or DEPRECATED_ACTIONS.get(domain)
             if replacement:
                 _LOGGER.warning(
                     "SUPERNOTIFY Deprecated use of %s with the generic transport - use the %s transport",

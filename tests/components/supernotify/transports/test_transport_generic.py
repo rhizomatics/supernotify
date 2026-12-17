@@ -1076,15 +1076,31 @@ def test_validate_action_needs_domain_and_service() -> None:
     assert uut.validate_action(".foo") is False
 
 
-def test_validate_action_raises_ntfy_deprecation_repair() -> None:
+@pytest.mark.parametrize(
+    ("action", "transport"),
+    [
+        ("ntfy.publish", "ntfy"),
+        ("mqtt.publish", "mqtt"),
+        ("tts.speak", "tts"),
+        ("tts.cloud_say", "tts"),
+    ],
+)
+def test_validate_action_raises_deprecation_repair(action: str, transport: str) -> None:
     uut = GenericTransport(Mock())
-    assert uut.validate_action("ntfy.publish")
+    assert uut.validate_action(action)
     uut.hass_api.raise_issue.assert_called_once_with(  # type:ignore [attr-defined]
-        "generic_ntfy_publish_deprecated",
+        f"generic_{action.replace('.', '_')}_deprecated",
         issue_key="generic_action_deprecated",
-        issue_map={"action": "ntfy.publish", "transport": "ntfy"},
-        learn_more_url="https://supernotify.rhizomatics.org.uk/transports/ntfy/",
+        issue_map={"action": action, "transport": transport},
+        learn_more_url=f"https://supernotify.rhizomatics.org.uk/transports/{transport}/",
     )
+
+
+@pytest.mark.parametrize("action", ["notify.custom_chat", "input_text.set_value", "mqtt.dump"])
+def test_validate_action_no_repair_where_not_deprecated(action: str) -> None:
+    uut = GenericTransport(Mock())
+    assert uut.validate_action(action)
+    uut.hass_api.raise_issue.assert_not_called()  # type:ignore [attr-defined]
 
 
 def test_standard_delivery_only_with_transport_action() -> None:

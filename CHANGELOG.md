@@ -35,6 +35,8 @@
 - Features now depend on the action called, which makes small changes to some deliveries:
   - `mqtt`, `input_text` and `tts` use the title as the message where a notification has only a title
   - `tts` uses the `spoken_message` where there is one
+- `mqtt.publish` and `tts` actions are deprecated in *Generic*, since the *MQTT* and *TTS* transports do all that it does. They still work, with a repair raised for each ([#395](https://github.com/rhizomatics/supernotify/issues/395))
+  - See [Deprecated Actions](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#deprecated-actions) for how to change a delivery
 
 ## 🐛 Bug fixes
 - *Mobile Push*: Actions in an action group with an `action_url` have their title fetched from the page, as documented, and as already done for a notification's own actions
