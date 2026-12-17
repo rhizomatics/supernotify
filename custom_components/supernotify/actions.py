@@ -43,6 +43,7 @@ from .const import (
     ATTR_SCENARIOS_APPLY,
     ATTR_SCENARIOS_CONSTRAIN,
     ATTR_SCENARIOS_REQUIRE,
+    ATTR_SOURCE,
     CONF_ACTION_GROUPS,
     CONF_ACTIONS,
     CONF_ARCHIVE,
@@ -248,6 +249,8 @@ LIVE_START_SCHEMA: Final = vol.All(
         ),
         vol.Optional(ATTR_STALE_TIMEOUT): vol.All(cv.time_period, cv.positive_timedelta),
         vol.Optional(ATTR_INCLUDE_IDLE_DEVICES): cv.boolean,
+        # anything, as checked by parse_source(), where what's invalid doesn't stop the start
+        vol.Optional(ATTR_SOURCE): object,
     }),
     LIVE_TRACKER_REQUIRED,
 )

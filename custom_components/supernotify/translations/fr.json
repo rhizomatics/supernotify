@@ -179,6 +179,10 @@
                     "name": "Données (ancien)",
                     "description": "Ancien nom de Données supplémentaires, conservé pour que les automatisations existantes s'affichent toujours dans l'éditeur visuel. Utilisez Données supplémentaires pour les nouvelles automatisations."
                 },
+                "source": {
+                    "name": "Provenance",
+                    "description": "Ce qui a demandé cette notification et ce qu'elle concerne, par exemple integration et entity_id. Conservé dans l'archive, disponible dans les conditions et jamais envoyé à un transport."
+                },
                 "timestamp": {
                     "name": "Format de l'horodatage",
                     "description": "Ajoute la date/heure actuelle au message, entre crochets, avec un format strftime de Python tel que %H:%M ou %Y-%m-%d %H:%M."
@@ -444,6 +448,10 @@
                 "include_idle_devices": {
                     "name": "Inclure les appareils inactifs",
                     "description": "Envoyer aussi aux appareils mobiles des destinataires que personne n'utilise, comme un Mac en veille ou une montre non portée."
+                },
+                "source": {
+                    "name": "Provenance",
+                    "description": "Ce qui l'a démarrée et ce qu'elle concerne, par exemple integration et entity_id. Affiché par live_status et jamais envoyé à un téléphone."
                 }
             },
             "sections": {

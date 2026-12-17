@@ -626,6 +626,8 @@ def summarize_notification(
         },
         "deliveries": deliveries,
     }
+    if contents.get("source"):
+        result["source"] = contents["source"]
     if include_provenance:
         result["delivery_provenance"] = contents.get("delivery_provenance") or {}
     if contents.get("unknown_names"):

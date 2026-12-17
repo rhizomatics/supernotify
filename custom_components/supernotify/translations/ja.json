@@ -179,6 +179,10 @@
                     "name": "データ (旧)",
                     "description": "追加データの旧名称。既存のオートメーションがビジュアルエディターで引き続き表示されるように残しています。新しいオートメーションでは追加データを使用してください。"
                 },
+                "source": {
+                    "name": "ソース",
+                    "description": "この通知を要求したものと、通知の対象(integration や entity_id など)。アーカイブに保存され、条件で使用でき、トランスポートには送信されません。"
+                },
                 "timestamp": {
                     "name": "タイムスタンプ形式",
                     "description": "現在の日時を角括弧付きでメッセージに追加します。%H:%M や %Y-%m-%d %H:%M などの Python strftime 形式で指定します。"
@@ -444,6 +448,10 @@
                 "include_idle_devices": {
                     "name": "非アクティブなデバイスを含める",
                     "description": "スリープ中の Mac や着用していない腕時計など、誰も使っていない受信者のモバイルデバイスにも送信します。"
+                },
+                "source": {
+                    "name": "ソース",
+                    "description": "これを開始したものと、その対象(integration や entity_id など)。live_status に表示され、スマートフォンには送信されません。"
                 }
             },
             "sections": {

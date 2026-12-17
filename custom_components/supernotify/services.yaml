@@ -126,6 +126,12 @@ notify:
           example: "confirm_receipt: {wait: 30}"
           selector:
             object:
+        source:
+          example: |
+            integration: camera_autonotify
+            entity_id: camera.driveway
+          selector:
+            object:
         dry_run:
           required: false
           default: live
@@ -425,6 +431,13 @@ live_start:
       required: false
       selector:
         boolean:
+    source:
+      required: false
+      example: |
+        integration: appliance_autonotify
+        entity_id: sensor.oven_phase
+      selector:
+        object:
 live_update:
   fields:
     tracker:

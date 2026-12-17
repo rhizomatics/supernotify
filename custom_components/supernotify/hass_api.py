@@ -59,6 +59,7 @@ from homeassistant.const import ATTR_DOMAIN, ATTR_SERVICE, EVENT_SERVICE_REGISTE
 from homeassistant.core import Context as HomeAssistantContext
 from homeassistant.core import Event, HomeAssistant, SupportsResponse, callback
 from homeassistant.exceptions import ConditionError, ConditionErrorContainer, HomeAssistantError
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import condition as condition_helper
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -361,6 +362,19 @@ class HomeAssistantAPI:
         entity_registry: EntityRegistry | None = self.entity_registry()
         reg_entry: RegistryEntry | None = entity_registry.async_get(entity_id) if entity_registry else None
         return reg_entry.device_id if reg_entry else None
+
+    def area_name_for_entity(self, entity_id: str) -> str | None:
+        """The name of the area this entity, or else its device, is in, if any."""
+        entity_registry: EntityRegistry | None = self.entity_registry()
+        reg_entry: RegistryEntry | None = entity_registry.async_get(entity_id) if entity_registry else None
+        if reg_entry is None:
+            return None
+        area_id: str | None = reg_entry.area_id
+        if area_id is None and reg_entry.device_id:
+            device: DeviceEntry | None = self.find_device(reg_entry.device_id)
+            area_id = device.area_id if device else None
+        area = ar.async_get(self._hass).async_get_area(area_id) if area_id else None
+        return area.name if area else None
 
     def entity_spoken_names(self, entity_id: str) -> set[str]:
         """What an entity can be called, by entity_id, object_id, friendly name or alias - and by

@@ -47,12 +47,15 @@ from .const import (
     TARGET_USE_ON_NO_ACTION_TARGETS,
 )
 from .schema import SelectionRank
+from .source import condition_source
 from .target import Target
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from homeassistant.helpers.typing import ConfigType, TemplateVarsType
+
+    from .source import Source
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -388,6 +391,7 @@ class ConditionVariables:
         camera (dict[str,Any]): Camera of the notification, its `entity_id` and anything configured for it in `cameras`
         notification_actions (list[dict[str,Any]]): Actions passed on notify action call
         notification_action_groups (list[str]): Action groups passed on notify action call
+        notification_source (dict[str,dict]): What asked for the notification and what it's about, see source.py
 
     """
 
@@ -412,6 +416,7 @@ class ConditionVariables:
         camera: dict[str, Any] | None = None,
         actions: list[dict[str, Any]] | None = None,
         action_groups: list[str] | None = None,
+        source: Source | None = None,
     ) -> None:
         occupiers = occupiers or {}
         self.occupancy = []
@@ -435,6 +440,7 @@ class ConditionVariables:
         self.camera: dict[str, Any] = camera or {}
         self.notification_actions: list[dict[str, Any]] = list(actions or [])
         self.notification_action_groups: list[str] = list(action_groups or [])
+        self.notification_source: dict[str, dict[str, str | None]] = condition_source(source)
 
     def as_dict(self, **_kwargs: Any) -> TemplateVarsType:
         return {
@@ -449,6 +455,7 @@ class ConditionVariables:
             "camera": self.camera,
             "notification_actions": self.notification_actions,
             "notification_action_groups": self.notification_action_groups,
+            "notification_source": self.notification_source,
         }
 
 

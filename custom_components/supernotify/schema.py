@@ -81,6 +81,7 @@ from .const import (
     ATTR_SCENARIOS_APPLY,
     ATTR_SCENARIOS_CONSTRAIN,
     ATTR_SCENARIOS_REQUIRE,
+    ATTR_SOURCE,
     ATTR_SPOKEN_MESSAGE,
     ATTR_TIMESTAMP,
     ATTR_TITLE,
@@ -761,6 +762,8 @@ _ACTION_DATA_FIELDS_SCHEMA = vol.Schema(
         vol.Optional(ATTR_FORCE_RESEND, default=False): cv.boolean,
         vol.Optional(ATTR_INCLUDE_IDLE_DEVICES, default=False): cv.boolean,
         vol.Optional(ATTR_TRACKING): TRACKING_SCHEMA,
+        # anything, as it's checked by parse_source(), where what's invalid doesn't stop the notification
+        vol.Optional(ATTR_SOURCE): object,
         vol.Optional(ATTR_DRY_RUN, default=DRY_RUN_LIVE): vol.In(DRY_RUN_VALUES),
         vol.Optional(ATTR_DATA): vol.Any(None, DATA_SCHEMA),
         vol.Optional(ATTR_TIMESTAMP): cv.string,

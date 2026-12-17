@@ -39,6 +39,8 @@ Assistant can do. It has no login or network service of its own.
 - Templates in the message or data of a notify call are not rendered on new installs, only those in the
   configuration. Rendering uses Home Assistant's sandboxed template engine.
 - The default e-mail template escapes the message, title and links.
+- The `source` of a notification or live activity is limited to short identifiers in a known form, and names without
+  any characters used for HTML, links or templates. Anything else is dropped.
 - SMTP connections verify the server's certificate unless that is switched off.
 - The tools for AI agents are off until switched on, and can only reach the recipients, deliveries and
   scenarios already configured, not arbitrary addresses, actions or media URLs.

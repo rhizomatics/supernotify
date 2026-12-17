@@ -343,6 +343,13 @@ The logbook shows a short `supernotify_notification` event per notification, wit
   - Consider replacing the best-effort state scan in `HomeAssistantAPI.sender_entity_ids()`, used for snoozing by sender, once it is known how often the inherited case happens
 - Add a logbook link for the time of the notification, `/logbook?start_date=...&end_date=...`, narrowed to the sender entity when there is one. The logbook UI can't filter by context id, though the `logbook/get_events` websocket command can, so the panel above could show the related logbook entries itself, as the trace view does
 
+### Notification Source
+
+`source` (v2.22.0, [#293](https://github.com/rhizomatics/supernotify/issues/293)) records what sent a notification, or started a live activity, and what it's about, as given by the caller, and kept apart from Home Assistant's context. Still to do:
+
+- Set it in Camera Autonotify and Appliance Autonotify, and show and filter by it in the cards
+- Snooze or pause everything from a source, such as an integration, entity or external system, rather than by tag
+
 ### Error Handling
 
 Dead letter queue for failed deliveries, so admin can get by email if preferred, with options to throttle / group / summarize

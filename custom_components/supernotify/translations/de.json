@@ -179,6 +179,10 @@
                     "name": "Daten (veraltet)",
                     "description": "Älterer Name für Zusätzliche Daten, beibehalten, damit bestehende Automatisierungen im visuellen Editor weiterhin angezeigt werden. Für neue Automatisierungen „Zusätzliche Daten“ verwenden."
                 },
+                "source": {
+                    "name": "Quelle",
+                    "description": "Was diese Benachrichtigung angefordert hat und worum es geht, z. B. integration und entity_id. Wird im Archiv gespeichert, ist in Bedingungen verfügbar und wird nie an einen Transport gesendet."
+                },
                 "timestamp": {
                     "name": "Zeitstempel-Format",
                     "description": "Hängt das aktuelle Datum/die aktuelle Uhrzeit in eckigen Klammern an die Nachricht an, im Python-strftime-Format, z. B. %H:%M oder %Y-%m-%d %H:%M."
@@ -444,6 +448,10 @@
                 "include_idle_devices": {
                     "name": "Inaktive Geräte einbeziehen",
                     "description": "Auch an die Mobilgeräte der Empfänger senden, die gerade niemand verwendet, etwa ein schlafender Mac oder eine nicht getragene Uhr."
+                },
+                "source": {
+                    "name": "Quelle",
+                    "description": "Was dies gestartet hat und worum es geht, z. B. integration und entity_id. Wird von live_status angezeigt und nie an ein Telefon gesendet."
                 }
             },
             "sections": {

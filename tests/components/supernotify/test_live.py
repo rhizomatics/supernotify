@@ -615,6 +615,38 @@ async def test_status_reports_what_is_held(hass: HomeAssistant) -> None:
     assert sorted(a["tracker_id"] for a in every["live"]) == ["oven", "washer"]
 
 
+async def test_source_of_start_kept_but_not_sent(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    house = await _house(hass)
+    source = {"integration": "appliance_autonotify", "name": "Oven <b>", "external_event": {"system": "<b>", "id": "1"}}
+
+    await _live(hass, "live_start", {"tracker_id": "oven", "message": "Preheating", "source": source})
+
+    # in the same form as for a notification, less what isn't valid
+    expected = {"caller": {"integration": "appliance_autonotify"}, "origin": {"name": "Oven b"}}
+    ((held,), pushes) = (await _live(hass, "live_status", {}))["live"], _pushes(house)
+    assert held["source"] == expected
+    assert pushes
+    assert all("appliance_autonotify" not in str(p.data) for p in pushes)
+    assert f"source {expected}" in caplog.text
+    restored = LiveActivity.from_dict(held)
+    assert restored is not None
+    assert restored.source == expected
+
+    # started again without one
+    await _live(hass, "live_start", {"tracker_id": "oven", "message": "Preheating", "source": {}})
+    assert "source" not in (await _live(hass, "live_status", {}))["live"][0]
+
+
+@pytest.mark.parametrize("action", ["live_update", "live_end", "live_status"])
+async def test_source_only_on_start(hass: HomeAssistant, action: str) -> None:
+    await _house(hass)
+    await _live(hass, "live_start", {"tracker_id": "oven", "message": "Preheating"})
+
+    with pytest.raises(vol.Invalid):
+        await _live(hass, action, {"tracker_id": "oven", "source": "appliance_autonotify"})
+
+
 async def test_kept_through_a_restart(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     house = await _house(hass)
     await _started(hass, house, freezer, url="/dashboard-kitchen")

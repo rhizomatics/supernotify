@@ -21,6 +21,12 @@
   - *Telegram* now has buttons for action groups, including those added by a scenario, and for actions with templates, as well as the notification's own actions. Use `features: {actions: false}` for none
 - An action in a notification's `actions` is left out if there's one of the same name in `data: actions:`, where both were sent before. The same action in two action groups is still two buttons
 - Snooze events from phones are only listened for if there's a *Mobile Push* delivery, which there is by default. A *Generic* delivery sending snooze buttons to phones without one needs `action_event: mobile_app_notification_action`
+### Notifications
+- New optional `source` for `supernotify.notify`, to say what sent a notification and what it's about, such as an integration, an entity, and an event in Frigate ([#293](https://github.com/rhizomatics/supernotify/issues/293))
+  - Kept in the archive, in the replies from `enquire_archive`, `enquire_last_notification` and the Assist tools, and as `notification_source` for conditions
+  - Also for `supernotify.live_start`, to say what started a live activity, shown by `supernotify.live_status`
+  - Never sent to a transport. If you have a `source` in a notification's `data` that's meant for one, move it to `extra_data`
+  - See [Saying Where a Notification Came From](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#saying-where-a-notification-came-from)
 ### Recipients
 - Each recipient's devices are listed under them in the integration, linked to the original device in Home Assistant ([#399](https://github.com/rhizomatics/supernotify/issues/399))
   - A *Notify* switch for each device, and *Notify even when not in use* for those with an in-use sensor, replace the lists on the recipient's form. They take effect at once, and can be used in automations

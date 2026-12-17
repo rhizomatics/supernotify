@@ -339,7 +339,8 @@ class RecentNotificationsTool(SupernotifyTool):
     description = (
         "List recent notifications and what happened to each one: which deliveries sent, were skipped or failed, "
         "and why. Use this for questions like 'why didn't I get the doorbell alert?' or 'what notifications went "
-        "out today?'. 'occupancy' shows who was home at the time, which decides some deliveries."
+        "out today?'. 'occupancy' shows who was home at the time, which decides some deliveries. 'source', where there "
+        "is one, is what asked for the notification (caller) and what it was about (origin)."
     )
 
     def __init__(self, engine: SupernotifyEngine) -> None:

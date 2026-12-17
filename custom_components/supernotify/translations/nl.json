@@ -179,6 +179,10 @@
                     "name": "Gegevens (verouderd)",
                     "description": "Oudere naam voor Extra gegevens, behouden zodat bestaande automatiseringen nog in de visuele editor verschijnen. Gebruik Extra gegevens voor nieuwe automatiseringen."
                 },
+                "source": {
+                    "name": "Bron",
+                    "description": "Wat om deze melding vroeg en waar die over gaat, zoals integration en entity_id. Wordt bewaard in het archief, is beschikbaar in voorwaarden en wordt nooit naar een transport gestuurd."
+                },
                 "timestamp": {
                     "name": "Tijdstempelnotatie",
                     "description": "Voegt de huidige datum/tijd tussen vierkante haken toe aan het bericht, in een Python-strftime-notatie zoals %H:%M of %Y-%m-%d %H:%M."
@@ -444,6 +448,10 @@
                 "include_idle_devices": {
                     "name": "Inactieve apparaten meenemen",
                     "description": "Ook verzenden naar mobiele apparaten van de ontvangers die niemand gebruikt, zoals een slapende Mac of een horloge dat niet gedragen wordt."
+                },
+                "source": {
+                    "name": "Bron",
+                    "description": "Wat dit heeft gestart en waar het over gaat, zoals integration en entity_id. Wordt getoond door live_status en nooit naar een telefoon gestuurd."
                 }
             },
             "sections": {
