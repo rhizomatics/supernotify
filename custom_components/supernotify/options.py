@@ -36,6 +36,7 @@ OPTION_DEVICE_AREA_SELECT = "device_area_select"
 OPTION_DEVICE_DISCOVERY = "device_discovery"
 OPTION_JPEG = "jpeg_opts"
 OPTION_PNG = "png_opts"
+OPTION_FEATURES = "features"
 MEDIA_OPTION_REPROCESS = "reprocess"
 
 # Domain of a SelectionRule-typed option's mapping, e.g. {SELECT_INCLUDE: [...], SELECT_EXCLUDE: [...]}
@@ -79,6 +80,12 @@ COMMON_OPTIONS: list[DeliveryOption] = [
         "Which targets to pass, e.g. entity_id, email, device_id",
         value_type=list,
         examples=['["entity_id", "device_id"]'],
+    ),
+    DeliveryOption(
+        OPTION_FEATURES,
+        "Switch what the delivery supports on or off, e.g. title or actions, where different from its transport",
+        value_type=dict,
+        examples=["title: false", "actions: true"],
     ),
     DeliveryOption(OPTION_DEVICE_DISCOVERY, "Switch automatic device discovery on or off", value_type=cv.boolean),
     DeliveryOption(OPTION_DEVICE_DOMAIN, "One or more Home Assistant domains to discover devices, e.g. alexa_devices"),

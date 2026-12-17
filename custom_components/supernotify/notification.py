@@ -852,9 +852,9 @@ class Notification(ArchivableObject):
             for delivery_name, details in self.selected_deliveries.items():
                 d = self.context.delivery_registry.deliveries.get(delivery_name)
                 if d and (
-                    (camera_configured and d.transport.supported_features & TransportFeature.SNAPSHOT_IMAGE)
+                    (camera_configured and d.supported_features & TransportFeature.SNAPSHOT_IMAGE)
                     # after the notification's own image, so the extra images are snapped after it, in list order
-                    or (self.extra_media and d.transport.supported_features & TransportFeature.EXTRA_IMAGES)
+                    or (self.extra_media and d.supported_features & TransportFeature.EXTRA_IMAGES)
                 ):
                     deferred_deliveries[delivery_name] = details
                 else:

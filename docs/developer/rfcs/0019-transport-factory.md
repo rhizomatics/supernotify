@@ -37,9 +37,10 @@ A delivery can still override them, for example to put a title into `mqtt`.
 | `siren`                                                       | `SOUND`                                    |
 | `switch`, `light`, `rest_command`                             | none                                       |
 
-!!! warning "Breaking change"
-    Without `TITLE`, or with `SPOKEN`, the envelope puts the title into the message. So `mqtt`, `input_text` and `tts`
-    Generic deliveries send title and message together where they sent only the message before.
+!!! note "Change in behaviour"
+    Without `TITLE`, or with `SPOKEN`, the envelope uses the title as the message where there's no message. So `mqtt`,
+    `input_text` and `tts` Generic deliveries send something for a notification with only a title, and `tts` uses a
+    `spoken_message`.
 
 `mqtt` and `tts` in Generic are deprecated, with a repair issue as for `ntfy.publish`, since the `mqtt` and `tts`
 transports do everything Generic does for them, including `tts.<platform>_say`.

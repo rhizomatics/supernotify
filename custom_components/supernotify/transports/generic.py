@@ -17,6 +17,7 @@ from custom_components.supernotify.common import ensure_list
 from custom_components.supernotify.const import (
     ATTR_ACTION_URL,
     ATTR_ACTIONS,
+    ATTR_IMAGE,
     ATTR_MEDIA,
     ATTR_MEDIA_SNAPSHOT_URL,
     ATTR_PRIORITY,
@@ -63,6 +64,18 @@ ATTR_MEDIA_PLAYER_ENTITY_ID = "media_player_entity_id"  # as in tts transport
 # actions handled here that now have their own transport, mapped to that transport
 DEPRECATED_ACTIONS: dict[str, str] = {"ntfy.publish": "ntfy"}
 OPTION_GENERIC_DOMAIN_STYLE = "handle_as_domain"
+# what each kind of action can be sent, where it isn't the transport's usual message and title
+DOMAIN_FEATURES: dict[str, TransportFeature] = {
+    "input_text": TransportFeature.MESSAGE,
+    "light": TransportFeature(0),
+    "mqtt": TransportFeature.MESSAGE,
+    "notify_events": TransportFeature.MESSAGE | TransportFeature.TITLE | TransportFeature.IMAGES,
+    "ntfy": TransportFeature.MESSAGE | TransportFeature.TITLE | TransportFeature.IMAGES,
+    "rest_command": TransportFeature(0),
+    "siren": TransportFeature.SOUND,
+    "switch": TransportFeature(0),
+    "tts": TransportFeature.MESSAGE | TransportFeature.SPOKEN,
+}
 
 
 class GenericTransport(Transport):
@@ -83,6 +96,13 @@ class GenericTransport(Transport):
     @property
     def supported_features(self) -> TransportFeature:
         return TransportFeature.MESSAGE | TransportFeature.TITLE
+
+    def features_for(self, action: str | None, options: dict[str, Any]) -> TransportFeature:
+        if options.get(OPTION_RAW):
+            # everything is passed on, whatever the domain
+            return self.supported_features
+        domain: str = options.get(OPTION_GENERIC_DOMAIN_STYLE) or (action or "").partition(".")[0]
+        return DOMAIN_FEATURES.get(domain, self.supported_features)
 
     @property
     def default_config(self) -> TransportConfig:
@@ -179,6 +199,9 @@ class GenericTransport(Transport):
             else:
                 action_data = core_action_data
                 action_data[ATTR_DATA] = data
+                image_url: str | None = await self._image_url(envelope)
+                if image_url:
+                    data.setdefault(ATTR_IMAGE, image_url)
                 build_targets = True
         elif equiv_domain == "input_text":
             target_data = {ATTR_ENTITY_ID: entity_ids}
@@ -267,6 +290,13 @@ class GenericTransport(Transport):
             action_data = self.context.hass_api.coerce_schema(domain, service, action_data)
 
         return await self.call_action(envelope, qualified_action, action_data=action_data, target_data=target_data)
+
+    async def _image_url(self, envelope: Envelope) -> str | None:
+        """The notification's image, for a delivery with images, or camera snapshots, switched on"""
+        features: TransportFeature = envelope.delivery.supported_features
+        if not features & (TransportFeature.IMAGES | TransportFeature.SNAPSHOT_IMAGE):
+            return None
+        return await self.image_url(envelope, grab=bool(features & TransportFeature.SNAPSHOT_IMAGE))
 
     def _skip_no_target(self, envelope: Envelope, qualified_action: str | None) -> bool:
         _LOGGER.debug(

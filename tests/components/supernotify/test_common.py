@@ -79,7 +79,7 @@ def delivery() -> Delivery:
     d.name = "testdel"
     d.transport = Mock(Transport, "test_transport")
     d.transport.name = "testtrans"
-    d.transport.supported_features = 0
+    d.supported_features = d.dropped_features = 0
     return d
 
 

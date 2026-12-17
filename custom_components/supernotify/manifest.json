@@ -50,5 +50,5 @@
         "aiofiles>=24.1.0"
     ],
     "single_config_entry": true,
-    "version": "2.21.0"
+    "version": "2.22.0"
 }
