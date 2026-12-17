@@ -19,7 +19,7 @@ Reviews of shared functionality and per transport, see [schedule](../developer/r
 
 When the following versions fall out of the 6-month ago window for testing, here are the changes to make
 
-### 2026.2
+### 2026.2 - DONE
 
 Remove Py3.13 compatibility - testing dropped with the 2026.10 release, code workarounds such as `RecipientNotifyEntity` left for a cooling off period
 Pillow >=12.1 - switch to get_flattened_data
@@ -34,7 +34,7 @@ Test only with Home Assistant's own `pytest-home-assistant` package, which repla
 
 ## Other Migration Cleanup
 
-### v1.9.0
+### v1.9.0 - Jan 2nd 2026
 
 - Delivery
   - `target_include_re`
@@ -67,7 +67,7 @@ UI-only alternatives to scenarios and deliveries, for people who never write YAM
 - **Rules**: conditions that apply presets, or hand the outcome to a script or AI Task. Rules are matched against the call as made, in one pass, before any of their outputs are applied, so a preset that changes priority can't change which rules match.
 - **Combining them**: whole entries, never merged inside them ([Principle 15](../developer/design_principles.md)). Anything finer stays with Scenarios and Deliveries in YAML.
 
-### Live Notifications
+### Live Notifications - DONE
 
 Supernotify owns the start, update, end and close of a Live Activity or Live Update, through four actions: `live_start`, `live_update`, `live_end` and `live_status`. Updates and ends go only to the devices the start reached, send no standard notification and aren't archived, and Supernotify closes any activity a caller leaves open. Deliveries, scenarios, other transports and a `live:` shortcut on the notify action are later phases.
 [RFC0005](../developer/rfcs/0005-supernotify-tracked-notifications.md)
