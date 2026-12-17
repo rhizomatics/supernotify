@@ -650,6 +650,10 @@
             "title": "Mobiele app niet gevonden voor ontvanger",
             "description": "Ontvanger {recipient} heeft een mobiel apparaat {mobile_app}, maar er is geen actie `notify.{mobile_app}` in Home Assistant, dus meldingen kunnen het niet bereiken. Als het apparaat of de Home Assistant app ervan niet meer bestaat, verwijder het dan uit Home Assistant of verwijder het apparaat onder de ontvanger in de Supernotify-integratie of zet het daar uit. Negeer deze reparatie als het apparaat slechts tijdelijk ontbreekt."
         },
+        "recipient_device_delivery_not_found": {
+            "title": "Levering niet gevonden voor apparaat van ontvanger",
+            "description": "Een apparaat van {recipient} krijgt meldingen via de levering {delivery}, die niet bestaat of een fout bevat, dus meldingen kunnen het niet bereiken. Herstel de levering, of kies een andere voor het apparaat door de ontvanger te wijzigen in de Supernotify-integratie."
+        },
         "notify_entity_exists": {
             "title": "Notify-entiteit bestaat al",
             "description": "{kind} {name} heeft een `notify_entity`, maar `{entity_id}` bestaat al in Home Assistant, dus is deze niet als notify-entiteit beschikbaar gemaakt. Kies een andere `notify_entity`, of hernoem of verwijder de bestaande entiteit, en herlaad daarna Supernotify."
@@ -1067,17 +1071,19 @@
                     "menu_options": {
                         "details": "Hoe te bereiken",
                         "add_device": "Apparaat toevoegen",
-                        "change_device": "Apparaat delen"
+                        "change_device": "Apparaat wijzigen"
                     }
                 },
                 "add_device": {
                     "title": "Apparaat toevoegen",
-                    "description": "Elk persoonlijk apparaat van {recipient} dat Home Assistant kent, zoals een telefoon die niet ontdekt is, of een computer.\n\n[Meer informatie]({learn_more_url})",
+                    "description": "Elk persoonlijk apparaat van {recipient} dat Home Assistant kent, zoals een telefoon die niet ontdekt is, of een computer. Stel voor een apparaat dat geen telefoon is eerst een *Generic*-levering in voor de meldingsactie ervan.\n\n[Meer informatie]({learn_more_url})",
                     "data": {
-                        "device_id": "Apparaat"
+                        "device_id": "Apparaat",
+                        "delivery": "Levering"
                     },
                     "data_description": {
-                        "device_id": "Een apparaat dat meldingen kan krijgen, geen dienst of hub"
+                        "device_id": "Een apparaat dat meldingen kan krijgen, geen dienst of hub",
+                        "delivery": "De *Generic*-levering die dit apparaat meldingen stuurt, als het geen telefoon is, bijvoorbeeld een Windows-pc met HASS.Agent. Die wordt dan gebruikt zodra iemand die op dit apparaat wordt bereikt een melding krijgt"
                     },
                     "sections": {
                         "secondary": {
@@ -1092,8 +1098,8 @@
                     }
                 },
                 "change_device": {
-                    "title": "Apparaat delen",
-                    "description": "Kies op welk apparaat van {recipient} ook anderen worden bereikt.",
+                    "title": "Apparaat wijzigen",
+                    "description": "Kies welk apparaat van {recipient} je wilt wijzigen: wie er nog meer op wordt bereikt, of de levering die het een melding stuurt.",
                     "data": {
                         "device_id": "Apparaat"
                     }
@@ -1101,6 +1107,12 @@
                 "device": {
                     "title": "{device}",
                     "description": "Wie er naast {recipient} op {device} wordt bereikt.\n\n[Meer informatie]({learn_more_url})",
+                    "data": {
+                        "delivery": "Levering"
+                    },
+                    "data_description": {
+                        "delivery": "De *Generic*-levering die dit apparaat meldingen stuurt, als het geen telefoon is, bijvoorbeeld een Windows-pc met HASS.Agent. Die wordt dan gebruikt zodra iemand die op dit apparaat wordt bereikt een melding krijgt"
+                    },
                     "sections": {
                         "secondary": {
                             "name": "Extra ontvangers",
@@ -1115,7 +1127,7 @@
                 },
                 "move_device": {
                     "title": "Apparaat verplaatsen",
-                    "description": "{device} hoort bij {owner}, en een apparaat kan maar bij één ontvanger horen. Ga door om het naar {recipient} te verplaatsen. Wijzig om het te delen de ontvanger {owner} en kies *Apparaat delen*."
+                    "description": "{device} hoort bij {owner}, en een apparaat kan maar bij één ontvanger horen. Ga door om het naar {recipient} te verplaatsen. Wijzig om het te delen de ontvanger {owner} en kies *Apparaat wijzigen*."
                 }
             },
             "error": {
@@ -1124,7 +1136,8 @@
                 "invalid_delivery": "Elke wijziging heeft een leveringsnaam nodig, en alleen enabled, target en data, waarbij data geen door Supernotify gereserveerde sleutel mag gebruiken",
                 "not_personal_device": "Dit is een dienst of hub, geen persoonlijk apparaat",
                 "device_already_added": "Deze ontvanger heeft dit apparaat al",
-                "device_not_notifiable": "Dit apparaat heeft geen meldingsactie in Home Assistant, dus kan geen meldingen krijgen"
+                "device_not_notifiable": "Dit apparaat heeft geen meldingsactie in Home Assistant, dus kan geen meldingen krijgen",
+                "delivery_not_for_mobile_app": "Dit apparaat krijgt meldingen via de mobiele app, dus laat de levering leeg"
             },
             "abort": {
                 "already_configured": "Deze persoon of gebruiker is al een ontvanger"

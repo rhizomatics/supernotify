@@ -650,6 +650,10 @@
             "title": "Nie znaleziono aplikacji mobilnej dla odbiorcy",
             "description": "Odbiorca {recipient} ma urządzenie mobilne {mobile_app}, ale w Home Assistant nie ma akcji `notify.{mobile_app}`, więc powiadomienia nie mogą do niego dotrzeć. Jeśli urządzenie lub jego aplikacja Home Assistant już nie istnieje, usuń je z Home Assistant albo usuń lub wyłącz jego urządzenie pod odbiorcą w integracji Supernotify. Zignoruj tę naprawę, jeśli urządzenie jest niedostępne tylko tymczasowo."
         },
+        "recipient_device_delivery_not_found": {
+            "title": "Nie znaleziono dostarczenia dla urządzenia odbiorcy",
+            "description": "Urządzenie odbiorcy {recipient} jest powiadamiane przez dostarczenie {delivery}, które nie istnieje lub zawiera błąd, więc powiadomienia nie mogą do niego dotrzeć. Przywróć dostarczenie albo wybierz inne dla urządzenia, zmieniając odbiorcę w integracji Supernotify."
+        },
         "notify_entity_exists": {
             "title": "Encja notify już istnieje",
             "description": "{kind} {name} ma `notify_entity`, ale `{entity_id}` już istnieje w Home Assistant, więc nie udostępniono go jako encji notify. Wybierz inne `notify_entity` albo zmień nazwę istniejącej encji lub ją usuń, a następnie przeładuj Supernotify."
@@ -1067,17 +1071,19 @@
                     "menu_options": {
                         "details": "Jak się kontaktować",
                         "add_device": "Dodaj urządzenie",
-                        "change_device": "Udostępnij urządzenie"
+                        "change_device": "Zmień urządzenie"
                     }
                 },
                 "add_device": {
                     "title": "Dodaj urządzenie",
-                    "description": "Dowolne urządzenie osobiste {recipient}, które zna Home Assistant, np. telefon, który nie został wykryty, lub komputer.\n\n[Dowiedz się więcej]({learn_more_url})",
+                    "description": "Dowolne urządzenie osobiste {recipient}, które zna Home Assistant, np. telefon, który nie został wykryty, lub komputer. Aby powiadamiać urządzenie, które nie jest telefonem, najpierw skonfiguruj dostarczenie *Generic* dla jego akcji powiadamiania.\n\n[Dowiedz się więcej]({learn_more_url})",
                     "data": {
-                        "device_id": "Urządzenie"
+                        "device_id": "Urządzenie",
+                        "delivery": "Dostarczenie"
                     },
                     "data_description": {
-                        "device_id": "Urządzenie, które można powiadomić, a nie usługa ani koncentrator"
+                        "device_id": "Urządzenie, które można powiadomić, a nie usługa ani koncentrator",
+                        "delivery": "Dostarczenie *Generic*, które powiadamia to urządzenie, jeśli nie jest telefonem, np. komputer z Windows i HASS.Agent. Jest używane zawsze, gdy powiadamiany jest ktoś, do kogo dociera się na tym urządzeniu"
                     },
                     "sections": {
                         "secondary": {
@@ -1092,8 +1098,8 @@
                     }
                 },
                 "change_device": {
-                    "title": "Udostępnij urządzenie",
-                    "description": "Wybierz, na którym urządzeniu {recipient} powiadamiane są też inne osoby.",
+                    "title": "Zmień urządzenie",
+                    "description": "Wybierz, które urządzenie {recipient} zmienić: kto jeszcze jest na nim powiadamiany lub które dostarczenie je powiadamia.",
                     "data": {
                         "device_id": "Urządzenie"
                     }
@@ -1101,6 +1107,12 @@
                 "device": {
                     "title": "{device}",
                     "description": "Kto oprócz {recipient} jest powiadamiany na {device}.\n\n[Dowiedz się więcej]({learn_more_url})",
+                    "data": {
+                        "delivery": "Dostarczenie"
+                    },
+                    "data_description": {
+                        "delivery": "Dostarczenie *Generic*, które powiadamia to urządzenie, jeśli nie jest telefonem, np. komputer z Windows i HASS.Agent. Jest używane zawsze, gdy powiadamiany jest ktoś, do kogo dociera się na tym urządzeniu"
+                    },
                     "sections": {
                         "secondary": {
                             "name": "Dodatkowi odbiorcy",
@@ -1115,7 +1127,7 @@
                 },
                 "move_device": {
                     "title": "Przenieś urządzenie",
-                    "description": "{device} należy do {owner}, a urządzenie może należeć tylko do jednego odbiorcy. Kontynuuj, aby przenieść je do {recipient}. Aby je udostępnić, zmień odbiorcę {owner} i wybierz *Udostępnij urządzenie*."
+                    "description": "{device} należy do {owner}, a urządzenie może należeć tylko do jednego odbiorcy. Kontynuuj, aby przenieść je do {recipient}. Aby je udostępnić, zmień odbiorcę {owner} i wybierz *Zmień urządzenie*."
                 }
             },
             "error": {
@@ -1124,7 +1136,8 @@
                 "invalid_delivery": "Każda zmiana wymaga nazwy dostarczenia i tylko enabled, target i data, przy czym data nie może używać klucza zarezerwowanego przez Supernotify",
                 "not_personal_device": "To usługa lub koncentrator, a nie urządzenie osobiste",
                 "device_already_added": "Ten odbiorca ma już to urządzenie",
-                "device_not_notifiable": "To urządzenie nie ma akcji powiadamiania w Home Assistant, więc nie można go powiadomić"
+                "device_not_notifiable": "To urządzenie nie ma akcji powiadamiania w Home Assistant, więc nie można go powiadomić",
+                "delivery_not_for_mobile_app": "To urządzenie jest powiadamiane przez aplikację mobilną, więc pozostaw dostarczenie puste"
             },
             "abort": {
                 "already_configured": "Ta osoba lub użytkownik jest już odbiorcą"

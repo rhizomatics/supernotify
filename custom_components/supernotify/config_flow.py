@@ -60,6 +60,7 @@ from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
+    SelectSelectorMode,
     TargetSelector,
     TextSelector,
     TextSelectorConfig,
@@ -111,6 +112,7 @@ from .const import (
     CONF_MEDIA_PATH,
     CONF_MEDIA_STORAGE_DAYS,
     CONF_MEDIA_URL_PREFIX,
+    CONF_MOBILE_APP_ID,
     CONF_MOBILE_DEVICES,
     CONF_MOBILE_DISCOVERY,
     CONF_OPTIONS,
@@ -749,8 +751,7 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
             # devices can only be told apart while Supernotify is running
             return await self.async_step_details()
         menu_options = ["details", "add_device"]
-        # nothing to change on a device with no one to share it with
-        if recipient.devices and len(people.people) > 1:
+        if self._changeable_devices(people, recipient):
             menu_options.append("change_device")
         return self.async_show_menu(
             step_id="reconfigure",
@@ -777,16 +778,21 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
                 errors[CONF_DEVICE_ID] = "device_not_notifiable"
             elif self._owner is not None and self._owner is self._running_recipient():
                 errors[CONF_DEVICE_ID] = "device_already_added"
+            elif mobile_app is not None and user_input.get(CONF_DELIVERY):
+                errors[CONF_DELIVERY] = "delivery_not_for_mobile_app"
             else:
                 self._device = {
                     **devices.identified({CONF_DEVICE_ID: device_id}),
                     CONF_ENABLED: True,
                     CONF_SECONDARY_RECIPIENTS: self._secondary_recipients(user_input),
                 }
+                if delivery := user_input.get(CONF_DELIVERY):
+                    self._device[CONF_DELIVERY] = delivery
                 self._device_name = device.name_by_user or device.name or device_id
                 return await (self.async_step_save_device() if self._owner is None else self.async_step_move_device())
         schema = vol.Schema({
             vol.Required(CONF_DEVICE_ID): DeviceSelector(),
+            **self._delivery_field(),
             **self._secondary_recipients_section([]),
         })
         return self.async_show_form(
@@ -820,13 +826,16 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
 
     async def async_step_change_device(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Which of the recipient's devices to change"""
-        if (recipient := self._running_recipient()) is None:
+        if (people := self._people()) is None or (recipient := self._running_recipient()) is None:
             # stopped since the menu was shown
             return await self.async_step_reconfigure()
         if user_input is not None:
             self._device_key = user_input[CONF_DEVICE_ID]
             return await self.async_step_device()
-        options = [SelectOptionDict(value=key, label=self._name_of_device(key)) for key in recipient.devices]
+        options = [
+            SelectOptionDict(value=key, label=self._name_of_device(key))
+            for key in self._changeable_devices(people, recipient)
+        ]
         return self.async_show_form(
             step_id="change_device",
             data_schema=vol.Schema({
@@ -836,17 +845,21 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         )
 
     async def async_step_device(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """Who else is reached on a device"""
+        """Who else is reached on a device, and what notifies it"""
         if (recipient := self._running_recipient()) is None or self._device_key not in recipient.devices:
             # stopped, or the device deleted, since it was chosen
             return await self.async_step_reconfigure()
+        device = recipient.devices[self._device_key]
+        delivery_field = {} if device.get(CONF_MOBILE_APP_ID) else self._delivery_field(device.get(CONF_DELIVERY))
         if user_input is not None:
-            secondary = {CONF_SECONDARY_RECIPIENTS: self._secondary_recipients(user_input)}
-            return self._save_devices(recipient.configure_device(self._device_key, **secondary))
-        current = recipient.devices[self._device_key].get(CONF_SECONDARY_RECIPIENTS) or []
+            settings: dict[str, Any] = {CONF_SECONDARY_RECIPIENTS: self._secondary_recipients(user_input)}
+            if delivery_field:
+                settings[CONF_DELIVERY] = user_input.get(CONF_DELIVERY)
+            return self._save_devices(recipient.configure_device(self._device_key, **settings))
+        current = device.get(CONF_SECONDARY_RECIPIENTS) or []
         return self.async_show_form(
             step_id="device",
-            data_schema=vol.Schema(self._secondary_recipients_section(current)),
+            data_schema=vol.Schema({**delivery_field, **self._secondary_recipients_section(current)}),
             description_placeholders={
                 "device": self._name_of_device(self._device_key),
                 "recipient": self._name(),
@@ -973,6 +986,30 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
 
     def _name_of_device(self, key: str) -> str:
         return str(linked_device(self._get_entry(), key)["name"])
+
+    def _changeable_devices(self, people: PeopleRegistry, recipient: Recipient) -> list[str]:
+        """Those with someone to share them with, or a delivery to choose"""
+        if len(people.people) > 1:
+            return list(recipient.devices)
+        if not self._delivery_field():
+            return []
+        return [key for key, device in recipient.devices.items() if not device.get(CONF_MOBILE_APP_ID)]
+
+    def _delivery_field(self, current: str | None = None) -> dict[Any, Any]:
+        """The Generic deliveries, if there are any, to choose the one that notifies a device. Not those only
+        taking other kinds of target"""
+        engine = getattr(self._get_entry(), "runtime_data", None)
+        options = [
+            SelectOptionDict(value=d.name, label=d.alias or d.name)
+            for d in (engine.context.delivery_registry.deliveries.values() if engine is not None else ())
+            if d.transport.name == TRANSPORT_GENERIC
+            and (not d.target_categories or CONF_DEVICE_ID in d.target_categories)
+        ]
+        if not options:
+            return {}
+        suggested = current if any(o["value"] == current for o in options) else None
+        field = vol.Optional(CONF_DELIVERY, description={"suggested_value": suggested})
+        return {field: SelectSelector(SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN))}
 
     def _secondary_recipients_section(self, current: list[str]) -> dict[Any, Any]:
         """The other recipients who can be reached on a device as well, if there are any"""

@@ -164,6 +164,47 @@ Rethink `footer`, which is a key in `data` that only plain emails use. For examp
 
 Make Generic a transport factory, as in [RFC0019](../developer/rfcs/0019-transport-factory.md), with default features for each kind of action it handles, and `mqtt` and `tts` in Generic deprecated. Started by [#395](https://github.com/rhizomatics/supernotify/issues/395), with the work in [#396](https://github.com/rhizomatics/supernotify/issues/396), [#397](https://github.com/rhizomatics/supernotify/issues/397), [#398](https://github.com/rhizomatics/supernotify/issues/398) and [#399](https://github.com/rhizomatics/supernotify/issues/399).
 
+### HASS.Agent
+
+A dedicated transport for [HASS.Agent](https://www.hass-agent.io/) on Windows PCs, if there's demand. Now it's a *Generic* delivery for each PC, with `handle_as_domain: hass_agent` ([#398](https://github.com/rhizomatics/supernotify/issues/398)), chosen for the recipient's device ([#399](https://github.com/rhizomatics/supernotify/issues/399)). What a transport would add is discovery: one delivery for every PC, and nothing to set up in YAML.
+
+Lessons from those two, and from the source of the [current integration](https://github.com/hass-agent/HASS.Agent-Integration), version 2.1.2:
+
+#### Finding the PCs
+
+- Each PC is a `hass_agent` config entry, whose `unique_id` is the PC's serial number, with one device. That's the key to match on, as it survives renaming
+- The `notify` action is named after the PC's **original** name, and keeps it when the PC is renamed in HASS.Agent. For a PC connected by MQTT, that's `original_device_name` in the config entry's data. One connected by the local API has no `original_device_name`, so there's only the device's name at the last restart to go by
+- So go from device, to config entry, to action, and never match the action to the device's current name
+- It's a legacy `notify` action, with no entity, so there's nothing for `notify_entity` to find, nor any link from the action back to the device. The integration never removes the action, so one existing doesn't mean the PC does
+- Any name given to the device in Home Assistant (`name_by_user`) is not known to HASS.Agent
+- It isn't a `mobile_app`, so there's no `user_id` to say whose PC it is. A recipient has to be given their PC, as with *Add device* now, even if the PCs are discovered
+- A recipient could then be reached by `device_id`, with the transport turning it into an action, as Mobile Push does with `mobile_app_id`. Any `delivery` already chosen for a device has to keep working, or be migrated
+
+#### Sending
+
+- The payload is nearly the Companion App's: `message`, `title`, and `data` with `actions`, `image`, `duration`, `inputs` and others, so it can share the code for mobile actions
+- Only `action`, `title` and `uri` of each action are used, and `uri` has to be a full URL, where the Companion App takes a path like `/lovelace/security`
+- Windows won't show the notification at all with more than 5 buttons, so any more have to be left out
+- `image` is a URL the PC itself fetches. The integration only adds an access token for a `/api/camera_proxy/` path, and only where Home Assistant has an external URL. Anything else has to be reachable without a login
+- Passing the recipient's other targets on as `target` does no harm to HASS.Agent, but is noise, so the device's id and the person's addresses are left out
+
+#### Knowing it Arrived
+
+- There's no telling. By MQTT the message is published without being retained, so is lost if the PC is off or asleep. By the local API, the integration catches any error and only logs it. Both look like success, so a `fallback` never starts
+- The integration has no availability for notifications. The PC's own sensors, where HASS.Agent publishes any, could be used as its in-use sensor, so an idle PC is left out as an idle Mac is
+
+#### Button Presses
+
+- Presses are a `hass_agent_notifications` event, with `device_name` and `action`, fired over Home Assistant's API by the login HASS.Agent was given. Firing events needs an administrator's login
+- With a login for each person, the event's user is enough for a per-person snooze, which works now. Where PCs share one login, the person has to come from `device_name`
+- `device_name` is the PC's **current** name in HASS.Agent, the device's `name` in the registry, so unlike the action it has to be matched by the current name
+- See [Snooze Events](#snooze-events) for what accepting another event opens up
+
+#### Scope
+
+- Not the older HASS.Agent Notifier integration
+- The PC's `media_player` needs nothing, as the media player transports reach it already. It's only there for a PC connected by MQTT
+
 ### HTML5
 
 - Turn Supernotify's own [ad-hoc actions and action groups](../usage/mobile_actions.md) into browser buttons, as `actions` of `{action, title, icon}`, as Mobile Push does for the Companion App, using the shared actions code from [#397](https://github.com/rhizomatics/supernotify/issues/397). Only `html5_actions` are sent now, and a notification level action's `uri` as the click URL. Clicks come back as `html5_notification.clicked` events, not `mobile_app_notification_action`, so snooze actions would need their own handling

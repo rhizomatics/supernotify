@@ -61,7 +61,7 @@ from .device import device_key
 from .model import DeliveryCustomization, NotifyEntityPlatform, Target
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Collection, Mapping
 
     from homeassistant.config_entries import ConfigSubentry
     from homeassistant.core import Context, State
@@ -254,6 +254,8 @@ class Recipient:
         self._configured_by_key: dict[str, dict[str, Any]] = {}
         # target devices that aren't mobile apps, and weren't in the recipient's own target already
         self._target_device_ids: list[str] = []
+        # and those notified only by a delivery chosen for them, by its name, while they're switched on
+        self._delivery_device_ids: dict[str, list[str]] = {}
         _LOGGER.debug("SUPERNOTIFY Recipient config %s -> %s", config, self.as_dict(redact=True))
 
     def initialize(self, people_registry: PeopleRegistry) -> None:
@@ -345,19 +347,20 @@ class Recipient:
             self._target.extend(ATTR_MOBILE_APP_ID, list(self.enabled_mobile_devices.keys()))
         self._target.remove(ATTR_DEVICE_ID, self._target_device_ids)
         self._target_device_ids = []
+        self._delivery_device_ids = {}
         for device in self.devices.values():
             self._target_other_device(device)
         self.check_mobile_actions(people_registry.hass_api)
 
     def _target_other_device(self, device: dict[str, Any]) -> None:
-        """Target a device that isn't a mobile app by its device id, for the transports that take one"""
+        """Target a device that isn't a mobile app by its device id, for the delivery chosen for it, or else
+        for any whose transport takes one"""
         device_id = device.get(CONF_DEVICE_ID)
-        if (
-            device_id
-            and not device.get(CONF_MOBILE_APP_ID)
-            and device.get(CONF_ENABLED, True)
-            and device_id not in self._target.device_ids
-        ):
+        if not device_id or device.get(CONF_MOBILE_APP_ID) or not device.get(CONF_ENABLED, True):
+            return
+        if delivery_name := device.get(CONF_DELIVERY):
+            self._delivery_device_ids.setdefault(delivery_name, []).append(device_id)
+        elif device_id not in self._target.device_ids:
             self._target.extend(ATTR_DEVICE_ID, device_id)
             self._target_device_ids.append(device_id)
 
@@ -465,8 +468,16 @@ class Recipient:
             if delconf.enabled is not None and delconf.enabled is False
         ]
 
-    def target(self, delivery_name: str) -> Target:
-        recipient_target: Target = self._target
+    def device_delivery_names(self) -> list[str]:
+        """The deliveries chosen for the recipient's devices, unless switched off for the recipient"""
+        disabled = self.disabling_delivery_names()
+        return [d for d in self._delivery_device_ids if d not in disabled]
+
+    def target(self, delivery_name: str, devices_only: bool = False) -> Target:
+        """How to reach the recipient by this delivery, or only the devices it was chosen for"""
+        recipient_target: Target = Target() if devices_only else self._target
+        if device_ids := self._delivery_device_ids.get(delivery_name):
+            recipient_target += Target({ATTR_DEVICE_ID: device_ids})
         personal_delivery: DeliveryCustomization | None = self.delivery_overrides.get(delivery_name)
         if personal_delivery and personal_delivery.enabled is not False:
             if personal_delivery.target and personal_delivery.target.has_targets():
@@ -601,6 +612,35 @@ class PeopleRegistry:
     def owner_of_device(self, device_id: str) -> Recipient | None:
         """The recipient whose device this is"""
         return next((r for r in self.people.values() if device_id in r.devices), None)
+
+    def devices_notified_by(self, delivery_name: str) -> set[str]:
+        """The devices this delivery was chosen for"""
+        return {
+            device[CONF_DEVICE_ID]
+            for recipient in self.people.values()
+            for device in recipient.devices.values()
+            if device.get(CONF_DELIVERY) == delivery_name and device.get(CONF_DEVICE_ID)
+        }
+
+    def check_device_deliveries(self, delivery_names: Collection[str]) -> None:
+        """Raise a repair for each recipient with a device whose delivery has gone, and clear it once resolved"""
+        for recipient in self.people.values():
+            issue_id = f"recipient_{recipient.name}_device_delivery_not_found"
+            missing = sorted({
+                d[CONF_DELIVERY]
+                for d in recipient.devices.values()
+                if d.get(CONF_DELIVERY) and d[CONF_DELIVERY] not in delivery_names
+            })
+            if not missing:
+                self.hass_api.delete_issue(issue_id)
+                continue
+            _LOGGER.warning("SUPERNOTIFY No delivery %s, chosen for a device of %s", missing, recipient.entity_id)
+            self.hass_api.raise_issue(
+                issue_id,
+                issue_key="recipient_device_delivery_not_found",
+                issue_map={"recipient": recipient.alias or recipient.name, "delivery": ", ".join(missing)},
+                learn_more_url="https://supernotify.rhizomatics.org.uk/configuration/people/",
+            )
 
     def _share_devices(self) -> None:
         """Give each device's secondary recipients the use of it"""

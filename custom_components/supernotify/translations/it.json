@@ -685,6 +685,10 @@
             "title": "App mobile non trovata per il recipient",
             "description": "Il recipient {recipient} ha un dispositivo mobile {mobile_app}, ma in Home Assistant non esiste l'azione `notify.{mobile_app}`, quindi le notifiche non possono raggiungerlo. Se il dispositivo o la sua app Home Assistant non esiste più, rimuovilo da Home Assistant oppure elimina o spegni il suo dispositivo sotto il recipient nell'integrazione Supernotify. Ignora questa riparazione se il dispositivo manca solo temporaneamente."
         },
+        "recipient_device_delivery_not_found": {
+            "title": "Delivery non trovata per il dispositivo di un recipient",
+            "description": "Un dispositivo di {recipient} viene notificato dalla delivery {delivery}, che non esiste o contiene un errore, quindi le notifiche non possono raggiungerlo. Ripristina la delivery, oppure scegline un'altra per il dispositivo modificando il recipient nell'integrazione Supernotify."
+        },
         "notify_entity_exists": {
             "title": "L'entità notify esiste già",
             "description": "{kind} {name} ha un `notify_entity`, ma `{entity_id}` esiste già in Home Assistant, quindi non è stato esposto come entità notify. Scegli un altro `notify_entity`, oppure rinomina o rimuovi l'entità esistente, poi ricarica Supernotify."
@@ -1102,17 +1106,19 @@
                     "menu_options": {
                         "details": "Come raggiungerlo",
                         "add_device": "Aggiungi dispositivo",
-                        "change_device": "Condividi un dispositivo"
+                        "change_device": "Modifica un dispositivo"
                     }
                 },
                 "add_device": {
                     "title": "Aggiungi dispositivo",
-                    "description": "Qualsiasi dispositivo personale di {recipient} presente in Home Assistant, come un telefono non rilevato o un computer.\n\n[Scopri di più]({learn_more_url})",
+                    "description": "Qualsiasi dispositivo personale di {recipient} presente in Home Assistant, come un telefono non rilevato o un computer. Per notificare un dispositivo che non è un telefono, configura prima una delivery *Generic* per la sua azione di notifica.\n\n[Scopri di più]({learn_more_url})",
                     "data": {
-                        "device_id": "Dispositivo"
+                        "device_id": "Dispositivo",
+                        "delivery": "Delivery"
                     },
                     "data_description": {
-                        "device_id": "Un dispositivo che può essere notificato, non un servizio o un hub"
+                        "device_id": "Un dispositivo che può essere notificato, non un servizio o un hub",
+                        "delivery": "La delivery *Generic* che notifica questo dispositivo, se non è un telefono, ad esempio un PC Windows con HASS.Agent. Viene usata ogni volta che si notifica qualcuno raggiunto su questo dispositivo"
                     },
                     "sections": {
                         "secondary": {
@@ -1127,8 +1133,8 @@
                     }
                 },
                 "change_device": {
-                    "title": "Condividi un dispositivo",
-                    "description": "Scegli su quale dispositivo di {recipient} vengono raggiunte anche altre persone.",
+                    "title": "Modifica un dispositivo",
+                    "description": "Scegli quale dispositivo di {recipient} modificare: chi altro viene raggiunto o la delivery che lo notifica.",
                     "data": {
                         "device_id": "Dispositivo"
                     }
@@ -1136,6 +1142,12 @@
                 "device": {
                     "title": "{device}",
                     "description": "Chi viene raggiunto su {device}, oltre a {recipient}.\n\n[Scopri di più]({learn_more_url})",
+                    "data": {
+                        "delivery": "Delivery"
+                    },
+                    "data_description": {
+                        "delivery": "La delivery *Generic* che notifica questo dispositivo, se non è un telefono, ad esempio un PC Windows con HASS.Agent. Viene usata ogni volta che si notifica qualcuno raggiunto su questo dispositivo"
+                    },
                     "sections": {
                         "secondary": {
                             "name": "Recipient secondari",
@@ -1150,7 +1162,7 @@
                 },
                 "move_device": {
                     "title": "Sposta dispositivo",
-                    "description": "{device} appartiene a {owner}, e un dispositivo può appartenere a un solo recipient. Continua per spostarlo a {recipient}. Per condividerlo, modifica invece il recipient {owner} e scegli *Condividi un dispositivo*."
+                    "description": "{device} appartiene a {owner}, e un dispositivo può appartenere a un solo recipient. Continua per spostarlo a {recipient}. Per condividerlo, modifica invece il recipient {owner} e scegli *Modifica un dispositivo*."
                 }
             },
             "error": {
@@ -1159,7 +1171,8 @@
                 "invalid_delivery": "Ogni modifica richiede il nome di una delivery e solo enabled, target e data, e data non può usare una chiave riservata da Supernotify",
                 "not_personal_device": "Questo è un servizio o un hub, non un dispositivo personale",
                 "device_already_added": "Questo recipient ha già questo dispositivo",
-                "device_not_notifiable": "Questo dispositivo non ha un'azione di notifica in Home Assistant, quindi non può essere notificato"
+                "device_not_notifiable": "Questo dispositivo non ha un'azione di notifica in Home Assistant, quindi non può essere notificato",
+                "delivery_not_for_mobile_app": "Questo dispositivo viene notificato dall'app mobile, quindi lascia vuota la delivery"
             },
             "abort": {
                 "already_configured": "Questa persona o utente è già un recipient"

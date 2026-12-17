@@ -650,6 +650,10 @@
             "title": "未找到接收人的移动应用",
             "description": "接收人 {recipient} 有移动设备 {mobile_app}，但 Home Assistant 中没有 `notify.{mobile_app}` 操作，因此通知无法送达。如果该设备或其 Home Assistant 应用已不存在，请将其从 Home Assistant 中移除，或在 Supernotify 集成中删除或关闭该接收人下的设备。如果设备只是暂时不可用，请忽略此修复。"
         },
+        "recipient_device_delivery_not_found": {
+            "title": "未找到接收人设备的投递",
+            "description": "{recipient} 的某个设备由投递 {delivery} 通知，但该投递不存在或有错误，因此通知无法送达。请恢复该投递，或在 Supernotify 集成中更改接收人，为设备选择其他投递。"
+        },
         "notify_entity_exists": {
             "title": "Notify 实体已存在",
             "description": "{kind} {name} 设置了 `notify_entity`，但 `{entity_id}` 已存在于 Home Assistant 中，因此未将其公开为 notify 实体。请选择其他 `notify_entity`，或者重命名或移除现有实体，然后重新加载 Supernotify。"
@@ -1067,17 +1071,19 @@
                     "menu_options": {
                         "details": "联系方式",
                         "add_device": "添加设备",
-                        "change_device": "共享设备"
+                        "change_device": "更改设备"
                     }
                 },
                 "add_device": {
                     "title": "添加设备",
-                    "description": "Home Assistant 中 {recipient} 的任何个人设备，例如未被发现的手机或电脑。\n\n[了解更多]({learn_more_url})",
+                    "description": "Home Assistant 中 {recipient} 的任何个人设备，例如未被发现的手机或电脑。如需通知手机以外的设备，请先为其通知操作设置一个 *Generic* 投递。\n\n[了解更多]({learn_more_url})",
                     "data": {
-                        "device_id": "设备"
+                        "device_id": "设备",
+                        "delivery": "投递"
                     },
                     "data_description": {
-                        "device_id": "可以接收通知的设备，而不是服务或网关"
+                        "device_id": "可以接收通知的设备，而不是服务或网关",
+                        "delivery": "用于通知此设备（非手机，例如装有 HASS.Agent 的 Windows 电脑）的 *Generic* 投递。每当通知在此设备上接收通知的任何人时，都会使用它"
                     },
                     "sections": {
                         "secondary": {
@@ -1092,8 +1098,8 @@
                     }
                 },
                 "change_device": {
-                    "title": "共享设备",
-                    "description": "选择还要在 {recipient} 的哪个设备上通知其他人。",
+                    "title": "更改设备",
+                    "description": "选择要更改 {recipient} 的哪个设备：还有谁在该设备上接收通知，或由哪个投递通知该设备。",
                     "data": {
                         "device_id": "设备"
                     }
@@ -1101,6 +1107,12 @@
                 "device": {
                     "title": "{device}",
                     "description": "除 {recipient} 外，还有谁在 {device} 上接收通知。\n\n[了解更多]({learn_more_url})",
+                    "data": {
+                        "delivery": "投递"
+                    },
+                    "data_description": {
+                        "delivery": "用于通知此设备（非手机，例如装有 HASS.Agent 的 Windows 电脑）的 *Generic* 投递。每当通知在此设备上接收通知的任何人时，都会使用它"
+                    },
                     "sections": {
                         "secondary": {
                             "name": "次要收件人",
@@ -1115,7 +1127,7 @@
                 },
                 "move_device": {
                     "title": "移动设备归属",
-                    "description": "{device} 属于 {owner}，而一个设备只能属于一个收件人。继续即可将其移至 {recipient}。如需共享，请更改收件人 {owner}，然后选择 *共享设备*。"
+                    "description": "{device} 属于 {owner}，而一个设备只能属于一个收件人。继续即可将其移至 {recipient}。如需共享，请更改收件人 {owner}，然后选择 *更改设备*。"
                 }
             },
             "error": {
@@ -1124,7 +1136,8 @@
                 "invalid_delivery": "每项更改都需要投递名称，且只能有 enabled、target 和 data，data 不能使用 Supernotify 保留的键",
                 "not_personal_device": "这是服务或网关，不是个人设备",
                 "device_already_added": "此收件人已有此设备",
-                "device_not_notifiable": "此设备在 Home Assistant 中没有通知操作，因此无法通知"
+                "device_not_notifiable": "此设备在 Home Assistant 中没有通知操作，因此无法通知",
+                "delivery_not_for_mobile_app": "此设备由移动应用通知，因此请将投递留空"
             },
             "abort": {
                 "already_configured": "此人员或用户已是收件人"

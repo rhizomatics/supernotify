@@ -106,6 +106,8 @@ EXPECTED_IDENTICAL_TO_ENGLISH = {
     ("pl", "config_subentries.recipient.step.details.data.alias"),
     ("it", "config_subentries.recipient.entry_type"),  # "recipient" stays English in Italian, see CLAUDE.md
     ("it", "config_subentries.recipient.step.user.title"),  # "recipient" stays English in Italian, see CLAUDE.md
+    ("it", "config_subentries.recipient.step.add_device.data.delivery"),  # "delivery" stays English, see CLAUDE.md
+    ("it", "config_subentries.recipient.step.device.data.delivery"),  # "delivery" stays English, see CLAUDE.md
     ("de", "config_subentries.transport.entry_type"),  # "Transport" is the word in these languages too
     ("de", "config_subentries.transport.step.user.title"),  # "Transport" is the word in these languages too
     ("de", "config_subentries.transport.step.user.data.transport"),  # "Transport" is the word in these languages too

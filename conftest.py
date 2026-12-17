@@ -216,6 +216,7 @@ def mock_hass(
 def mock_people_registry(mock_hass_api: HomeAssistantAPI) -> PeopleRegistry:
     registry = Mock(spec=PeopleRegistry)
     registry.hass_api = mock_hass_api
+    registry.devices_notified_by.return_value = set()
     registry.people = {
         "person.new_home_owner": {CONF_PERSON: "person.new_home_owner"},
         "person.bidey_in": {
