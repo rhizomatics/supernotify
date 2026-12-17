@@ -3307,12 +3307,35 @@ These take effect at once, and can be used in automations and dashboards like an
 
 To add or share one, choose the cog by the recipient:
 
-- **Add device** is for any personal device that Home Assistant has, such as a computer, or a phone that wasn't discovered. A device that isn't a mobile app is only used by deliveries that send to a Home Assistant device: *Chime*, or a *Generic* one whose `target_categories` include `device_id`
-- **Share a device** chooses **Secondary recipients**, who are reached on it as well as on their own devices, for something like a family tablet. They're also on the form to add a device
+- **Add device** is for any personal device that Home Assistant has, such as a computer, or a phone that wasn't discovered. For one that isn't a phone, choose the [**Delivery**](#devices-that-arent-phones) that notifies it
+- **Change a device** chooses **Secondary recipients**, who are reached on it as well as on their own devices, for something like a family tablet, or a different **Delivery**. Both are also on the form to add a device
 
 A device belongs to only one recipient. Adding one that's already someone else's asks first, then moves it. That's the answer for a child's tablet logged in to Home Assistant as a parent, for example. For a device that's nobody's in particular, you could add a recipient for it, like *Family*, with only a name, and add the device to that.
 
 To remove a device that was added, use *Delete* on it, as for any other device in Home Assistant. One that was discovered would only be back, so switch it off instead.
+
+### Devices That Aren't Phones
+
+Phones, tablets and Macs with the Home Assistant app are notified by *Mobile Push*. Any other device, such as a Windows PC with [HASS.Agent](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#hassagent), needs a delivery of its own:
+
+1. Set up a [*Generic*](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md) delivery for the device's `notify` action
+1. Choose the cog by the recipient, then *Add device*, and pick the device and that delivery
+
+The delivery is then used whenever the recipient, or a secondary recipient of the device, is notified, with nothing to add to the notification. It's left out while the device's *Notify* switch is off, or the person is snoozed, and follows its own `occupancy`, `priority` and `conditions` as usual. It isn't used if the notification chooses its own deliveries.
+
+If the delivery is later renamed or removed, a repair is raised for the recipient.
+
+In YAML, it's the `delivery` of a device in the recipient's `mobile_devices`, with the `device_id` from the end of the address of the device's page in Home Assistant:
+
+```yaml
+recipients:
+  - person: person.bob
+    mobile_devices:
+      - device_id: 0123456789abcdef0123456789abcdef
+        delivery: desk_pc
+```
+
+Without a delivery, a device that isn't a phone is only used by those that send to a Home Assistant device: *Chime*, or a *Generic* one whose `target_categories` include `device_id`.
 
 ## Automatic Mobile App Discovery
 
@@ -5627,10 +5650,13 @@ delivery:
   desk_pc:
     transport: generic
     action: notify.desk_pc
+    inclusion: explicit
     target_required: never
     options:
       handle_as_domain: hass_agent
 ```
+
+To have the PC notified whenever its owner is, [add it to the recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices-that-arent-phones) with this as its delivery. Otherwise, name the delivery in the notification or a scenario.
 
 - [Mobile Actions and Action Groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) are sent as buttons, without needing to switch on the `actions` feature. Only the `action`, `title` and `uri` of each are used, and `uri` has to be a full URL
 - No more than 5 buttons are sent, including any in `data: actions:`, since Windows won't show a notification with more

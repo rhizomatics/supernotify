@@ -237,10 +237,13 @@ delivery:
   desk_pc:
     transport: generic
     action: notify.desk_pc
+    inclusion: explicit
     target_required: never
     options:
       handle_as_domain: hass_agent
 ```
+
+To have the PC notified whenever its owner is, [add it to the recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices-that-arent-phones) with this as its delivery. Otherwise, name the delivery in the notification or a scenario.
 
 - [Mobile Actions and Action Groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) are sent as buttons, without needing to switch on the `actions` feature. Only the `action`, `title` and `uri` of each are used, and `uri` has to be a full URL
 - No more than 5 buttons are sent, including any in `data: actions:`, since Windows won't show a notification with more

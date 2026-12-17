@@ -505,6 +505,10 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "delivery": {
+                  "type": "string",
+                  "nullable": true
                 }
               },
               "additionalProperties": false
