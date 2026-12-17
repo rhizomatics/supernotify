@@ -42,6 +42,9 @@ EXPECTED_IDENTICAL_IN_EVERY_LANGUAGE = {
     "options.step.archive.sections.mqtt.name",
     # titles that are only the recipient's name
     "config_subentries.recipient.step.details.title",
+    "config_subentries.recipient.step.reconfigure.title",
+    # or its device's
+    "config_subentries.recipient.step.device.title",
     # and only the transport's name
     "config_subentries.transport.step.details.title",
     # protocol names

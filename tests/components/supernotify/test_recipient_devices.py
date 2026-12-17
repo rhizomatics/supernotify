@@ -1,0 +1,439 @@
+"""Recipients' devices, as shown under them in the integration - linked to the originals, switched on and off,
+added, shared with others, moved and deleted"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+import pytest
+from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigSubentry, ConfigSubentryData, SubentryFlowResult
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
+
+from custom_components.supernotify import DOMAIN, async_remove_config_entry_device
+from custom_components.supernotify.hass_api import HomeAssistantAPI
+from tests.components.supernotify.ha_testing import MockConfigEntry
+
+from .hass_setup_lib import register_mobile_app
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant, ServiceCall
+    from homeassistant.helpers.device_registry import DeviceEntry
+
+PHONE_APP = "mobile_app_bobs_phone"
+
+
+def _recipient(name: str, **data: Any) -> ConfigSubentryData:
+    return ConfigSubentryData(
+        data={"person": f"person.{name}", **data},
+        subentry_type="recipient",
+        title=f"Recipient - {name.title()}",
+        unique_id=f"person.{name}",
+    )
+
+
+async def _entry(hass: HomeAssistant, *recipients: ConfigSubentryData) -> MockConfigEntry:
+    for name in ("bob", "alice"):
+        if hass.states.get(f"person.{name}") is None:
+            attributes = {"user_id": f"{name}_user", "friendly_name": name.title()}
+            hass.states.async_set(f"person.{name}", "home", attributes)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={"recipients_discovery": False},
+        options={},
+        subentries_data=list(recipients) or [_recipient("bob"), _recipient("alice")],
+    )
+    entry.add_to_hass(hass)
+    assert await async_setup_component(hass, DOMAIN, {DOMAIN: {}})
+    await hass.async_block_till_done()
+    return entry
+
+
+def _phone(hass: HomeAssistant, name: str = "Bobs Phone", owner: str = "bob") -> DeviceEntry:
+    hass_api = HomeAssistantAPI(hass)
+    if hass.states.get(f"person.{owner}") is None:
+        hass.states.async_set(f"person.{owner}", "home", {"user_id": f"{owner}_user", "friendly_name": owner.title()})
+    device = register_mobile_app(hass_api, person=f"person.{owner}", device_name=name)
+    assert device is not None
+    return device
+
+
+def _pc(hass: HomeAssistant, **kwargs: Any) -> DeviceEntry:
+    """Bob's desktop, with HASS.Agent"""
+    other = MockConfigEntry(domain="hass_agent", data={})
+    other.add_to_hass(hass)
+    return dr.async_get(hass).async_get_or_create(
+        config_entry_id=other.entry_id, identifiers={("hass_agent", "desk")}, name="Bobs Desktop", **kwargs
+    )
+
+
+def _subentry(entry: MockConfigEntry, name: str) -> ConfigSubentry:
+    return next(s for s in entry.subentries.values() if s.unique_id == f"person.{name}")
+
+
+def _linked(hass: HomeAssistant, entry: MockConfigEntry, name: str) -> dict[str | None, DeviceEntry]:
+    """The devices shown under a recipient, by name"""
+    subentry_id = _subentry(entry, name).subentry_id
+    return {
+        d.name: d
+        for d in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+        if d.config_subentry_id == subentry_id
+    }
+
+
+def _switch(hass: HomeAssistant, device: DeviceEntry, setting: str = "enabled") -> str:
+    entity_id = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"device_{device.id}_{setting}")
+    assert entity_id is not None
+    return entity_id
+
+
+async def _turn(hass: HomeAssistant, entity_id: str, to: str) -> None:
+    await hass.services.async_call("switch", f"turn_{to}", {"entity_id": entity_id}, blocking=True)
+    await hass.async_block_till_done()
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == to
+
+
+async def _change(
+    hass: HomeAssistant, entry: MockConfigEntry, name: str, step: str, *inputs: dict[str, Any]
+) -> SubentryFlowResult:
+    """Choose from the recipient's menu, and fill in the forms after it"""
+    flows = hass.config_entries.subentries
+    result = await flows.async_init(
+        (entry.entry_id, "recipient"),
+        context={"source": SOURCE_RECONFIGURE, "subentry_id": _subentry(entry, name).subentry_id},
+    )
+    assert result["type"] == FlowResultType.MENU
+    for user_input in ({"next_step_id": step}, *inputs):
+        result = await flows.async_configure(result["flow_id"], user_input)
+    await hass.async_block_till_done()
+    return result
+
+
+def _record_pushes(hass: HomeAssistant, *actions: str) -> list[str]:
+    pushed: list[str] = []
+
+    async def record(call: ServiceCall) -> None:
+        pushed.append(call.service)
+
+    for action in actions:
+        hass.services.async_register("notify", action, record)
+    return pushed
+
+
+async def _notify(hass: HomeAssistant, target: str | list[str]) -> None:
+    await hass.services.async_call(
+        DOMAIN, "notify", {"message": "hello", "target": target, "force_resend": True}, blocking=True
+    )
+    await hass.async_block_till_done()
+
+
+async def test_devices_shown_under_recipient_linked_to_original(hass: HomeAssistant) -> None:
+    phone = _phone(hass)
+    entry = await _entry(hass)
+
+    (linked,) = _linked(hass, entry, "bob").values()
+    assert linked.id != phone.id
+    assert linked.name == "Bobs Phone"
+    assert linked.identifiers == phone.identifiers
+    assert not _linked(hass, entry, "alice")
+    switch = er.async_get(hass).async_get(_switch(hass, phone))
+    assert switch is not None
+    assert switch.device_id == linked.id
+    assert switch.entity_id == "switch.bobs_phone_notify"
+
+    # the phone is still the one found, not the device linked to it, and stays so on a reload
+    for _ in range(2):
+        people = entry.runtime_data.context.people_registry
+        assert list(people.people["person.bob"].devices) == [phone.id]
+        people.refresh_mobile_devices()
+        assert list(people.people["person.bob"].devices) == [phone.id]
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert list(_linked(hass, entry, "bob").values()) == [linked]
+
+
+async def test_switch_off_stored_without_reloading(hass: HomeAssistant) -> None:
+    phone = _phone(hass)
+    entry = await _entry(hass)
+    engine = entry.runtime_data
+    pushed = _record_pushes(hass, PHONE_APP)
+
+    await _turn(hass, _switch(hass, phone), "off")
+    assert entry.runtime_data is engine
+    stored = {"device_id": phone.id, "mobile_app_id": PHONE_APP, "enabled": False}
+    assert _subentry(entry, "bob").data["mobile_devices"] == [stored]
+    await _notify(hass, "person.bob")
+    assert pushed == []
+
+    # and kept on a restart
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data is not engine
+    assert hass.states.get(_switch(hass, phone)).state == "off"  # type: ignore[union-attr]
+
+    await _turn(hass, _switch(hass, phone), "on")
+    await _notify(hass, "person.bob")
+    assert pushed == [PHONE_APP]
+
+    # where anything else changed does reload
+    engine = entry.runtime_data
+    bob = _subentry(entry, "bob")
+    hass.config_entries.async_update_subentry(entry, bob, data={**bob.data, "email": "bob@example.com"})
+    await hass.async_block_till_done()
+    assert entry.runtime_data is not engine
+
+
+async def test_send_when_idle_only_where_use_is_known(hass: HomeAssistant) -> None:
+    phone = _phone(hass)
+    laptop = _phone(hass, "Bobs Laptop")
+    sensor = "binary_sensor.bobs_laptop_active"
+    devices = [{"device_id": laptop.id, "mobile_app_id": "mobile_app_bobs_laptop", "in_use_entity": sensor}]
+    entry = await _entry(hass, _recipient("bob", mobile_devices=devices))
+    hass.states.async_set(sensor, "off")
+    pushed = _record_pushes(hass, PHONE_APP, "mobile_app_bobs_laptop")
+
+    assert er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"device_{phone.id}_send_when_idle") is None
+    switch = _switch(hass, laptop, "send_when_idle")
+    assert hass.states.get(switch).state == "off"  # type: ignore[union-attr]
+    await _notify(hass, "person.bob")
+    assert pushed == [PHONE_APP]
+
+    pushed.clear()
+    await _turn(hass, switch, "on")
+    (stored,) = _subentry(entry, "bob").data["mobile_devices"]
+    assert stored["send_when_idle"] is True
+    assert stored["in_use_entity"] == sensor
+    await _notify(hass, "person.bob")
+    assert sorted(pushed) == ["mobile_app_bobs_laptop", PHONE_APP]
+
+
+async def test_phones_come_and_go_while_running(hass: HomeAssistant) -> None:
+    entry = await _entry(hass)
+    people = entry.runtime_data.context.people_registry
+    assert not _linked(hass, entry, "bob")
+
+    phone = _phone(hass)
+    people.refresh_mobile_devices()
+    await hass.async_block_till_done()
+    assert list(_linked(hass, entry, "bob")) == ["Bobs Phone"]
+    await _turn(hass, _switch(hass, phone), "off")
+
+    dr.async_get(hass).async_update_device(phone.id, name="Bobs Pixel")
+    hass.services.async_register("notify", "mobile_app_bobs_pixel", lambda _call: None)
+    people.refresh_mobile_devices()
+    await hass.async_block_till_done()
+    assert list(_linked(hass, entry, "bob")) == ["Bobs Pixel"]
+    assert not people.people["person.bob"].enabled_mobile_devices
+
+    # kept while its notify action is only away, as when it's slow to start, along with its switch
+    await _turn(hass, _switch(hass, phone), "on")
+    bob = _subentry(entry, "bob")
+    hass.config_entries.async_update_subentry(entry, bob, data={**bob.data, "mobile_devices": []})
+    await hass.async_block_till_done()
+    people = entry.runtime_data.context.people_registry
+    hass.services.async_remove("notify", "mobile_app_bobs_pixel")
+    people.refresh_mobile_devices()
+    await hass.async_block_till_done()
+    assert not people.people["person.bob"].devices
+    assert list(_linked(hass, entry, "bob")) == ["Bobs Pixel"]
+
+    dr.async_get(hass).async_remove_device(phone.id)
+    people.refresh_mobile_devices()
+    await hass.async_block_till_done()
+    assert not _linked(hass, entry, "bob")
+    assert er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"device_{phone.id}_enabled") is None
+
+
+async def test_add_any_personal_device(hass: HomeAssistant) -> None:
+    pc = _pc(hass)
+    entry = await _entry(hass)
+
+    result = await _change(hass, entry, "bob", "add_device", {"device_id": pc.id})
+    assert result["reason"] == "reconfigure_successful"
+    assert list(_linked(hass, entry, "bob")) == ["Bobs Desktop"]
+    people = entry.runtime_data.context.people_registry
+    assert people.people["person.bob"].target("any").device_ids == [pc.id]
+    assert people.people["person.bob"].as_dict()["mobile_devices"][0]["device_id"] == pc.id
+
+    await _turn(hass, _switch(hass, pc), "off")
+    assert people.people["person.bob"].target("any").device_ids == []
+
+    # the same one can't be added twice, even by the device that's linked to it
+    for device_id in (pc.id, _linked(hass, entry, "bob")["Bobs Desktop"].id):
+        result = await _change(hass, entry, "bob", "add_device", {"device_id": device_id})
+        assert result["errors"] == {"device_id": "device_already_added"}
+
+
+async def test_add_device_that_cant_be_notified(hass: HomeAssistant) -> None:
+    hub = _pc(hass, entry_type=dr.DeviceEntryType.SERVICE)
+    watch = _phone(hass, "Bobs Watch")
+    hass.services.async_remove("notify", "mobile_app_bobs_watch")
+    entry = await _entry(hass)
+    for device, error in ((hub, "not_personal_device"), (watch, "device_not_notifiable")):
+        result = await _change(hass, entry, "bob", "add_device", {"device_id": device.id})
+        assert result["errors"] == {"device_id": error}
+
+
+async def test_shared_device_reaches_secondary_recipients_once(hass: HomeAssistant) -> None:
+    phone = _phone(hass)
+    alices = _phone(hass, "Alices Phone", "alice")
+    entry = await _entry(hass)
+    pushed = _record_pushes(hass, PHONE_APP, "mobile_app_alices_phone")
+
+    result = await _change(
+        hass,
+        entry,
+        "bob",
+        "change_device",
+        {"device_id": phone.id},
+        {"secondary": {"secondary_recipients": ["person.alice"]}},
+    )
+    assert result["reason"] == "reconfigure_successful"
+    # still only Bob's, and only under him
+    assert list(_linked(hass, entry, "bob")) == ["Bobs Phone"]
+    assert list(_linked(hass, entry, "alice")) == ["Alices Phone"]
+
+    await _notify(hass, "person.alice")
+    assert sorted(pushed) == ["mobile_app_alices_phone", PHONE_APP]
+    pushed.clear()
+    await _notify(hass, ["person.alice", "person.bob"])
+    assert sorted(pushed) == ["mobile_app_alices_phone", PHONE_APP]
+    pushed.clear()
+
+    # off for one is off for all
+    await _turn(hass, _switch(hass, phone), "off")
+    await _notify(hass, "person.alice")
+    assert pushed == ["mobile_app_alices_phone"]
+    await _turn(hass, _switch(hass, phone), "on")
+
+    # the form has who it's shared with now, and emptying it stops that
+    result = await _change(hass, entry, "bob", "change_device", {"device_id": phone.id})
+    (field,) = result["data_schema"].schema["secondary"].schema.schema
+    assert field.description["suggested_value"] == ["person.alice"]
+    await _change(hass, entry, "bob", "change_device", {"device_id": phone.id}, {"secondary": {}})
+    pushed.clear()
+    await _notify(hass, "person.alice")
+    assert pushed == ["mobile_app_alices_phone"]
+    assert alices.id in entry.runtime_data.context.people_registry.people["person.alice"].devices
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [
+        ["add_device"],
+        ["change_device"],
+        ["change_device", "device"],
+    ],
+)
+async def test_supernotify_stopped_with_form_open(hass: HomeAssistant, steps: list[str]) -> None:
+    """Devices aren't known any more, so it's back to the form for how to reach them"""
+    phone = _phone(hass)
+    entry = await _entry(hass)
+    chosen = {"device_id": phone.id}
+    result = await _change(hass, entry, "bob", steps[0], *[chosen for _ in steps[1:]])
+    assert result["step_id"] == steps[-1]
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {} if steps[-1] == "device" else chosen
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "details"
+
+
+async def test_move_discovered_device_to_another_recipient(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A tablet logged in to Home Assistant as a parent, but used by a child"""
+    tablet = _phone(hass, "Tablet")
+    entry = await _entry(hass)
+    await _turn(hass, _switch(hass, tablet), "off")
+    er.async_get(hass).async_update_entity(_switch(hass, tablet), new_entity_id="switch.kids_tablet")
+    pushed = _record_pushes(hass, "mobile_app_tablet")
+
+    result = await _change(hass, entry, "alice", "add_device", {"device_id": tablet.id})
+    assert result["step_id"] == "move_device"
+    assert result["description_placeholders"]["owner"] == "bob"
+    assert list(_linked(hass, entry, "bob")) == ["Tablet"]
+
+    result = await _change(hass, entry, "alice", "add_device", {"device_id": tablet.id}, {})
+    assert result["reason"] == "reconfigure_successful"
+    assert list(_linked(hass, entry, "alice")) == ["Tablet"]
+    assert not _linked(hass, entry, "bob")
+    assert hass.states.get("switch.kids_tablet").state == "on"  # type: ignore[union-attr]
+    # Home Assistant wants to be told of a move, rather than finding the device added elsewhere
+    assert "to a different config subentry" not in caplog.text
+    assert _subentry(entry, "bob").data["mobile_devices"] == []
+    await _notify(hass, "person.bob")
+    assert pushed == []
+    await _notify(hass, "person.alice")
+    assert pushed == ["mobile_app_tablet"]
+
+
+async def test_delete_device(hass: HomeAssistant) -> None:
+    phone = _phone(hass)
+    pc = _pc(hass)
+    gone = {"mobile_app_id": "mobile_app_old_phone"}
+    entry = await _entry(hass, _recipient("bob", mobile_devices=[{"device_id": pc.id}, gone]))
+    linked = _linked(hass, entry, "bob")
+    assert set(linked) == {"Bobs Phone", "Bobs Desktop", "mobile_app_old_phone"}
+
+    # it would only be discovered again
+    with pytest.raises(HomeAssistantError) as error:
+        await async_remove_config_entry_device(hass, entry, linked["Bobs Phone"])
+    assert error.value.translation_key == "device_discovered"
+
+    for name in ("Bobs Desktop", "mobile_app_old_phone"):
+        assert await async_remove_config_entry_device(hass, entry, linked[name])
+        await hass.async_block_till_done()
+        assert name not in _linked(hass, entry, "bob")
+    assert _subentry(entry, "bob").data["mobile_devices"] == []
+    registry = dr.async_get(hass)
+    assert registry.async_get(pc.id) is not None
+    assert registry.async_get(phone.id) is not None
+
+    # nor the integration's own device
+    own = registry.async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
+    assert own is not None
+    assert not await async_remove_config_entry_device(hass, entry, own)
+
+
+async def test_notify_device_picked_from_under_recipient(hass: HomeAssistant) -> None:
+    """The device under a recipient is taken as the original, wherever a device can be given"""
+    phone = _phone(hass)
+    entry = await _entry(hass)
+    devices = entry.runtime_data.context.hass_api.devices
+    linked = _linked(hass, entry, "bob")["Bobs Phone"]
+    assert devices.original(linked.id) == phone.id
+    assert devices.original(phone.id) == phone.id
+    assert devices.original("unknown") == "unknown"
+    assert not devices.is_own_device(linked.id)
+
+
+async def test_device_yaml_listed_for_two_people_is_shared(hass: HomeAssistant) -> None:
+    phone = _phone(hass)
+    listed = [{"mobile_app_id": PHONE_APP}]
+    entry = await _entry(hass, _recipient("alice", mobile_devices=listed), _recipient("bob", mobile_devices=listed))
+    # Bob's, since it's logged in as him
+    known = {"device_id": phone.id, "mobile_app_id": PHONE_APP}
+    assert _subentry(entry, "bob").data["mobile_devices"] == [{**known, "secondary_recipients": ["person.alice"]}]
+    assert _subentry(entry, "alice").data["mobile_devices"] == []
+
+
+async def test_device_yaml_switched_off_for_its_user_is_the_others(hass: HomeAssistant) -> None:
+    phone = _phone(hass)
+    entry = await _entry(
+        hass,
+        _recipient("bob", mobile_devices=[{"mobile_app_id": PHONE_APP, "enabled": False}]),
+        _recipient("alice", mobile_devices=[{"mobile_app_id": PHONE_APP}]),
+    )
+    assert _subentry(entry, "bob").data["mobile_devices"] == []
+    assert _subentry(entry, "alice").data["mobile_devices"] == [{"device_id": phone.id, "mobile_app_id": PHONE_APP}]
+    people = entry.runtime_data.context.people_registry.people
+    assert not people["person.bob"].mobile_devices
+    assert list(people["person.alice"].enabled_mobile_devices) == [PHONE_APP]

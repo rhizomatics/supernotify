@@ -374,7 +374,10 @@ class LiveTracker:
         given = ensure_list(given)
         target = Target(given)
         # a phone picked as a device, as the action's form gives it
-        picked = {d: self.hass_api.devices.mobile_app_by_device_id(d) for d in target.device_ids}
+        picked = {
+            d: self.hass_api.devices.mobile_app_by_device_id(self.hass_api.devices.original(d))
+            for d in target.device_ids
+        }
         phones = {d: info.mobile_app_id for d, info in picked.items() if info is not None and info.mobile_app_id}
         devices: list[str] = [
             *target.mobile_app_ids,

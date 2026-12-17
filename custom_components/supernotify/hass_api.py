@@ -211,7 +211,11 @@ class HomeAssistantAPI:
             else:
                 dev_reg: DeviceRegistry | None = self.device_registry()
                 device = dev_reg.async_get(device_id) if dev_reg and device_id else None
-                relevant = device is not None and any(i and i[0] == MOBILE_APP_DOMAIN for i in device.identifiers)
+                relevant = (
+                    device is not None
+                    and any(i and i[0] == MOBILE_APP_DOMAIN for i in device.identifiers)
+                    and not self.devices.is_linked_copy(device)
+                )
             if relevant:
                 debouncer.async_schedule_call()
 
@@ -657,7 +661,9 @@ class HomeAssistantAPI:
         entity_ids: set[str] = selected.referenced | selected.indirectly_referenced
         for entity_id in list(entity_ids):
             entity_ids.update(self.group_members(entity_id) or [])
-        return entity_ids, set(selected.referenced_devices)
+        # a device shown under a recipient as well as the original it's linked to
+        devices: set[str] = set(selected.referenced_devices)
+        return entity_ids, devices | {self.devices.original(d) for d in devices}
 
     def find_service(self, domain: str, module: str) -> str | None:
         """The action, as `domain.service`, implemented by code in this Python module, e.g. a legacy
@@ -940,18 +946,16 @@ class HomeAssistantAPI:
             CONF_USER_ID: None,
             ATTR_APP_VERSION: None,
         }
-        try:
-            # HA 2026.8+ restricts devices to a single config entry
-            config_entry_ids: Iterable[str] = (device.config_entry_id,)
-        except AttributeError:
-            # pre-2026.8: config_entry_id doesn't exist yet, fall back to deprecated plural set
-            config_entry_ids = device.config_entries
-        for config_entry_id in config_entry_ids:
-            config_entry = self._hass.config_entries.async_get_entry(config_entry_id)
-            if config_entry and config_entry.data:
-                for attr, value in results.items():
-                    results[attr] = config_entry.data.get(attr) or value
+        config_entry = self._hass.config_entries.async_get_entry(device.config_entry_id)
+        if config_entry and config_entry.data:
+            for attr, value in results.items():
+                results[attr] = config_entry.data.get(attr) or value
         return results
+
+    def is_own_config_entry(self, config_entry_id: str) -> bool:
+        """Whether this is Supernotify's own config entry"""
+        config_entry = self._hass.config_entries.async_get_entry(config_entry_id)
+        return config_entry is not None and config_entry.domain == DOMAIN
 
     def entity_registry(self) -> er.EntityRegistry | None:
         """Home Assistant's entity registry, or None where there's none, as with a mock hass in tests"""

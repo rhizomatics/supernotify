@@ -304,7 +304,7 @@ recipients:
 ```
 
 `send_when_idle` notifies a device whether in use or not, and can also be set on the
-recipient's form as *Notify even when not in use*. For a single notification, set
+device under the recipient as *Notify even when not in use*. For a single notification, set
 `include_idle_devices: true`:
 
 ```yaml

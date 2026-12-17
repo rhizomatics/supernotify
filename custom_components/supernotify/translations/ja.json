@@ -55,6 +55,12 @@
             },
             "transport_enabled": {
                 "name": "有効"
+            },
+            "device_enabled": {
+                "name": "通知する"
+            },
+            "device_send_when_idle": {
+                "name": "使用中でなくても通知"
             }
         },
         "button": {
@@ -642,7 +648,7 @@
         },
         "recipient_mobile_app_not_found": {
             "title": "受信者のモバイルアプリが見つかりません",
-            "description": "受信者 {recipient} にはモバイルデバイス {mobile_app} がありますが、Home Assistant に `notify.{mobile_app}` アクションがないため、通知を届けられません。デバイスまたはその Home Assistant アプリがなくなった場合は、Home Assistant から削除するか、受信者の `mobile_devices` で無効にしてください。デバイスが一時的に利用できないだけの場合は、この修復を無視してください。"
+            "description": "受信者 {recipient} にはモバイルデバイス {mobile_app} がありますが、Home Assistant に `notify.{mobile_app}` アクションがないため、通知を届けられません。デバイスまたはその Home Assistant アプリがなくなった場合は、Home Assistant から削除するか、Supernotify 統合の受信者の下にあるデバイスを削除またはオフにしてください。デバイスが一時的に利用できないだけの場合は、この修復を無視してください。"
         },
         "notify_entity_exists": {
             "title": "Notifyエンティティは既に存在します",
@@ -766,6 +772,9 @@
         },
         "live_unknown_device": {
             "message": "ライブアクティビティを開始するデバイス {device} が Home Assistant にありません"
+        },
+        "device_discovered": {
+            "message": "{device} は Supernotify が検出したため、削除しても再び表示されます。代わりに「通知する」スイッチをオフにするか、受信者のモバイルデバイス検出をオフにしてください"
         }
     },
     "options": {
@@ -1028,8 +1037,6 @@
                         "phone_number": "電話番号",
                         "enabled": "有効",
                         "mobile_discovery": "モバイルデバイスの検出",
-                        "mobile_devices": "モバイルデバイス",
-                        "send_when_idle": "使用中でなくても通知",
                         "target": "ターゲット",
                         "custom_target": "カスタムターゲット"
                     },
@@ -1039,8 +1046,6 @@
                         "phone_number": "SMS などの電話配信で使用",
                         "enabled": "この受信者に通知するかどうか",
                         "mobile_discovery": "この受信者に新たに登録されたモバイルアプリのデバイスを使用する",
-                        "mobile_devices": "通知するモバイルアプリのデバイス - チェックのないものは除外されます",
-                        "send_when_idle": "使用中センサーが誰も使っていないことを示していても通知するデバイス - スリープ中の Mac、着用していない腕時計など",
                         "target": "この受信者として通知するエンティティ、デバイス、エリア、フロア、ラベル (supernotify.notify アクションと同様)",
                         "custom_target": "セレクターで選べないターゲット、1 行に 1 つ - メールアドレス、電話番号、または telegram_chat_id:12345 のような カテゴリ:値。カテゴリ: {categories}"
                     },
@@ -1055,12 +1060,71 @@
                             }
                         }
                     }
+                },
+                "reconfigure": {
+                    "title": "{recipient}",
+                    "description": "{recipient} の何を変更するか選択してください。各デバイスは統合内で受信者の下に表示され、通知するかどうかのスイッチがあります。\n\n[詳細]({learn_more_url})",
+                    "menu_options": {
+                        "details": "連絡方法",
+                        "add_device": "デバイスを追加",
+                        "change_device": "デバイスを共有"
+                    }
+                },
+                "add_device": {
+                    "title": "デバイスを追加",
+                    "description": "Home Assistant にある {recipient} の個人用デバイス。検出されなかった電話やコンピューターなど。\n\n[詳細]({learn_more_url})",
+                    "data": {
+                        "device_id": "デバイス"
+                    },
+                    "data_description": {
+                        "device_id": "通知できるデバイス。サービスやハブは対象外です"
+                    },
+                    "sections": {
+                        "secondary": {
+                            "name": "追加の受信者",
+                            "data": {
+                                "secondary_recipients": "このデバイスにも届ける人"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "これらの受信者への通知は、本人のデバイスに加えてこのデバイスにも送信されます"
+                            }
+                        }
+                    }
+                },
+                "change_device": {
+                    "title": "デバイスを共有",
+                    "description": "{recipient} のどのデバイスに他の人への通知も届けるか選択してください。",
+                    "data": {
+                        "device_id": "デバイス"
+                    }
+                },
+                "device": {
+                    "title": "{device}",
+                    "description": "{recipient} のほかに {device} で通知を受け取る人。\n\n[詳細]({learn_more_url})",
+                    "sections": {
+                        "secondary": {
+                            "name": "追加の受信者",
+                            "data": {
+                                "secondary_recipients": "このデバイスにも届ける人"
+                            },
+                            "data_description": {
+                                "secondary_recipients": "これらの受信者への通知は、本人のデバイスに加えてこのデバイスにも送信されます"
+                            }
+                        }
+                    }
+                },
+                "move_device": {
+                    "title": "デバイスを移動",
+                    "description": "{device} は {owner} のものです。デバイスは 1 人の受信者にのみ属します。{recipient} に移動するには続行してください。共有する場合は、{owner} の受信者を変更し、*デバイスを共有* を選択してください。"
                 }
             },
             "error": {
                 "person_or_user_required": "人物またはユーザーを選択するか、名前を入力してください",
                 "invalid_custom_target": "カスタムターゲットがメールアドレス、電話番号、またはカテゴリに有効な値を持つ カテゴリ:値 のいずれでもありません",
-                "invalid_delivery": "各変更には配信名が必要で、enabled、target、data のみ使用できます。data には Supernotify の予約キーは使えません"
+                "invalid_delivery": "各変更には配信名が必要で、enabled、target、data のみ使用できます。data には Supernotify の予約キーは使えません",
+                "not_personal_device": "これはサービスまたはハブで、個人用デバイスではありません",
+                "device_already_added": "この受信者にはすでにこのデバイスがあります",
+                "device_not_notifiable": "このデバイスには Home Assistant の通知アクションがないため、通知できません"
             },
             "abort": {
                 "already_configured": "この人物またはユーザーはすでに受信者です"

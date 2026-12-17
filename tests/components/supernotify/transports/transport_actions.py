@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 import importlib.util
 from contextlib import ExitStack
 from typing import TYPE_CHECKING
@@ -41,8 +42,9 @@ async def setup_smtp(hass: HomeAssistant, extra_config: dict | None = None) -> N
             stack.enter_context(patch("homeassistant.components.smtp.config_flow.validate_input", return_value={}))
             stack.enter_context(patch("homeassistant.components.smtp.helpers.SmtpClient.connect"))
             # HA >= 2026.10: setting up the config entry connects using aiosmtplib
-            stack.enter_context(patch("homeassistant.components.smtp.SMTP.__aenter__", AsyncMock()))
-            stack.enter_context(patch("homeassistant.components.smtp.SMTP.__aexit__", AsyncMock()))
+            if hasattr(importlib.import_module("homeassistant.components.smtp"), "SMTP"):
+                stack.enter_context(patch("homeassistant.components.smtp.SMTP.__aenter__", AsyncMock()))
+                stack.enter_context(patch("homeassistant.components.smtp.SMTP.__aexit__", AsyncMock()))
         else:
             # older HA: smtp notify is a legacy discovered notify platform
             stack.enter_context(

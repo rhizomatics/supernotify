@@ -40,7 +40,7 @@ from .target import Target
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from homeassistant.helpers.device_registry import DeviceEntry, DeviceRegistry
+    from homeassistant.helpers.device_registry import AnyDeviceEntry, DeviceEntry, DeviceRegistry
     from homeassistant.helpers.entity_registry import EntityRegistry
 
     from .hass_api import HomeAssistantAPI
@@ -55,6 +55,7 @@ ATTR_MANUFACTURER = "manufacturer"
 ATTR_MODEL = "model"
 
 MOBILE_APP_DOMAIN = "mobile_app"
+_MISSING_DEVICE_MARK = "_device_"
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -138,6 +139,16 @@ def ha_transport_device_info(entry_id: str, name: str, title: str) -> dr.DeviceI
         model="Transport",
         entry_type=dr.DeviceEntryType.SERVICE,
     )
+
+
+def ha_missing_device_id(entry_id: str, key: str) -> tuple[str, str]:
+    """Identifies the device shown under a recipient for one that Home Assistant doesn't have, so there's none to link to"""
+    return (DOMAIN, f"{entry_id}{_MISSING_DEVICE_MARK}{key}")
+
+
+def device_key(config: Mapping[str, Any]) -> str:
+    """What a device of a recipient is known by - its device id, else for one not found whatever it was configured with"""
+    return str(config.get(CONF_DEVICE_ID) or config.get(CONF_MOBILE_APP_ID) or config.get(CONF_DEVICE_TRACKER) or "")
 
 
 class Devices:
@@ -268,16 +279,13 @@ class Devices:
             return []
 
         all_devs = enabled_devs = found_devs = skipped_devs = 0
-        all_ha_devices: Iterable[DeviceEntry]
-        if isinstance(dev_reg.devices, Mapping):
-            # 2026.8 HA and prior
-            all_ha_devices = dev_reg.devices.values()
-        else:
-            all_ha_devices = dev_reg.devices
+        all_ha_devices: Iterable[Any] = self._all_devices(dev_reg)
         for dev in all_ha_devices:
             all_devs += 1
 
-            if dev.disabled:
+            if self.is_linked_copy(dev):
+                _LOGGER.debug("SUPERNOTIFY Excluded own linked device %s", dev.name)
+            elif dev.disabled:
                 _LOGGER.debug("SUPERNOTIFY Excluded disabled device %s", dev.name)
             else:
                 enabled_devs += 1
@@ -353,6 +361,35 @@ class Devices:
 
         return devices
 
+    @staticmethod
+    def _all_devices(dev_reg: DeviceRegistry) -> Iterable[DeviceEntry]:
+        all_ha_devices: Iterable[DeviceEntry]
+        if isinstance(dev_reg.devices, Mapping):
+            # 2026.8 HA and prior
+            all_ha_devices = dev_reg.devices.values()
+        else:
+            all_ha_devices = dev_reg.devices
+        return all_ha_devices
+
+    def is_linked_copy(self, device: AnyDeviceEntry) -> bool:
+        """True for the device shown under a recipient, which shares the identifiers of the original it's linked to"""
+        return self._hass_api.is_own_config_entry(device.config_entry_id) and not any(
+            i[0] == DOMAIN for i in device.identifiers
+        )
+
+    def original(self, device_id: str) -> str:
+        """The device that can be notified, where this is the one shown for it under a recipient"""
+        dev_reg = self._hass_api.device_registry()
+        device = self._hass_api.find_device(device_id)
+        if dev_reg is None or device is None or not self.is_linked_copy(device):
+            return device_id
+        for other in self._all_devices(dev_reg):
+            if not self.is_linked_copy(other) and (
+                other.identifiers & device.identifiers or other.connections & device.connections
+            ):
+                return other.id
+        return device_id
+
     def domain_for_device(self, device_id: str, domains: list[str]) -> str | None:
         """The first of these domains that the device is registered by, if any"""
         device_registry: DeviceRegistry | None = self._hass_api.device_registry()
@@ -382,9 +419,11 @@ class Devices:
         return bool(known) and all(state == STATE_UNAVAILABLE for state in known)
 
     def is_own_device(self, device_id: str) -> bool:
-        """True if `device_id` is this integration's own 'SuperNotify' device (see `ha_device_info`)"""
+        """True if `device_id` is this integration's own 'SuperNotify' device (see `ha_device_info`), or a transport's"""
         device = self._hass_api.find_device(device_id)
-        return device is not None and any(domain == DOMAIN for domain, _identifier in device.identifiers)
+        return device is not None and any(
+            i[0] == DOMAIN and _MISSING_DEVICE_MARK not in i[1] for i in device.identifiers
+        )
 
 
 def discover_delivery_targets(

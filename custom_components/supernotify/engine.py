@@ -129,6 +129,8 @@ class SupernotifyEngine:
         self.last_notification: Notification | None = None
         # the full configuration it was built from, for supernotify.enquire_configuration - set by async_setup_entry
         self.full_config: dict[str, Any] = {}
+        # the config entry's configuration now in use, by which an update needs a reload - see _async_update_listener
+        self.applied_config: dict[str, Any] = {}
         self.housekeeping: dict[str, Any] = housekeeping or {}
         # The counts live only in these entities, which restore their own value across restarts;
         # sensor.py hands them to Home Assistant once its platform loads

@@ -89,8 +89,8 @@ jobs:
         # tests/components/supernotify/ha_testing.py
         include:
           - python-version: "3.14"
-            ha-version: "2026.6"
-            ha-override: "2026.6.*"
+            ha-version: "2026.8"
+            ha-override: "2026.8.*"
           - python-version: "3.14"
             ha-version: "2026.10"
             ha-override: "2026.10.*"

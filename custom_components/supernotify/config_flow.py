@@ -48,7 +48,9 @@ from homeassistant.const import (
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.selector import (
+    DeviceSelector,
     EntitySelector,
     EntitySelectorConfig,
     NumberSelector,
@@ -95,7 +97,6 @@ from .const import (
     CONF_DEVICE_DOMAIN,
     CONF_DEVICE_MODEL_EXCLUDE,
     CONF_DEVICE_MODEL_INCLUDE,
-    CONF_DEVICE_TRACKER,
     CONF_DUPE_CHECK,
     CONF_DUPE_POLICY,
     CONF_ENCRYPTION,
@@ -110,7 +111,6 @@ from .const import (
     CONF_MEDIA_PATH,
     CONF_MEDIA_STORAGE_DAYS,
     CONF_MEDIA_URL_PREFIX,
-    CONF_MOBILE_APP_ID,
     CONF_MOBILE_DEVICES,
     CONF_MOBILE_DISCOVERY,
     CONF_OPTIONS,
@@ -118,8 +118,8 @@ from .const import (
     CONF_PHONE_NUMBER,
     CONF_PRIORITY,
     CONF_RECIPIENTS_DISCOVERY,
+    CONF_SECONDARY_RECIPIENTS,
     CONF_SELECTION,
-    CONF_SEND_WHEN_IDLE,
     CONF_SENTENCE_COMMANDS,
     CONF_SIZE,
     CONF_SNAPSHOT_URL_LOCAL,
@@ -150,7 +150,8 @@ from .options import (
     SELECT_EXCLUDE,
     SELECT_INCLUDE,
 )
-from .people import PeopleRegistry, recipient_key
+from .people import recipient_key
+from .recipient_devices import async_save_devices, linked_device
 from .schema import RECIPIENT_DELIVERY_SCHEMA, RECIPIENT_SCHEMA, TRANSPORT_SCHEMA, OutcomeSelection
 from .target import Target
 from .titles import subentry_title
@@ -158,12 +159,14 @@ from .titles import subentry_title
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+    from .people import PeopleRegistry, Recipient
     from .transport import Transport
 
 _LOGGER = logging.getLogger(__name__)
 
 # the recipient form's collapsible section holding its delivery overrides
 SECTION_DELIVERY_OVERRIDES = "delivery_overrides"
+SECTION_SECONDARY_RECIPIENTS = "secondary"
 
 _DUPE_POLICIES = [ATTR_DUPE_POLICY_MTSLP, ATTR_DUPE_POLICY_MT, ATTR_DUPE_POLICY_NONE]
 
@@ -678,8 +681,8 @@ def target_to_fields(target: Any) -> tuple[dict[str, list[str]], list[str]]:  # 
 
 
 class RecipientSubentryFlow(ConfigSubentryFlow):
-    """Add or change a recipient - who, how to reach them, which of their mobile devices to
-    use, and how individual deliveries treat them.
+    """Add or change a recipient - who, how to reach them, their devices, and how individual
+    deliveries treat them. A device's own settings are switches on it, see switch.py.
 
     The recipient is held in RECIPIENT_SCHEMA shape as the steps go, and saved from the menu.
     A recipient adds to, or overrides, the one discovered for the same person or user.
@@ -689,6 +692,12 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         self._recipient: dict[str, Any] = {}
         # the new recipient's subentry unique_id, from recipient_key()
         self._key: str | None = None
+        # the device being added, and who it belongs to now
+        self._device: dict[str, Any] = {}
+        self._device_name: str = ""
+        self._owner: Recipient | None = None
+        # the device being changed, by device_key()
+        self._device_key: str = ""
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Who the recipient is - a person, a user with no person, or by name, someone who isn't a
@@ -734,13 +743,120 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """What to change - how to reach the recipient, or their devices"""
         self._recipient = dict(self._get_reconfigure_subentry().data)
-        return await self.async_step_details()
+        if (people := self._people()) is None or (recipient := self._running_recipient()) is None:
+            # devices can only be told apart while Supernotify is running
+            return await self.async_step_details()
+        menu_options = ["details", "add_device"]
+        # nothing to change on a device with no one to share it with
+        if recipient.devices and len(people.people) > 1:
+            menu_options.append("change_device")
+        return self.async_show_menu(
+            step_id="reconfigure",
+            menu_options=menu_options,
+            description_placeholders={"recipient": self._name(), "learn_more_url": PEOPLE_DOCS_URL},
+        )
+
+    async def async_step_add_device(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Any personal device that Home Assistant has, and who else is reached on it"""
+        errors: dict[str, str] = {}
+        if (people := self._people()) is None:
+            # stopped since the menu was shown
+            return await self.async_step_reconfigure()
+        if user_input is not None:
+            devices = people.hass_api.devices
+            # the one to notify, if it was picked from under another recipient
+            device_id = devices.original(user_input[CONF_DEVICE_ID])
+            device = people.hass_api.find_device(device_id)
+            mobile_app = devices.mobile_app_by_device_id(device_id)
+            self._owner = people.owner_of_device(device_id)
+            if device is None or device.entry_type is DeviceEntryType.SERVICE:
+                errors[CONF_DEVICE_ID] = "not_personal_device"
+            elif mobile_app is not None and not mobile_app.action:
+                errors[CONF_DEVICE_ID] = "device_not_notifiable"
+            elif self._owner is not None and self._owner is self._running_recipient():
+                errors[CONF_DEVICE_ID] = "device_already_added"
+            else:
+                self._device = {
+                    **devices.identified({CONF_DEVICE_ID: device_id}),
+                    CONF_ENABLED: True,
+                    CONF_SECONDARY_RECIPIENTS: self._secondary_recipients(user_input),
+                }
+                self._device_name = device.name_by_user or device.name or device_id
+                return await (self.async_step_save_device() if self._owner is None else self.async_step_move_device())
+        schema = vol.Schema({
+            vol.Required(CONF_DEVICE_ID): DeviceSelector(),
+            **self._secondary_recipients_section([]),
+        })
+        return self.async_show_form(
+            step_id="add_device",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input),
+            errors=errors,
+            description_placeholders={"recipient": self._name(), "learn_more_url": PEOPLE_DOCS_URL},
+        )
+
+    async def async_step_move_device(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Confirm taking a device from the recipient it belongs to now, since it can only have one"""
+        if user_input is None or self._owner is None:
+            return self.async_show_form(
+                step_id="move_device",
+                description_placeholders={
+                    "device": self._device_name,
+                    "owner": (self._owner.alias or self._owner.name) if self._owner else "",
+                    "recipient": self._name(),
+                },
+            )
+        # keeping anything else set for it
+        released, devices = self._owner.release_device(self._device[CONF_DEVICE_ID])
+        self._device = {**released, **self._device}
+        if released:
+            # saving this recipient's reloads the integration for both
+            async_save_devices(self.hass, self._get_entry(), self._owner, devices, reload=False)
+        return await self.async_step_save_device()
+
+    async def async_step_save_device(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return self._save_devices([*self._get_reconfigure_subentry().data.get(CONF_MOBILE_DEVICES, []), self._device])
+
+    async def async_step_change_device(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Which of the recipient's devices to change"""
+        if (recipient := self._running_recipient()) is None:
+            # stopped since the menu was shown
+            return await self.async_step_reconfigure()
+        if user_input is not None:
+            self._device_key = user_input[CONF_DEVICE_ID]
+            return await self.async_step_device()
+        options = [SelectOptionDict(value=key, label=self._name_of_device(key)) for key in recipient.devices]
+        return self.async_show_form(
+            step_id="change_device",
+            data_schema=vol.Schema({
+                vol.Required(CONF_DEVICE_ID): SelectSelector(SelectSelectorConfig(options=options)),
+            }),
+            description_placeholders={"recipient": self._name()},
+        )
+
+    async def async_step_device(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Who else is reached on a device"""
+        if (recipient := self._running_recipient()) is None or self._device_key not in recipient.devices:
+            # stopped, or the device deleted, since it was chosen
+            return await self.async_step_reconfigure()
+        if user_input is not None:
+            secondary = {CONF_SECONDARY_RECIPIENTS: self._secondary_recipients(user_input)}
+            return self._save_devices(recipient.configure_device(self._device_key, **secondary))
+        current = recipient.devices[self._device_key].get(CONF_SECONDARY_RECIPIENTS) or []
+        return self.async_show_form(
+            step_id="device",
+            data_schema=vol.Schema(self._secondary_recipients_section(current)),
+            description_placeholders={
+                "device": self._name_of_device(self._device_key),
+                "recipient": self._name(),
+                "learn_more_url": PEOPLE_DOCS_URL,
+            },
+        )
 
     async def async_step_details(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """How to reach the recipient, and which of their mobile devices to use"""
+        """How to reach the recipient"""
         errors: dict[str, str] = {}
-        devices = self._mobile_devices()
         if user_input is not None:
             try:
                 target = target_from_fields(user_input.get(CONF_TARGET), user_input.get(ATTR_CUSTOM_TARGET))
@@ -767,29 +883,20 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
                         self._recipient[key] = value
                     else:
                         self._recipient.pop(key, None)
-                selected = user_input.get(CONF_MOBILE_DEVICES, [])
-                send_when_idle = user_input.get(CONF_SEND_WHEN_IDLE, [])
-                mobile_devices: list[dict[str, Any]] = []
-                for key, (_label, configured) in devices.items():
-                    # anything else set for a device in YAML, like its in_use_entity, is kept
-                    device = {k: v for k, v in configured.items() if k != CONF_SEND_WHEN_IDLE}
-                    device[CONF_ENABLED] = key in selected
-                    if key in send_when_idle:
-                        device[CONF_SEND_WHEN_IDLE] = True
-                    mobile_devices.append(device)
-                self._recipient[CONF_MOBILE_DEVICES] = mobile_devices
+                if self.source == SOURCE_RECONFIGURE:
+                    # as they are now, if one was switched on or off while the form was open
+                    self._recipient[CONF_MOBILE_DEVICES] = list(
+                        self._get_reconfigure_subentry().data.get(CONF_MOBILE_DEVICES, [])
+                    )
                 return await self.async_step_save()
 
         selected_target, custom_target = target_to_fields(self._recipient.get(CONF_TARGET))
-        options = [SelectOptionDict(value=key, label=label) for key, (label, _device) in devices.items()]
         schema = vol.Schema({
             vol.Optional(CONF_ALIAS): TextSelector(),
             vol.Optional(CONF_EMAIL): TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL)),
             vol.Optional(CONF_PHONE_NUMBER): TextSelector(TextSelectorConfig(type=TextSelectorType.TEL)),
             vol.Optional(CONF_ENABLED, default=True): cv.boolean,
             vol.Optional(CONF_MOBILE_DISCOVERY, default=True): cv.boolean,
-            vol.Optional(CONF_MOBILE_DEVICES): SelectSelector(SelectSelectorConfig(options=options, multiple=True)),
-            vol.Optional(CONF_SEND_WHEN_IDLE): SelectSelector(SelectSelectorConfig(options=options, multiple=True)),
             vol.Optional(CONF_TARGET): TargetSelector(),
             vol.Optional(ATTR_CUSTOM_TARGET): TextSelector(TextSelectorConfig(multiple=True)),
             vol.Optional(SECTION_DELIVERY_OVERRIDES): section(
@@ -803,8 +910,6 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
             CONF_PHONE_NUMBER: self._recipient.get(CONF_PHONE_NUMBER),
             CONF_ENABLED: self._recipient.get(CONF_ENABLED, True),
             CONF_MOBILE_DISCOVERY: self._recipient.get(CONF_MOBILE_DISCOVERY, self._mobile_discovery_default()),
-            CONF_MOBILE_DEVICES: [k for k, (_label, d) in devices.items() if d.get(CONF_ENABLED, True)],
-            CONF_SEND_WHEN_IDLE: [k for k, (_label, d) in devices.items() if d.get(CONF_SEND_WHEN_IDLE)] or None,
             CONF_TARGET: selected_target or None,
             ATTR_CUSTOM_TARGET: custom_target or None,
             SECTION_DELIVERY_OVERRIDES: {CONF_DELIVERY: self._recipient.get(CONF_DELIVERY) or None},
@@ -838,47 +943,62 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         return bool(self._get_entry().data.get(CONF_MOBILE_DISCOVERY, True))
 
     def _title(self) -> str:
-        """The alias, else the person's name, else the user's, prefixed as a recipient"""
-        if alias := self._recipient.get(CONF_ALIAS):
-            name = str(alias)
-        elif (person := self._recipient.get(CONF_PERSON)) and (state := self.hass.states.get(person)):
-            name = state.name
-        else:
-            name = str(self._recipient.get(CONF_PERSON) or self._recipient.get(CONF_USER_ID))
-        return subentry_title(self.hass, SUBENTRY_TYPE_RECIPIENT, name)
+        """Their name, prefixed as a recipient"""
+        return subentry_title(self.hass, SUBENTRY_TYPE_RECIPIENT, self._name())
 
-    def _mobile_devices(self) -> dict[str, tuple[str, dict[str, Any]]]:
-        """The name and configuration of each of the recipient's discovered mobile devices that can be
-        notified, and any already configured for them that weren't discovered, by device id"""
-        hass_api = HomeAssistantAPI(self.hass)
-        hass_api.devices.build_mobile_app_cache()
-        registry = PeopleRegistry([], hass_api)
-        user_id = self._recipient.get(CONF_USER_ID)
-        person = self._recipient.get(CONF_PERSON)
-        if user_id:
-            discovered = registry.mobile_devices_for_user(user_id)
-        elif person:
-            discovered = registry.mobile_devices_for_person(person)
-        else:
-            discovered = []
-        devices: dict[str, tuple[str, dict[str, Any]]] = {
-            d.device_id: (
-                d.device_name or d.mobile_app_id,
-                {CONF_DEVICE_ID: d.device_id, CONF_MOBILE_APP_ID: d.mobile_app_id},
+    def _name(self) -> str:
+        """The alias, else the person's name, else the user's"""
+        if alias := self._recipient.get(CONF_ALIAS):
+            return str(alias)
+        if (person := self._recipient.get(CONF_PERSON)) and (state := self.hass.states.get(person)):
+            return state.name
+        return str(self._recipient.get(CONF_PERSON) or self._recipient.get(CONF_USER_ID))
+
+    def _people(self) -> PeopleRegistry | None:
+        """The running recipients, if Supernotify is"""
+        engine = getattr(self._get_entry(), "runtime_data", None)
+        return engine.context.people_registry if engine is not None else None
+
+    def _running_recipient(self) -> Recipient | None:
+        people = self._people()
+        key = recipient_key(self._recipient)
+        return people.recipient_for_key(key) if people is not None and key else None
+
+    def _save_devices(self, devices: list[dict[str, Any]]) -> SubentryFlowResult:
+        return self.async_update_and_abort(
+            self._get_entry(),
+            self._get_reconfigure_subentry(),
+            data={**self._get_reconfigure_subentry().data, CONF_MOBILE_DEVICES: devices},
+        )
+
+    def _name_of_device(self, key: str) -> str:
+        return str(linked_device(self._get_entry(), key)["name"])
+
+    def _secondary_recipients_section(self, current: list[str]) -> dict[Any, Any]:
+        """The other recipients who can be reached on a device as well, if there are any"""
+        people = self._people()
+        this_key = recipient_key(self._recipient)
+        options = [
+            SelectOptionDict(value=r.key, label=r.alias or r.name)
+            for r in (people.people.values() if people is not None else ())
+            if r.key and r.key != this_key
+        ]
+        if not options:
+            return {}
+        known = {o["value"] for o in options}
+        field = vol.Optional(
+            CONF_SECONDARY_RECIPIENTS, description={"suggested_value": [c for c in current if c in known]}
+        )
+        return {
+            vol.Optional(SECTION_SECONDARY_RECIPIENTS): section(
+                vol.Schema({field: SelectSelector(SelectSelectorConfig(options=options, multiple=True))}),
+                {"collapsed": False},
             )
-            for d in discovered
-            if d.mobile_app_id and d.action
         }
-        for configured in self._recipient.get(CONF_MOBILE_DEVICES, []):
-            device = hass_api.devices.identified(configured)
-            mobile_app = hass_api.devices.mobile_app_for(configured)
-            # one that can't be found is known by whatever it was configured with
-            known_as = str(device.get(CONF_MOBILE_APP_ID) or device.get(CONF_DEVICE_TRACKER) or device)
-            if mobile_app is not None:
-                devices[mobile_app.device_id] = (mobile_app.device_name or known_as, device)
-            else:
-                devices[known_as] = (known_as, device)
-        return devices
+
+    @staticmethod
+    def _secondary_recipients(user_input: dict[str, Any]) -> list[str]:
+        return list(user_input.get(SECTION_SECONDARY_RECIPIENTS, {}).get(CONF_SECONDARY_RECIPIENTS, []))
 
     def _delivery_names(self) -> list[str]:
         """The running deliveries, to list for the delivery field"""

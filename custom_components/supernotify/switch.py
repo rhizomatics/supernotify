@@ -16,6 +16,9 @@ Each switch overrides the `enabled` value configured in YAML, and the override i
 restart or reload (RestoreEntity) for as long as that configured value - its own `enabled`, or for
 a delivery without one, its transport's - is unchanged. Editing it in YAML hands control back to
 the configuration.
+
+The switches of a recipient's device are different: they're the only place its settings are made, so
+they change the configuration itself, in the recipient's subentry, and there's nothing to restore.
 """
 
 from __future__ import annotations
@@ -25,8 +28,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.const import EntityCategory
+from homeassistant.const import CONF_ENABLED, EntityCategory
 from homeassistant.core import Context, callback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
 from homeassistant.util import slugify
 
@@ -34,6 +38,8 @@ from . import DOMAIN
 from .common import sanitize
 from .const import (
     ATTR_OVERRIDDEN,
+    CONF_IN_USE_ENTITY,
+    CONF_SEND_WHEN_IDLE,
     DELIVERY_UNRECORDED_ATTRIBUTES,
     OVERRIDE_KIND_DELIVERY,
     OVERRIDE_KIND_RECIPIENT,
@@ -44,10 +50,10 @@ from .const import (
     transport_display_name,
 )
 from .device import ha_device_info, ha_transport_device_info
+from .recipient_devices import async_change_device_setting, async_sync_devices, linked_device
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.device_registry import DeviceInfo
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
     from . import SupernotifyConfigEntry
@@ -68,7 +74,6 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Add a switch for each scenario, recipient, and loaded transport and delivery."""
-    _ = hass
     context = entry.runtime_data.context
     switches = entry.runtime_data.override_switches
     device_info = ha_device_info(entry.entry_id)
@@ -107,6 +112,38 @@ async def async_setup_entry(
             [SupernotifyRecipientSwitch(recipient, context.people_registry, switches)],
             config_subentry_id=subentry_ids.get(recipient.key or ""),
         )
+
+    device_switches: dict[str, SupernotifyDeviceSwitch] = {}
+
+    @callback
+    def async_update_devices() -> None:
+        """Add the switches of each device not seen before, now and whenever a phone is added, removed or renamed"""
+        async_sync_devices(hass, entry)
+        wanted: set[str] = set()
+        for recipient in context.people_registry.people.values():
+            added: list[SwitchEntity] = []
+            for key, device in recipient.devices.items():
+                settings = [CONF_ENABLED]
+                # only of use where something says whether the device is in use
+                if device.get(CONF_IN_USE_ENTITY) or device.get(CONF_SEND_WHEN_IDLE):
+                    settings.append(CONF_SEND_WHEN_IDLE)
+                for setting in settings:
+                    switch = SupernotifyDeviceSwitch(entry, recipient, key, setting)
+                    unique_id = str(switch.unique_id)
+                    wanted.add(unique_id)
+                    if unique_id not in device_switches:
+                        device_switches[unique_id] = switch
+                        added.append(switch)
+                    elif device_switches[unique_id].hass:
+                        device_switches[unique_id].async_write_ha_state()
+            if added:
+                async_add_entities(added, config_subentry_id=subentry_ids.get(recipient.key or ""))
+        for unique_id in device_switches.keys() - wanted:
+            # Home Assistant removed it with its device
+            del device_switches[unique_id]
+
+    context.people_registry.on_devices_changed = async_update_devices
+    async_update_devices()
 
 
 class Overridable(Protocol):
@@ -283,6 +320,44 @@ class SupernotifyRecipientSwitch(SupernotifyOverridableSwitch):
     def _refresh_related(self) -> None:
         # the deprecated binary_sensor mirrors enabled
         self._registry.async_refresh_entity(self._recipient.name)
+
+
+class SupernotifyDeviceSwitch(SwitchEntity):
+    """A setting of a recipient's device: whether to notify it, or to notify it even when nobody is using it"""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_should_poll = False
+
+    def __init__(self, entry: SupernotifyConfigEntry, recipient: Recipient, key: str, setting: str) -> None:
+        self._entry = entry
+        self._recipient = recipient
+        self._key = key
+        self._setting = setting
+        self._attr_unique_id = f"device_{key}_{setting}"
+        self._attr_translation_key = f"device_{setting}"
+        self._attr_device_info = DeviceInfo(**linked_device(entry, key))
+
+    @property
+    def available(self) -> bool:
+        return self._key in self._recipient.devices
+
+    @property
+    def is_on(self) -> bool:
+        device = self._recipient.devices.get(self._key, {})
+        return bool(device.get(self._setting, self._setting == CONF_ENABLED))
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self._change(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self._change(False)
+
+    @callback
+    def _change(self, value: bool) -> None:
+        if value != self.is_on:
+            async_change_device_setting(self.hass, self._entry, self._recipient, self._key, self._setting, value)
+        self.async_write_ha_state()
 
 
 class SupernotifyDeliverySwitch(SupernotifyOverridableSwitch):
