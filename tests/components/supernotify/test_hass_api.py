@@ -16,6 +16,7 @@ from homeassistant.exceptions import (
     ServiceNotFound,
 )
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.condition import ConditionsChecker
 from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -40,7 +41,6 @@ from tests.components.supernotify.hass_setup_lib import TestingContext, set_stat
 from .hass_setup_lib import register_device, register_mobile_app
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from typing import Any
 
     from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
@@ -738,15 +738,17 @@ async def test_build_conditions_validate_failure_reraises(hass: HomeAssistant) -
 def test_evaluate_conditions_warns_on_missing_vars(hass: HomeAssistant) -> None:
     # Lines 433-434: warns and passes None through when condition_variables is None
     hass_api = HomeAssistantAPI(hass)
-    assert hass_api.evaluate_conditions(lambda variables: variables is None, None) is True  # type: ignore[arg-type]
+    checker = Mock()
+    checker.async_check.side_effect = lambda variables: variables is None
+    assert hass_api.evaluate_conditions(checker, None) is True  # type: ignore[arg-type]
 
 
 def test_evaluate_conditions_reraises_exception(hass: HomeAssistant) -> None:
     # Lines 435-437
     hass_api = HomeAssistantAPI(hass)
 
-    def bad_conditions(variables: Mapping[str, Any] | None) -> bool:
-        raise RuntimeError("boom")
+    bad_conditions = Mock()
+    bad_conditions.async_check.side_effect = RuntimeError("boom")
 
     with pytest.raises(RuntimeError):
         hass_api.evaluate_conditions(bad_conditions, ConditionVariables())
@@ -756,8 +758,8 @@ async def test_trace_conditions_propagates_exception(hass: HomeAssistant) -> Non
     # Lines 758-761: trace_action re-raises exceptions from the traced body
     hass_api = HomeAssistantAPI(hass)
 
-    def bad_conditions(variables: Mapping[str, Any] | None) -> bool:
-        raise RuntimeError("boom")
+    bad_conditions = Mock()
+    bad_conditions.async_check.side_effect = RuntimeError("boom")
 
     with pytest.raises(RuntimeError):
         await hass_api.trace_conditions(bad_conditions, ConditionVariables())
@@ -1195,3 +1197,46 @@ def test_device_unavailable(hass: HomeAssistant) -> None:
 
     set_state(hass_api, entity_ids[0], "off")
     assert not hass_api.device_unavailable(echo.id)
+
+
+async def test_build_conditions_strict_unloads_only_nested_checkers(hass: HomeAssistant) -> None:
+    """The checkers built just to test nested templates are released; the one returned is kept"""
+    hass_api = HomeAssistantAPI(hass)
+    unloaded: list[object] = []
+    original_unload = ConditionsChecker.async_unload
+
+    def tracking_unload(self: ConditionsChecker) -> None:
+        unloaded.append(self)
+        original_unload(self)
+
+    with patch.object(ConditionsChecker, "async_unload", tracking_unload):
+        checker = await hass_api.build_conditions(
+            cv.CONDITIONS_SCHEMA({
+                "condition": "or",
+                "conditions": [
+                    {"condition": "template", "value_template": "{{ true }}"},
+                    {"condition": "template", "value_template": "{{ false }}"},
+                ],
+            }),
+            strict=True,
+        )
+    assert checker is not None
+    assert len(unloaded) == 2
+    assert checker not in unloaded
+
+
+async def test_build_conditions_unloads_checker_that_fails(hass: HomeAssistant) -> None:
+    hass_api = HomeAssistantAPI(hass)
+    unloaded: list[object] = []
+    original_unload = ConditionsChecker.async_unload
+
+    def tracking_unload(self: ConditionsChecker) -> None:
+        unloaded.append(self)
+        original_unload(self)
+
+    with patch.object(ConditionsChecker, "async_unload", tracking_unload), pytest.raises(Exception):  # noqa: B017
+        await hass_api.build_conditions(
+            cv.CONDITIONS_SCHEMA({"condition": "template", "value_template": "{{ no_such_variable > 1 }}"}),
+            strict=True,
+        )
+    assert len(unloaded) == 1

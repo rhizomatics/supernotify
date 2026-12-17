@@ -316,12 +316,18 @@ class Scenario:
         """A scenario with no conditions, which only applies when its manual state is on"""
         return not self.conditions_config
 
+    def unload_conditions(self) -> None:
+        if self.conditions is not None:
+            self.conditions.async_unload()
+            self.conditions = None
+
     async def validate(self, valid_action_group_names: list[str] | None = None) -> bool:
         """Validate Home Assistant conditiion definition at initiation"""
         if self.conditions_config:
             error: str | None = None
             try:
                 # note: basic template syntax within conditions already validated by voluptuous checks
+                self.unload_conditions()
                 self.conditions = await self.hass_api.build_conditions(
                     self.conditions_config, strict=True, validate=True, name=self.name
                 )

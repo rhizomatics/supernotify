@@ -849,3 +849,22 @@ async def test_on_mobile_app_change_refreshes_recipients_and_purges_snoozes(mock
 
     uut.context.people_registry.refresh_mobile_devices.assert_called_once()
     uut.context.snoozer.purge_snoozes.assert_called_once()
+
+
+async def test_shutdown_unloads_delivery_conditions(hass: HomeAssistant) -> None:
+    """Condition checkers are released on shutdown, as Home Assistant requires of their users"""
+    delivery = {
+        CONF_TRANSPORT: TRANSPORT_GENERIC,
+        CONF_ACTION: "testing.mock_notification",
+        CONF_CONDITIONS: {CONF_CONDITION: "template", "value_template": "{{ true }}"},
+    }
+    uut = SupernotifyEngine(hass, deliveries={"testablity": DELIVERY_SCHEMA(delivery)}, recipients=RECIPIENTS)
+    await uut.initialize()
+    checker = uut.context.delivery_registry.deliveries["testablity"].conditions
+    assert checker is not None
+    assert not checker._unloaded
+
+    uut.shutdown()
+
+    assert checker._unloaded
+    assert uut.context.delivery_registry.deliveries["testablity"].conditions is None

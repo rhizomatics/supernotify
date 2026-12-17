@@ -2,7 +2,6 @@
 
 import datetime as dt
 import re
-from collections.abc import Callable
 from enum import IntFlag, StrEnum, auto
 from typing import Any
 
@@ -31,8 +30,8 @@ from homeassistant.const import (
     CONF_VERIFY_SSL,
 )
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.condition import ConditionsChecker
 from homeassistant.helpers.template import Template
-from homeassistant.helpers.typing import TemplateVarsType
 
 from custom_components.supernotify import ARCHIVE_DIR, MEDIA_DIR, TEMPLATE_DIR
 
@@ -254,7 +253,7 @@ class SelectionRank(StrEnum):
     LAST = "LAST"
 
 
-type ConditionsFunc = Callable[[TemplateVarsType], bool]
+type ConditionsFunc = ConditionsChecker
 
 
 def phone(value: str) -> str:

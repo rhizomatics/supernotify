@@ -211,6 +211,10 @@ class SupernotifyEngine:
     def shutdown(self) -> None:
         self.context.receipts.abandon()
         self.live.shutdown()
+        for scenario in self.context.scenario_registry.scenarios.values():
+            scenario.unload_conditions()
+        for delivery in self.context.delivery_registry.deliveries.values():
+            delivery.unload_conditions()
         self.context.hass_api.disconnect()
         _LOGGER.info("SUPERNOTIFY Shut down")
 
