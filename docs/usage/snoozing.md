@@ -68,6 +68,10 @@ person in Supernotify, either manually configured or automatically discovered.
     ever applies to the person the phone belongs to. A `NONCRITICAL` snooze leaves critical notifications
     alone, an `EVERYTHING` one does not. `clear_snoozes` is for administrators only.
 
+Buttons sent by a [Generic](../transports/generic.md#actions) delivery can also snooze, if its `action_event`
+option says which event comes back. These only work for `EVERYONE`, unless the event is fired by the person's own
+Home Assistant user.
+
 #### Action structure
 
 `SUPERNOTIFY_<COMMAND>_<RecipientType>_<TargetType>`

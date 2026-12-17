@@ -74,7 +74,6 @@ from homeassistant.helpers.typing import ConfigType
 
 from custom_components.supernotify import const
 from custom_components.supernotify.const import (
-    ACTION_LEVEL_NOTIFICATION,
     ATTR_ACTION_URL,
     ATTR_ACTION_URL_TITLE,
     ATTR_DEFAULT,
@@ -86,8 +85,8 @@ from custom_components.supernotify.const import (
     ATTR_MEDIA_SNAPSHOT_URL,
     ATTR_MOBILE_APP_ID,
     ATTR_VIDEO,
-    CONF_LEVEL,
     DEVICES_INACTIVE,
+    EVENT_MOBILE_APP_NOTIFICATION_ACTION,
     MANUFACTURER_APPLE,
     TRANSPORT_MOBILE_PUSH,
 )
@@ -169,6 +168,9 @@ class MobilePushTransport(Transport):
             | TransportFeature.SNAPSHOT_IMAGE
             | TransportFeature.LIVE
         )
+
+    def action_event(self, options: dict[str, Any]) -> str | None:
+        return EVENT_MOBILE_APP_NOTIFICATION_ACTION
 
     def extra_attributes(self) -> dict[str, Any]:
         return {"action_titles": self.action_titles, "action_title_failures": self.action_title_failures}
@@ -346,7 +348,6 @@ class MobilePushTransport(Transport):
         raw_data: dict[str, Any] = dict(envelope.data) if envelope.data else {}
         push_data = self._extract_push_data(raw_data)
 
-        action_groups = envelope.action_groups
         _LOGGER.debug("SUPERNOTIFY notify_mobile: %s -> %s", envelope.title, mobile_targets)
 
         # 2. Build iOS interruption_level
@@ -433,34 +434,17 @@ class MobilePushTransport(Transport):
             # Fallback: use pre-computed snapshot URL if grab_image() produced nothing
             data[ATTR_IMAGE] = snapshot_url
 
-        # 8. Actions: URL-title fetching, snooze action, action groups (unchanged)
+        # 8. Actions: those given in `data`, then the notification's own, camera snooze and action groups
         if "actions" in data and not isinstance(data["actions"], list):
             _LOGGER.warning(
                 "SUPERNOTIFY mobile_push: data.actions must be a list of action objects, ignoring invalid value %s",
                 data["actions"],
             )
             data["actions"] = []
-        else:
-            data.setdefault("actions", [])
-        sends_actions: bool = bool(envelope.delivery.supported_features & TransportFeature.ACTIONS)
-        for action in envelope.actions if sends_actions else []:
-            if action.get(CONF_LEVEL) == ACTION_LEVEL_NOTIFICATION:
-                continue
-            button = envelope.render_action(action, caller=True)
-            if not button:
-                continue  # only templates, left out as not rendered
-            app_url: str | None = self.hass_api.abs_url(button.get(ATTR_ACTION_URL))
-            if app_url:
-                app_url_title = (
-                    button.get(ATTR_ACTION_URL_TITLE)
-                    or await self.action_title(app_url)
-                    or await self.common_string("action_url_title")
-                )
-                button[ATTR_ACTION_URL_TITLE] = app_url_title
-            data["actions"].append(button)
-        if camera_entity_id and sends_actions:
+        snooze: list[dict[str, Any]] = []
+        if camera_entity_id:
             camera_state = self.hass_api.get_state(camera_entity_id)
-            data["actions"].append({
+            snooze.append({
                 "action": f"SUPERNOTIFY_SNOOZE_EVERYONE_CAMERA_{camera_entity_id}",
                 "title": (await self.common_string("snooze_camera_title")).format(
                     camera=camera_state.name if camera_state else camera_entity_id
@@ -469,13 +453,17 @@ class MobilePushTransport(Transport):
                 "textInputButtonTitle": await self.common_string("snooze_camera_button"),
                 "textInputPlaceholder": "60",
             })
-        for group, actions in self.context.mobile_actions.items():
-            if sends_actions and (action_groups is None or group in action_groups):
-                data["actions"].extend(
-                    envelope.render_action(action)
-                    for action in actions
-                    if action.get(CONF_LEVEL) != ACTION_LEVEL_NOTIFICATION
+        given_actions: list[Any] = data.get("actions") or []
+        buttons: list[dict[str, Any]] = envelope.buttons(given=given_actions, extra=snooze)
+        for button in buttons:
+            app_url: str | None = self.hass_api.abs_url(button.get(ATTR_ACTION_URL))
+            if app_url:
+                button[ATTR_ACTION_URL_TITLE] = (
+                    button.get(ATTR_ACTION_URL_TITLE)
+                    or await self.action_title(app_url)
+                    or await self.common_string("action_url_title")
                 )
+        data["actions"] = [*given_actions, *buttons]
         if not data["actions"]:
             del data["actions"]
         # tapping the notification itself opens the uri of a notification level action,

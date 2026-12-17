@@ -21,6 +21,7 @@ from .common import DupeCheckable, canonical_priority
 from .const import (
     ACTION_LEVEL_NOTIFICATION,
     ATTR_ACTION,
+    ATTR_ACTION_URL,
     ATTR_FORCE_RESEND,
     ATTR_MEDIA,
     ATTR_MEDIA_CAMERA_ENTITY_ID,
@@ -69,6 +70,14 @@ if typing.TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 HASH_PREP_TRANSLATION_TABLE = table = str.maketrans("", "", string.punctuation + string.digits)
+
+
+def _button_name(action: dict[str, Any]) -> tuple[str, str | None] | None:
+    """What makes an action unique: its name, with the link for the Companion App's `URI`, which any button can use"""
+    name: str | None = action.get(ATTR_ACTION)
+    if not name:
+        return None
+    return name, str(action.get(CONF_URI) or action.get(ATTR_ACTION_URL)) if name == "URI" else None
 
 
 class Envelope(DupeCheckable):
@@ -245,6 +254,28 @@ class Envelope(DupeCheckable):
                 self.error_count += 1
                 _LOGGER.warning("SUPERNOTIFY Rendering %s_template for %s failed: %s", field, self.delivery_name, e)
         return rendered
+
+    def buttons(
+        self, given: list[Any] | None = None, extra: list[dict[str, Any]] | None = None
+    ) -> list[dict[str, Any]]:
+        """Mobile actions for the transport to send as buttons, none where the delivery doesn't support `ACTIONS`
+
+        The notification's own actions, then any `extra` the transport adds, then those of each action group
+        chosen. The same action can be in more than one group, but an action on the notification gives way to
+        one of the same name in `given`, the actions already in the delivery's `data`."""
+        if not self.delivery.supported_features & TransportFeature.ACTIONS:
+            return []
+        given_names: set[Any] = {_button_name(a) for a in given or [] if isinstance(a, dict)} - {None}
+        ad_hoc: list[dict[str, Any]] = [
+            self.render_action(a, caller=True) for a in self.actions if a.get(CONF_LEVEL) != ACTION_LEVEL_NOTIFICATION
+        ]
+        # an action can be empty if it had only templates, and they weren't rendered
+        buttons: list[dict[str, Any]] = [b for b in ad_hoc if b and _button_name(b) not in given_names]
+        buttons.extend(extra or [])
+        for group, actions in (self.context.mobile_actions if self.context else {}).items():
+            if self.action_groups is None or group in self.action_groups:
+                buttons.extend(self.render_action(a) for a in actions if a.get(CONF_LEVEL) != ACTION_LEVEL_NOTIFICATION)
+        return buttons
 
     def notification_uri(self, absolute: bool = False) -> str | None:
         """URI to open when the notification itself is tapped, from a `level: notification` mobile action

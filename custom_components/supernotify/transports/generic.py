@@ -64,6 +64,7 @@ ATTR_MEDIA_PLAYER_ENTITY_ID = "media_player_entity_id"  # as in tts transport
 # actions handled here that now have their own transport, mapped to that transport
 DEPRECATED_ACTIONS: dict[str, str] = {"ntfy.publish": "ntfy"}
 OPTION_GENERIC_DOMAIN_STYLE = "handle_as_domain"
+OPTION_ACTION_EVENT = "action_event"
 # what each kind of action can be sent, where it isn't the transport's usual message and title
 DOMAIN_FEATURES: dict[str, TransportFeature] = {
     "input_text": TransportFeature.MESSAGE,
@@ -87,6 +88,11 @@ class GenericTransport(Transport):
             OPTION_RAW, "Don't apply domain specific data handling and pruning rules", value_type=cv.boolean
         ),
         DeliveryOption(OPTION_GENERIC_DOMAIN_STYLE, "Treat the action call in the same way as a known domain"),
+        DeliveryOption(
+            OPTION_ACTION_EVENT,
+            "Event type fired when an action button is pressed, to listen for snoozes",
+            examples=["hass_agent_notifications"],
+        ),
         DATA_KEYS_SELECT_OPTION,
     ]
 
@@ -104,6 +110,9 @@ class GenericTransport(Transport):
         domain: str = options.get(OPTION_GENERIC_DOMAIN_STYLE) or (action or "").partition(".")[0]
         return DOMAIN_FEATURES.get(domain, self.supported_features)
 
+    def action_event(self, options: dict[str, Any]) -> str | None:
+        return options.get(OPTION_ACTION_EVENT)
+
     @property
     def default_config(self) -> TransportConfig:
         config = super().default_config
@@ -118,6 +127,7 @@ class GenericTransport(Transport):
             OPTION_MESSAGE_USAGE: MessageOnlyPolicy.STANDARD,
             OPTION_DATA_KEYS_SELECT: None,
             OPTION_GENERIC_DOMAIN_STYLE: None,
+            OPTION_ACTION_EVENT: None,
         }
         return config
 
@@ -202,6 +212,10 @@ class GenericTransport(Transport):
                 image_url: str | None = await self._image_url(envelope)
                 if image_url:
                     data.setdefault(ATTR_IMAGE, image_url)
+                given_actions: list[Any] = ensure_list(data.get(ATTR_ACTIONS))
+                buttons: list[dict[str, Any]] = envelope.buttons(given=given_actions)
+                if buttons:
+                    data[ATTR_ACTIONS] = [*given_actions, *buttons]
                 build_targets = True
         elif equiv_domain == "input_text":
             target_data = {ATTR_ENTITY_ID: entity_ids}

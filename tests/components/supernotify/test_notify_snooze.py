@@ -23,6 +23,7 @@ from custom_components.supernotify.hass_api import HomeAssistantAPI
 from custom_components.supernotify.model import GlobalTargetType, QualifiedTargetType, RecipientType
 from custom_components.supernotify.notification import Notification
 from custom_components.supernotify.snoozer import Snooze
+from custom_components.supernotify.transports.mobile_push import MobilePushTransport
 from tests.components.supernotify.hass_setup_lib import register_mobile_app
 
 DELIVERY: dict[str, dict] = {
@@ -36,10 +37,14 @@ DELIVERY: dict[str, dict] = {
 }
 
 
+def _press(uut: SupernotifyEngine, event: Event) -> None:
+    MobilePushTransport(uut.context).on_action_event(event)
+
+
 async def test_snooze_delivery(mock_hass: HomeAssistant) -> None:
     uut = SupernotifyEngine(mock_hass)
 
-    await uut.on_mobile_action(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_foo"}))
+    _press(uut, Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_foo"}))
     assert list(uut.context.snoozer.snoozes.values()) == [
         Snooze(QualifiedTargetType.DELIVERY, RecipientType.EVERYONE, "foo", snooze_for=timedelta(hours=1))
     ]
@@ -49,15 +54,13 @@ async def test_snooze_delivery(mock_hass: HomeAssistant) -> None:
         for s in uut.context.snoozer.snoozes.values()
     )
 
-    await uut.on_mobile_action(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SILENCE_EVERYONE_DELIVERY_foo"}))
+    _press(uut, Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SILENCE_EVERYONE_DELIVERY_foo"}))
     assert list(uut.context.snoozer.snoozes.values()) == [
         Snooze(QualifiedTargetType.DELIVERY, RecipientType.EVERYONE, "foo")
     ]
     assert all(s.snooze_until is None for s in uut.context.snoozer.snoozes.values())
 
-    await uut.on_mobile_action(
-        Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_foo_33"})
-    )
+    _press(uut, Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_foo_33"}))
     assert list(uut.context.snoozer.snoozes.values()) == [
         Snooze(QualifiedTargetType.DELIVERY, RecipientType.EVERYONE, "foo")
     ]
@@ -66,13 +69,13 @@ async def test_snooze_delivery(mock_hass: HomeAssistant) -> None:
         for s in uut.context.snoozer.snoozes.values()
     )
 
-    await uut.on_mobile_action(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_NORMAL_EVERYONE_DELIVERY_foo"}))
+    _press(uut, Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_NORMAL_EVERYONE_DELIVERY_foo"}))
     assert list(uut.context.snoozer.snoozes.values()) == []
 
 
 async def test_snooze_everything(mock_hass: HomeAssistant) -> None:
     uut = SupernotifyEngine(mock_hass)
-    await uut.on_mobile_action(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_EVERYTHING"}))
+    _press(uut, Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_EVERYTHING"}))
     assert list(uut.context.snoozer.snoozes.values()) == [
         Snooze(GlobalTargetType.EVERYTHING, recipient_type=RecipientType.EVERYONE)
     ]
@@ -81,10 +84,10 @@ async def test_snooze_everything(mock_hass: HomeAssistant) -> None:
         for s in uut.context.snoozer.snoozes.values()
     )
 
-    await uut.on_mobile_action(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_NORMAL_EVERYONE_EVERYTHING"}))
+    _press(uut, Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_NORMAL_EVERYONE_EVERYTHING"}))
     assert list(uut.context.snoozer.snoozes.values()) == []
 
-    await uut.on_mobile_action(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_EVERYTHING_99"}))
+    _press(uut, Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_EVERYTHING_99"}))
     assert list(uut.context.snoozer.snoozes.values()) == [
         Snooze(GlobalTargetType.EVERYTHING, recipient_type=RecipientType.EVERYONE)
     ]
@@ -116,12 +119,13 @@ async def test_snooze_everything_for_person(hass: HomeAssistant) -> None:
         "jane@macunit.org",
     ]
 
-    await uut.on_mobile_action(
+    _press(
+        uut,
         Event(
             "mobile_action",
             data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_USER_EVERYTHING"},
             context=Context(user_id="eee999111"),
-        )
+        ),
     )
     assert list(uut.context.snoozer.snoozes.values()) == [
         Snooze(GlobalTargetType.EVERYTHING, recipient_type=RecipientType.USER, recipient="person.bob_mctest")
@@ -130,12 +134,13 @@ async def test_snooze_everything_for_person(hass: HomeAssistant) -> None:
     await plain_notify.initialize()
     assert plain_notify.generate_targets(delivery)[0].email == ["jane@macunit.org"]
 
-    await uut.on_mobile_action(
+    _press(
+        uut,
         Event(
             "mobile_action",
             data={ATTR_ACTION: "SUPERNOTIFY_NORMAL_USER_EVERYTHING"},
             context=Context(user_id="eee999111"),
-        )
+        ),
     )
     assert list(uut.context.snoozer.snoozes.values()) == []
 
@@ -151,7 +156,7 @@ async def test_snooze_everything_for_person(hass: HomeAssistant) -> None:
 
 async def test_clear_snoozes(mock_hass: HomeAssistant) -> None:
     uut = SupernotifyEngine(mock_hass)
-    await uut.on_mobile_action(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_EVERYTHING"}))
+    _press(uut, Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SNOOZE_EVERYONE_EVERYTHING"}))
     assert list(uut.context.snoozer.snoozes.values()) == [
         Snooze(GlobalTargetType.EVERYTHING, recipient_type=RecipientType.EVERYONE)
     ]

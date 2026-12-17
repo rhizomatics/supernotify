@@ -11,6 +11,13 @@
 - Deliveries can switch any of their transport's features on or off, with a `features` option ([#396](https://github.com/rhizomatics/supernotify/issues/396))
   - For example a *Mobile Push* delivery with `features: {actions: false}` for no buttons, or `title: false` for no title
   - See [Features](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features)
+### Mobile Actions
+- [Mobile Actions and Action Groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/) are no longer only for *Mobile Push* ([#397](https://github.com/rhizomatics/supernotify/issues/397))
+  - *Generic* sends them to a legacy `notify` action, such as for HASS.Agent, where switched on for the delivery with `features: {actions: true}`
+  - *Generic* has a new `action_event` option, for the event fired when a button is pressed, so snooze buttons work
+  - *Telegram* now has buttons for action groups, including those added by a scenario, and for actions with templates, as well as the notification's own actions. Use `features: {actions: false}` for none
+- An action in a notification's `actions` is left out if there's one of the same name in `data: actions:`, where both were sent before. The same action in two action groups is still two buttons
+- Snooze events from phones are only listened for if there's a *Mobile Push* delivery, which there is by default. A *Generic* delivery sending snooze buttons to phones without one needs `action_event: mobile_app_notification_action`
 ### Generic Transport
 - Notification images, for a legacy `notify` action, sent as `image` in its `data`, where switched on for the delivery with `features: {images: true}`, or `snapshot_image: true` to include camera snapshots
 - Features now depend on the action called, which makes small changes to some deliveries:
@@ -18,6 +25,7 @@
   - `tts` uses the `spoken_message` where there is one
 
 ## 🐛 Bug fixes
+- *Mobile Push*: Actions in an action group with an `action_url` have their title fetched from the page, as documented, and as already done for a notification's own actions
 - *Archive*: `enquire_archive` lists notifications by when they were created, not by the time of the archive file, so the order is right for those sent together, or in an archive restored from a backup
 
 # v2.21.0
