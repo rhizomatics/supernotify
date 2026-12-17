@@ -98,6 +98,14 @@
                 "name": "Notify even when not in use"
             }
         },
+        "select": {
+            "device_in_use_entity": {
+                "name": "In-use sensor",
+                "state": {
+                    "not_set": "Not set"
+                }
+            }
+        },
         "button": {
             "reset_overrides": {
                 "name": "Reset overrides"

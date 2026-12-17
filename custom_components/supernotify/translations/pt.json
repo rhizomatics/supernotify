@@ -63,6 +63,14 @@
                 "name": "Notificar mesmo sem estar em uso"
             }
         },
+        "select": {
+            "device_in_use_entity": {
+                "name": "Sensor de utilização",
+                "state": {
+                    "not_set": "Não definido"
+                }
+            }
+        },
         "button": {
             "reset_overrides": {
                 "name": "Repor substituições"

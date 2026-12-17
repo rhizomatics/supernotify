@@ -63,6 +63,14 @@
                 "name": "उपयोग में न होने पर भी सूचित करें"
             }
         },
+        "select": {
+            "device_in_use_entity": {
+                "name": "उपयोग सेंसर",
+                "state": {
+                    "not_set": "सेट नहीं है"
+                }
+            }
+        },
         "button": {
             "reset_overrides": {
                 "name": "ओवरराइड रीसेट करें"

@@ -85,6 +85,7 @@ from custom_components.supernotify.const import (
     ATTR_MEDIA_SNAPSHOT_URL,
     ATTR_MOBILE_APP_ID,
     ATTR_VIDEO,
+    CONF_IN_USE_ENTITY,
     DEVICES_INACTIVE,
     EVENT_MOBILE_APP_NOTIFICATION_ACTION,
     MANUFACTURER_APPLE,
@@ -631,9 +632,10 @@ class MobilePushTransport(Transport):
         mobile_app_id: str | None = mobile_info.mobile_app_id
         if not app_device_id or not mobile_app_id:
             return None
-        inactive: bool = mobile_info.in_use_entity is not None and self.hass_api.is_state(
-            mobile_info.in_use_entity, STATE_OFF
-        )
+        owner = self.people_registry.owner_of_device(mobile_info.device_id)
+        chosen: str | None = owner.devices[mobile_info.device_id].get(CONF_IN_USE_ENTITY) if owner else None
+        in_use_entity: str | None = chosen or mobile_info.in_use_entity
+        inactive: bool = in_use_entity is not None and self.hass_api.is_state(in_use_entity, STATE_OFF)
         if not devices.match([mobile_app_id, *([DEVICES_INACTIVE] if inactive else [])]):
             return None
         target_data["confirmation"] = True

@@ -15,12 +15,18 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from . import DOMAIN
-from .const import CONF_MOBILE_APP_ID, CONF_MOBILE_DEVICES, OVERRIDE_KIND_RECIPIENT
+from .const import CONF_IN_USE_ENTITY, CONF_MOBILE_APP_ID, CONF_MOBILE_DEVICES, OVERRIDE_KIND_RECIPIENT
 from .device import ha_missing_device_id
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
     from . import SupernotifyConfigEntry
     from .people import Recipient
+    from .select import SupernotifyInUseSensorSelect
+    from .switch import SupernotifyDeviceSwitch
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -80,6 +86,55 @@ def async_sync_devices(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> No
         registry.async_remove_device(device.id)
 
 
+@callback
+def async_track_device_entities(
+    hass: HomeAssistant,
+    entry: SupernotifyConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+    entities_for: Callable[
+        [Recipient, str, dict[str, Any]], Sequence[SupernotifyDeviceSwitch | SupernotifyInUseSensorSelect]
+    ],
+) -> None:
+    """Add a platform's entities for each recipient's device, now and whenever a phone is added, removed or renamed,
+    and remove any no longer of use to a device that's still there"""
+    people = entry.runtime_data.context.people_registry
+    subentry_ids = people.subentry_ids(entry.subentries)
+    registry = er.async_get(hass)
+    tracked: dict[str, SupernotifyDeviceSwitch | SupernotifyInUseSensorSelect] = {}
+
+    @callback
+    def async_update() -> None:
+        async_sync_devices(hass, entry)
+        wanted: set[str] = set()
+        for recipient in people.people.values():
+            added: list[SupernotifyDeviceSwitch | SupernotifyInUseSensorSelect] = []
+            for key, device in recipient.devices.items():
+                for entity in entities_for(recipient, key, device):
+                    unique_id = str(entity.unique_id)
+                    wanted.add(unique_id)
+                    if unique_id not in tracked:
+                        tracked[unique_id] = entity
+                        added.append(entity)
+                    elif tracked[unique_id].hass:
+                        tracked[unique_id].async_write_ha_state()
+            if added:
+                async_add_entities(added, config_subentry_id=subentry_ids.get(recipient.key or ""))
+        for unique_id in tracked.keys() - wanted:
+            entity = tracked[unique_id]
+            if not entity.entity_id or registry.async_get(entity.entity_id) is None:
+                # Home Assistant removed it with its device
+                del tracked[unique_id]
+            elif people.owner_of_device(entity.device_key) is not None:
+                registry.async_remove(entity.entity_id)
+                del tracked[unique_id]
+            else:
+                # the device can't be notified for now, so is kept, as unavailable
+                entity.async_write_ha_state()
+
+    people.on_devices_changed.append(async_update)
+    async_update()
+
+
 def _async_move_device(hass: HomeAssistant, device: dr.DeviceEntry, subentry_id: str | None) -> None:
     """Show a device under another recipient, with its switches first, since Home Assistant removes any left
     behind, and with them any change made to their names"""
@@ -117,7 +172,12 @@ def async_save_devices(
 
 @callback
 def async_change_device_setting(
-    hass: HomeAssistant, entry: SupernotifyConfigEntry, recipient: Recipient, key: str, setting: str, value: bool
+    hass: HomeAssistant,
+    entry: SupernotifyConfigEntry,
+    recipient: Recipient,
+    key: str,
+    setting: str,
+    value: bool | str | None,
 ) -> None:
     """Change a setting of a recipient's device, and store it, putting it to use here rather than by a reload"""
     engine = entry.runtime_data
@@ -127,6 +187,9 @@ def async_change_device_setting(
     # the recipient's own switch lists their devices
     if switch := engine.override_switches.get(f"{OVERRIDE_KIND_RECIPIENT}_{recipient.name}"):
         switch.async_write_ha_state()
+    if setting == CONF_IN_USE_ENTITY:
+        # the switch for notifying it anyway comes and goes with its sensor
+        engine.context.people_registry.async_update_device_entities()
 
 
 @callback

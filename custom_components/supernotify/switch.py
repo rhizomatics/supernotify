@@ -50,7 +50,7 @@ from .const import (
     transport_display_name,
 )
 from .device import ha_device_info, ha_transport_device_info
-from .recipient_devices import async_change_device_setting, async_sync_devices, linked_device
+from .recipient_devices import async_change_device_setting, async_track_device_entities, linked_device
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -113,37 +113,15 @@ async def async_setup_entry(
             config_subentry_id=subentry_ids.get(recipient.key or ""),
         )
 
-    device_switches: dict[str, SupernotifyDeviceSwitch] = {}
-
     @callback
-    def async_update_devices() -> None:
-        """Add the switches of each device not seen before, now and whenever a phone is added, removed or renamed"""
-        async_sync_devices(hass, entry)
-        wanted: set[str] = set()
-        for recipient in context.people_registry.people.values():
-            added: list[SwitchEntity] = []
-            for key, device in recipient.devices.items():
-                settings = [CONF_ENABLED]
-                # only of use where something says whether the device is in use
-                if device.get(CONF_IN_USE_ENTITY) or device.get(CONF_SEND_WHEN_IDLE):
-                    settings.append(CONF_SEND_WHEN_IDLE)
-                for setting in settings:
-                    switch = SupernotifyDeviceSwitch(entry, recipient, key, setting)
-                    unique_id = str(switch.unique_id)
-                    wanted.add(unique_id)
-                    if unique_id not in device_switches:
-                        device_switches[unique_id] = switch
-                        added.append(switch)
-                    elif device_switches[unique_id].hass:
-                        device_switches[unique_id].async_write_ha_state()
-            if added:
-                async_add_entities(added, config_subentry_id=subentry_ids.get(recipient.key or ""))
-        for unique_id in device_switches.keys() - wanted:
-            # Home Assistant removed it with its device
-            del device_switches[unique_id]
+    def switches_for(recipient: Recipient, key: str, device: dict[str, Any]) -> list[SupernotifyDeviceSwitch]:
+        settings = [CONF_ENABLED]
+        # only of use where something says whether the device is in use
+        if device.get(CONF_IN_USE_ENTITY) or device.get(CONF_SEND_WHEN_IDLE):
+            settings.append(CONF_SEND_WHEN_IDLE)
+        return [SupernotifyDeviceSwitch(entry, recipient, key, setting) for setting in settings]
 
-    context.people_registry.on_devices_changed = async_update_devices
-    async_update_devices()
+    async_track_device_entities(hass, entry, async_add_entities, switches_for)
 
 
 class Overridable(Protocol):
@@ -332,7 +310,7 @@ class SupernotifyDeviceSwitch(SwitchEntity):
     def __init__(self, entry: SupernotifyConfigEntry, recipient: Recipient, key: str, setting: str) -> None:
         self._entry = entry
         self._recipient = recipient
-        self._key = key
+        self.device_key = key
         self._setting = setting
         self._attr_unique_id = f"device_{key}_{setting}"
         self._attr_translation_key = f"device_{setting}"
@@ -340,11 +318,11 @@ class SupernotifyDeviceSwitch(SwitchEntity):
 
     @property
     def available(self) -> bool:
-        return self._key in self._recipient.devices
+        return self.device_key in self._recipient.devices
 
     @property
     def is_on(self) -> bool:
-        device = self._recipient.devices.get(self._key, {})
+        device = self._recipient.devices.get(self.device_key, {})
         return bool(device.get(self._setting, self._setting == CONF_ENABLED))
 
     async def async_turn_on(self, **kwargs: Any) -> None:
@@ -356,7 +334,7 @@ class SupernotifyDeviceSwitch(SwitchEntity):
     @callback
     def _change(self, value: bool) -> None:
         if value != self.is_on:
-            async_change_device_setting(self.hass, self._entry, self._recipient, self._key, self._setting, value)
+            async_change_device_setting(self.hass, self._entry, self._recipient, self.device_key, self._setting, value)
         self.async_write_ha_state()
 
 

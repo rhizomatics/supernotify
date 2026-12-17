@@ -3,6 +3,8 @@ added, shared with others, moved and deleted"""
 
 from __future__ import annotations
 
+import datetime as dt
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -13,10 +15,12 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.supernotify import DOMAIN, async_remove_config_entry_device
 from custom_components.supernotify.hass_api import HomeAssistantAPI
-from tests.components.supernotify.ha_testing import MockConfigEntry
+from custom_components.supernotify.model import CommandType, QualifiedTargetType, RecipientType
+from tests.components.supernotify.ha_testing import MockConfigEntry, async_fire_time_changed
 
 from .hass_setup_lib import register_mobile_app
 
@@ -213,6 +217,283 @@ async def test_send_when_idle_only_where_use_is_known(hass: HomeAssistant) -> No
     assert stored["in_use_entity"] == sensor
     await _notify(hass, "person.bob")
     assert sorted(pushed) == ["mobile_app_bobs_laptop", PHONE_APP]
+
+
+def _sensor(
+    hass: HomeAssistant, device: DeviceEntry, name: str, state: str = "off", platform: str = "mobile_app"
+) -> str:
+    """One of a device's own binary sensors"""
+    entry = er.async_get(hass).async_get_or_create(
+        "binary_sensor",
+        platform,
+        f"0123abcd_{name}",
+        suggested_object_id=f"{device.name} {name}",
+        device_id=device.id,
+    )
+    hass.states.async_set(entry.entity_id, state, {"friendly_name": f"{device.name} {name}"})
+    return entry.entity_id
+
+
+def _select(hass: HomeAssistant, device: DeviceEntry) -> str | None:
+    return er.async_get(hass).async_get_entity_id("select", DOMAIN, f"device_{device.id}_in_use_entity")
+
+
+async def _choose(hass: HomeAssistant, device: DeviceEntry, option: str) -> None:
+    data = {"entity_id": _select(hass, device), "option": option}
+    await hass.services.async_call("select", "select_option", data, blocking=True)
+    await hass.async_block_till_done()
+
+
+def _idle_switch(hass: HomeAssistant, device: DeviceEntry) -> str | None:
+    return er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"device_{device.id}_send_when_idle")
+
+
+async def test_choose_in_use_sensor(hass: HomeAssistant) -> None:
+    phone = _phone(hass)
+    tablet = _phone(hass, "Bobs Tablet")
+    screen = _sensor(hass, tablet, "is_interactive")
+    _sensor(hass, tablet, "is_charging")
+    entry = await _entry(hass)
+    engine = entry.runtime_data
+    pushed = _record_pushes(hass, PHONE_APP, "mobile_app_bobs_tablet")
+
+    # only where there are sensors to choose from, and then nothing to switch until one is chosen
+    assert _select(hass, phone) is None
+    state = hass.states.get(_select(hass, tablet) or "")
+    assert state is not None
+    assert state.state == "not_set"
+    assert state.attributes["options"] == ["not_set", "Bobs Tablet is_charging", "Bobs Tablet is_interactive"]
+    assert _idle_switch(hass, tablet) is None
+    await _notify(hass, "person.bob")
+    assert sorted(pushed) == [PHONE_APP, "mobile_app_bobs_tablet"]
+
+    pushed.clear()
+    await _choose(hass, tablet, "Bobs Tablet is_interactive")
+    assert entry.runtime_data is engine
+    (stored,) = _subentry(entry, "bob").data["mobile_devices"]
+    assert stored["in_use_entity"] == screen
+    await _notify(hass, "person.bob")
+    assert pushed == [PHONE_APP]
+
+    pushed.clear()
+    await _turn(hass, _switch(hass, tablet, "send_when_idle"), "on")
+    await _notify(hass, "person.bob")
+    assert sorted(pushed) == [PHONE_APP, "mobile_app_bobs_tablet"]
+    await _turn(hass, _switch(hass, tablet, "send_when_idle"), "off")
+
+    # kept on a restart
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(_select(hass, tablet)).state == "Bobs Tablet is_interactive"  # type: ignore[arg-type,union-attr]
+
+    # and with none again, there's nothing to switch
+    await _choose(hass, tablet, "not_set")
+    (stored,) = _subentry(entry, "bob").data["mobile_devices"]
+    assert "in_use_entity" not in stored
+    assert _idle_switch(hass, tablet) is None
+    assert _select(hass, tablet) is not None
+
+
+async def test_no_sensor_to_choose_where_known(hass: HomeAssistant) -> None:
+    mac = _phone(hass, "Bobs Mac")
+    active = _sensor(hass, mac, "active")
+    _sensor(hass, mac, "camera_in_use")
+    entry = await _entry(hass)
+
+    assert _select(hass, mac) is None
+    assert _idle_switch(hass, mac) is not None
+    bob = entry.runtime_data.context.people_registry.people["person.bob"]
+    assert bob.devices[mac.id]["in_use_entity"] == active
+
+
+async def test_known_sensor_used_for_phone_of_another_login(hass: HomeAssistant) -> None:
+    mac = _phone(hass, "Family Mac", owner="alice")
+    active = _sensor(hass, mac, "active")
+    entry = await _entry(
+        hass, _recipient("bob", mobile_devices=[{"device_id": mac.id, "mobile_app_id": "mobile_app_family_mac"}])
+    )
+
+    bob = entry.runtime_data.context.people_registry.people["person.bob"]
+    assert mac.id not in bob.discovered_device_ids
+    assert bob.devices[mac.id]["in_use_entity"] == active
+    assert _select(hass, mac) is None
+
+
+async def test_other_sensor_than_known_can_be_unset(hass: HomeAssistant) -> None:
+    """One from YAML, which need not be the device's own"""
+    mac = _phone(hass, "Bobs Mac")
+    active = _sensor(hass, mac, "active")
+    device = {"device_id": mac.id, "mobile_app_id": "mobile_app_bobs_mac", "in_use_entity": "binary_sensor.desk"}
+    entry = await _entry(hass, _recipient("bob", mobile_devices=[device]))
+
+    assert hass.states.get(_select(hass, mac)).state == "binary_sensor.desk"  # type: ignore[arg-type,union-attr]
+    await _choose(hass, mac, "not_set")
+    bob = entry.runtime_data.context.people_registry.people["person.bob"]
+    assert bob.devices[mac.id]["in_use_entity"] == active
+    assert _select(hass, mac) is None
+
+
+async def test_sensor_names_told_apart(hass: HomeAssistant) -> None:
+    tablet = _phone(hass, "Bobs Tablet")
+    sensors = [_sensor(hass, tablet, name) for name in ("one", "two")]
+    for sensor in sensors:
+        hass.states.async_set(sensor, "on", {"friendly_name": "Screen"})
+    await _entry(hass)
+
+    options = hass.states.get(_select(hass, tablet)).attributes["options"]  # type: ignore[arg-type,union-attr]
+    assert options == ["not_set", *sensors]
+
+
+@pytest.mark.parametrize("kind", ["phone", "pc"])
+async def test_sensor_enabled_while_running(hass: HomeAssistant, kind: str) -> None:
+    device = _phone(hass, "Bobs Tablet") if kind == "phone" else _pc(hass)
+    if kind == "phone":
+        await _entry(hass)
+    else:
+        await _pc_entry(hass, device)
+    assert _select(hass, device) is None
+
+    async def settle() -> None:
+        await hass.async_block_till_done()
+        async_fire_time_changed(hass, dt_util.utcnow() + dt.timedelta(seconds=15))
+        await hass.async_block_till_done()
+
+    sensor = _sensor(hass, device, "is_interactive")
+    await settle()
+    assert _select(hass, device) is not None
+
+    er.async_get(hass).async_remove(sensor)
+    await settle()
+    assert _select(hass, device) is None
+
+
+async def test_no_choice_of_sensor_for_device_nothing_notifies(hass: HomeAssistant) -> None:
+    pc = _pc(hass)
+    _sensor(hass, pc, "session", platform="hass_agent")
+    await _entry(hass, _recipient("bob", mobile_devices=[{"device_id": pc.id}]))
+
+    assert _select(hass, pc) is None
+
+
+async def test_idle_pc_left_out_only_if_phone_notified(hass: HomeAssistant) -> None:
+    pc = _pc(hass)
+    phone = _phone(hass)
+    session = _sensor(hass, pc, "session", platform="hass_agent")
+    pushed = _record_pushes(hass, PHONE_APP)
+    entry, sent = await _pc_entry(hass, pc)
+    await _choose(hass, pc, "Bobs Desktop session")
+    pushed.clear()
+
+    await _notify(hass, "person.bob")
+    assert (len(pushed), len(sent)) == (1, 0)
+    data = {"message": "hello", "target": "person.bob", "data": {"debug": True, "force_resend": True}}
+    await hass.services.async_call(DOMAIN, "notify", data, blocking=True)
+    provenance = entry.runtime_data.last_notification.debug_trace.delivery_artefacts
+    assert provenance["desk_pc"]["idle_mobile_devices"] == {pc.id: session}
+
+    # in use, or with nothing to say
+    for state in ("on", "unavailable"):
+        hass.states.async_set(session, state, {"friendly_name": "Bobs Desktop session"})
+        sent.clear()
+        await _notify(hass, "person.bob")
+        assert len(sent) == 1
+    hass.states.async_set(session, "off", {"friendly_name": "Bobs Desktop session"})
+
+    # critical
+    sent.clear()
+    data = {"message": "Fire", "target": "person.bob", "priority": "critical"}
+    await hass.services.async_call(DOMAIN, "notify", data, blocking=True)
+    assert len(sent) == 1
+
+    # to be notified anyway
+    sent.clear()
+    await _turn(hass, _switch(hass, pc, "send_when_idle"), "on")
+    await _notify(hass, "person.bob")
+    assert len(sent) == 1
+    await _turn(hass, _switch(hass, pc, "send_when_idle"), "off")
+
+    # with the phone switched off, the PC is all there is
+    sent.clear()
+    pushed.clear()
+    await _turn(hass, _switch(hass, phone), "off")
+    await _notify(hass, "person.bob")
+    assert (len(pushed), len(sent)) == (0, 1)
+
+
+async def test_pc_in_use_from_last_active_time(hass: HomeAssistant) -> None:
+    """The template helper in the docs for HASS.Agent, which gives a time of last use and not a flag"""
+    docs = (Path(__file__).parents[3] / "docs/transports/generic.md").read_text()
+    template = docs.split('title="In-use template for HASS.Agent"\n')[1].split("```")[0]
+    pc = _pc(hass)
+    _phone(hass)
+    pushed = _record_pushes(hass, PHONE_APP)
+
+    async def last_active(ago: dt.timedelta | None) -> None:
+        state = (dt_util.utcnow() - ago).isoformat() if ago is not None else "unavailable"
+        hass.states.async_set("sensor.bobs_desktop_lastactive", state, {"device_class": "timestamp"})
+        await hass.async_block_till_done()
+
+    await last_active(dt.timedelta(hours=1))
+    hass.states.async_set("media_player.bobs_desktop", "idle")
+    helper = MockConfigEntry(
+        domain="template",
+        title="PC in use",
+        options={"name": "PC in use", "template_type": "binary_sensor", "state": template, "device_id": pc.id},
+    )
+    helper.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(helper.entry_id)
+    await hass.async_block_till_done()
+    _, sent = await _pc_entry(hass, pc)
+    (option,) = (o for o in hass.states.get(_select(hass, pc)).attributes["options"] if o != "not_set")  # type: ignore[arg-type,union-attr]
+    await _choose(hass, pc, option)
+
+    async def pc_notified() -> bool:
+        pushed.clear()
+        sent.clear()
+        await _notify(hass, "person.bob")
+        assert len(pushed) == 1
+        return len(sent) == 1
+
+    assert not await pc_notified()
+    hass.states.async_set("media_player.bobs_desktop", "playing")
+    await hass.async_block_till_done()
+    assert await pc_notified()
+    hass.states.async_set("media_player.bobs_desktop", "idle")
+
+    await last_active(dt.timedelta(minutes=1))
+    assert await pc_notified()
+    await last_active(None)
+    assert await pc_notified()
+    # wrong by 2**32 ms, after the PC has been up that long
+    await last_active(dt.timedelta(milliseconds=2**32, minutes=1))
+    assert await pc_notified()
+
+
+@pytest.mark.parametrize(
+    "snooze",
+    [
+        (QualifiedTargetType.MOBILE, PHONE_APP, RecipientType.USER),
+        (QualifiedTargetType.TRANSPORT, "mobile_push", RecipientType.USER),
+        (QualifiedTargetType.TRANSPORT, "mobile_push", RecipientType.EVERYONE),
+    ],
+)
+async def test_idle_pc_notified_if_phone_snoozed(
+    hass: HomeAssistant, snooze: tuple[QualifiedTargetType, str, RecipientType]
+) -> None:
+    pc = _pc(hass)
+    _phone(hass)
+    _sensor(hass, pc, "session", platform="hass_agent")
+    pushed = _record_pushes(hass, PHONE_APP)
+    entry, sent = await _pc_entry(hass, pc)
+    await _choose(hass, pc, "Bobs Desktop session")
+    target_type, target, recipient_type = snooze
+    entry.runtime_data.context.snoozer.register_snooze(
+        CommandType.SNOOZE, target_type, target, recipient_type, "person.bob", dt.timedelta(minutes=5)
+    )
+
+    await _notify(hass, "person.bob")
+
+    assert (len(pushed), len(sent)) == (0, 1)
 
 
 async def test_phones_come_and_go_while_running(hass: HomeAssistant) -> None:

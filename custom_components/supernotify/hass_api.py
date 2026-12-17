@@ -194,8 +194,14 @@ class HomeAssistantAPI:
         """Listen for an event on Home Assistant's bus, until disconnect()"""
         self.unsubscribes.append(self._hass.bus.async_listen(event, callback))
 
-    def subscribe_mobile_app_changes(self, on_change: Callable[[], Awaitable[None]], cooldown: float = 10) -> None:
-        """Call `on_change` once things settle after a mobile_app device, or its notify action, comes or goes
+    def subscribe_mobile_app_changes(
+        self,
+        on_change: Callable[[], Awaitable[None]],
+        cooldown: float = 10,
+        is_tracked: Callable[[str], bool] | None = None,
+    ) -> None:
+        """Call `on_change` once things settle after a mobile_app device, or its notify action, comes or goes, or
+        a binary sensor that could say whether it, or another device that `is_tracked`, is in use
 
         Re-pairing or renaming a phone changes its notify action, and HA registers that action a
         little after the device itself, so both kinds of change are debounced into one call
@@ -227,7 +233,25 @@ class HomeAssistantAPI:
             ):
                 debouncer.async_schedule_call()
 
+        @callback
+        def on_entity(event: Event) -> None:
+            entity_id: str = event.data.get("entity_id", "")
+            if not entity_id.startswith("binary_sensor."):
+                return
+            ent_reg: EntityRegistry | None = self.entity_registry()
+            entry = ent_reg.async_get(entity_id) if ent_reg else None
+            # one that's been removed no longer says which device it was for
+            if entry is None or (
+                entry.device_id is not None
+                and (
+                    self.devices.mobile_app_by_device_id(entry.device_id) is not None
+                    or (is_tracked is not None and is_tracked(entry.device_id))
+                )
+            ):
+                debouncer.async_schedule_call()
+
         self.subscribe_event(dr.EVENT_DEVICE_REGISTRY_UPDATED, on_device)
+        self.subscribe_event(er.EVENT_ENTITY_REGISTRY_UPDATED, on_entity)
         self.subscribe_event(EVENT_SERVICE_REGISTERED, on_service)
         self.subscribe_event(EVENT_SERVICE_REMOVED, on_service)
         self.unsubscribes.append(debouncer.async_cancel)

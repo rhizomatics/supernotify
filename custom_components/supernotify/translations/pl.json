@@ -63,6 +63,14 @@
                 "name": "Powiadamiaj także, gdy nieużywane"
             }
         },
+        "select": {
+            "device_in_use_entity": {
+                "name": "Czujnik używania",
+                "state": {
+                    "not_set": "Nie ustawiono"
+                }
+            }
+        },
         "button": {
             "reset_overrides": {
                 "name": "Zresetuj nadpisania"
