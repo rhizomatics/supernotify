@@ -15,7 +15,10 @@
         "logbook_error": "não conseguiu enviar \"{summary}\"",
         "logbook_notified": "notificou \"{summary}\"",
         "logbook_via": "{message} por {deliveries}",
-        "live_end_unknown": "Terminou, mas o fim não foi comunicado"
+        "live_end_unknown": "Terminou, mas o fim não foi comunicado",
+        "pending_ack": "Confirmar",
+        "pending_dismiss": "Dispensar",
+        "pending_snooze": "Confirmar e adiar"
     },
     "entity": {
         "binary_sensor": {
@@ -83,6 +86,27 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "Confirmar uma notificação",
+            "description": "Emite supernotify_acknowledged com o identificador da notificação e os dados opcionais fornecidos na chamada.",
+            "fields": {
+                "notification_id": {
+                    "name": "ID da notificação"
+                },
+                "person": {
+                    "name": "Pessoa"
+                },
+                "source": {
+                    "name": "Origem"
+                },
+                "snooze": {
+                    "name": "Confirmar e adiar"
+                },
+                "snooze_for": {
+                    "name": "Alterar duração do adiamento"
+                }
+            }
+        },
         "reload": {
             "name": "Recarregar",
             "description": "Recarrega os serviços do Supernotify."
@@ -202,6 +226,36 @@
                 "delivery_control": {
                     "name": "Controlo de entrega",
                     "description": "Nomes de entregas, uma lista deles ou um mapeamento para ajustar cada entrega, como delivery: seria escrito em YAML. É combinado com as entregas escolhidas acima, e uma entrega indicada em ambos fica com a forma daqui."
+                },
+                "persistent": {
+                    "name": "Manter pendente"
+                },
+                "notification_id": {
+                    "name": "ID da notificação"
+                },
+                "pending_for": {
+                    "name": "Destinatário (household ou entidade person)"
+                },
+                "expires_in": {
+                    "name": "Expira após"
+                },
+                "clear_on_read": {
+                    "name": "Confirmar ao ler"
+                },
+                "mobile_ack": {
+                    "name": "Adicionar botões móveis"
+                },
+                "default_snooze": {
+                    "name": "Duração padrão do adiamento"
+                },
+                "reminder_delivery": {
+                    "name": "Canal do lembrete"
+                },
+                "remind_in": {
+                    "name": "Lembrar após"
+                },
+                "inbox_only": {
+                    "name": "Apenas caixa de entrada"
                 }
             },
             "sections": {
@@ -216,6 +270,9 @@
                 "advanced": {
                     "name": "Avançado",
                     "description": "Botões de ação para notificações, formatação HTML, rastreamento de depuração e outras opções menos usadas."
+                },
+                "pending": {
+                    "name": "Notificações pendentes"
                 }
             }
         },
@@ -562,6 +619,88 @@
                 "tracker": {
                     "name": "Rastreio",
                     "description": "Só as atividades ao vivo com este dispositivo, este ID, ou ambos - todas se nenhum for indicado"
+                }
+            }
+        },
+        "get_pending_notifications": {
+            "name": "Listar notificações pendentes",
+            "fields": {
+                "priority": {
+                    "name": "Prioridade",
+                    "description": "Usada para ativar/desativar entregas e cenários, e mapeada para o próprio sinalizador de prioridade/urgência do transporte subjacente, quando suportado (por exemplo, push móvel, SMTP, Telegram, Gotify, ntfy)."
+                },
+                "include_snoozed": {
+                    "name": "Incluir notificações adiadas"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Marcar como lida",
+            "fields": {
+                "notification_id": {
+                    "name": "ID da notificação"
+                },
+                "revision": {
+                    "name": "Revisão atual (opcional)"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Confirmar notificação",
+            "fields": {
+                "notification_id": {
+                    "name": "ID da notificação"
+                },
+                "revision": {
+                    "name": "Revisão atual (opcional)"
+                },
+                "snooze": {
+                    "name": "Confirmar e adiar"
+                },
+                "snooze_for": {
+                    "name": "Alterar duração do adiamento"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Dispensar notificação",
+            "fields": {
+                "notification_id": {
+                    "name": "ID da notificação"
+                },
+                "revision": {
+                    "name": "Revisão atual (opcional)"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Dispensar notificações não críticas"
+        },
+        "get_notification_history": {
+            "name": "Mostrar notificações resolvidas"
+        },
+        "snooze_notification": {
+            "name": "Confirmar e adiar a notificação",
+            "fields": {
+                "notification_id": {
+                    "name": "ID da notificação"
+                },
+                "revision": {
+                    "name": "Revisão atual (opcional)"
+                },
+                "snooze_for": {
+                    "name": "Alterar duração do adiamento"
+                }
+            }
+        },
+        "resume_notification": {
+            "name": "Retomar notificação",
+            "fields": {
+                "notification_id": {
+                    "name": "ID da notificação"
+                },
+                "revision": {
+                    "name": "Revisão atual (opcional)"
                 }
             }
         }
@@ -1058,7 +1197,8 @@
                         "enabled": "Ativado",
                         "mobile_discovery": "Descoberta de dispositivos móveis",
                         "target": "Destinos",
-                        "custom_target": "Destinos personalizados"
+                        "custom_target": "Destinos personalizados",
+                        "voice_match_speaker": "Perfil do Voice Match Speaker"
                     },
                     "data_description": {
                         "alias": "Nome usado para este destinatário em vez do da pessoa",
@@ -1067,9 +1207,28 @@
                         "enabled": "Se este destinatário é notificado",
                         "mobile_discovery": "Usar dispositivos da app móvel registados recentemente para este destinatário",
                         "target": "Entidades, dispositivos, áreas, pisos ou etiquetas a notificar como este destinatário, como na ação supernotify.notify",
-                        "custom_target": "Destinos que o seletor não oferece, um por linha - um endereço de e-mail, um número de telefone ou categoria:valor, como telegram_chat_id:12345. As categorias são: {categories}"
+                        "custom_target": "Destinos que o seletor não oferece, um por linha - um endereço de e-mail, um número de telefone ou categoria:valor, como telegram_chat_id:12345. As categorias são: {categories}",
+                        "voice_match_speaker": "Nome exato cadastrado no Voice Match Speaker para lembretes pessoais em satélites compartilhados. Deixe em branco para desativar."
                     },
                     "sections": {
+                        "echomuse": {
+                            "name": "EchoMuse — Indicadores privados",
+                            "data": {
+                                "controller": "Controlador EchoMuse",
+                                "dots": "Dispositivos Dot",
+                                "color": "Cor pessoal",
+                                "motion": "Movimento",
+                                "period": "Ciclo do anel",
+                                "sound": "Som",
+                                "volume": "Volume do som",
+                                "frequency": "Frequência sonora"
+                            },
+                            "data_description": {
+                                "controller": "As definições aplicam-se a todas as prioridades.",
+                                "dots": "Escolha todos os Dot ou dispositivos individuais.",
+                                "color": "Em branco usa a cor do perfil. Todos podem vê-la."
+                            }
+                        },
                         "delivery_overrides": {
                             "name": "Avançado - Alterações de entrega",
                             "data": {
@@ -1147,6 +1306,7 @@
                 }
             },
             "error": {
+                "invalid_echomuse": "Escolha um controlador e os respetivos Dot.",
                 "person_or_user_required": "Escolha uma pessoa ou um utilizador, ou indique um nome",
                 "invalid_custom_target": "Um destino personalizado não é um endereço de e-mail, um número de telefone nem categoria:valor com um valor válido para a sua categoria",
                 "invalid_delivery": "Cada alteração precisa de um nome de entrega e apenas enabled, target e data, e data não pode usar uma chave reservada pelo Supernotify",

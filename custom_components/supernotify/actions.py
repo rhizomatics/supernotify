@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import sys
+from dataclasses import asdict
 from functools import partial
 from typing import TYPE_CHECKING, Any, Final
 
@@ -17,17 +18,18 @@ from homeassistant.core import (
     SupportsResponse,
     callback,
 )
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service, async_set_service_schema
 from homeassistant.helpers.template import Template
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
+from homeassistant.util.ulid import ulid_now
 from homeassistant.util.yaml import load_yaml_dict
 
 from . import DOMAIN
 from .archive import redact_secrets, summarize_by_day, summarize_notification
-from .common import ensure_list
+from .common import canonical_priority, ensure_list
 from .compat import vol
 from .const import (
     ATTR_CUSTOM_TARGET,
@@ -40,6 +42,7 @@ from .const import (
     ATTR_MEDIA_CAMERA_ENTITY_ID,
     ATTR_MEDIA_CLIP_URL,
     ATTR_MEDIA_SNAPSHOT_URL,
+    ATTR_NOTIFICATION_ID,
     ATTR_SCENARIOS_APPLY,
     ATTR_SCENARIOS_CONSTRAIN,
     ATTR_SCENARIOS_REQUIRE,
@@ -63,7 +66,11 @@ from .const import (
     CONF_TITLE,
     CONF_TRANSPORTS,
     DELIVERY_SELECTION_EXPLICIT,
+    DRY_RUN_LIVE,
+    EVENT_ACKNOWLEDGED,
     OVERRIDE_KINDS,
+    PRIORITY_MEDIUM,
+    PRIORITY_VALUES,
 )
 from .engine import SupernotifyEngine
 from .live import (
@@ -81,7 +88,8 @@ from .live import (
     ATTR_URL,
 )
 from .model import CommandType, QualifiedTargetType, RecipientType
-from .schema import ACTION_DATA_FIELDS, NOTIFY_ACTION_SCHEMA
+from .pending import PENDING_ACTIONS, pending_options
+from .schema import ACTION_DATA_FIELDS, INBOX_DURATION, NOTIFY_ACTION_SCHEMA
 from .snoozer import SNOOZE_SCOPES, snooze_name_error
 from .target import Target
 
@@ -302,6 +310,22 @@ def async_setup_actions(hass: HomeAssistant) -> None:
     # are for administrators only, as Home Assistant has no other way to limit who calls an action -
     # an automation or script, having no user, can still call them
 
+    @callback
+    def action_acknowledge(call: ServiceCall) -> None:
+        """Apply a signed-in delivery acknowledgment and retain the transport event."""
+        payload = dict(call.data)
+        duration = payload.get("snooze_for")
+        _loaded_engine(hass).inbox.acknowledge_delivery(
+            payload["notification_id"],
+            call.context,
+            payload.get("person"),
+            snooze=payload.get("snooze", False),
+            duration=duration,
+        )
+        if duration is not None:
+            payload.update(snooze=True, snooze_for=duration.total_seconds())
+        hass.bus.async_fire(EVENT_ACKNOWLEDGED, payload, context=call.context)
+
     async def action_notify(call: ServiceCall) -> JsonObjectType | None:
         """supernotify.notify - an alternative to notify.supernotify with each option that would
         otherwise be buried in the generic `data:` field promoted to its own schema-checked,
@@ -347,10 +371,86 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             media_items: list[dict[str, Any]] = [dict(m or {}) for m in ensure_list(given_media)] or [{}]
             media_items[0].update(promoted_media)
             data[ATTR_MEDIA] = media_items if isinstance(given_media, list) else media_items[0]
+        inbox_only = data.pop("inbox_only", False)
+        if inbox_only:
+            data["persistent"] = True
+            data.setdefault("notification_id", ulid_now())
+            if target or data.get("recipients") or data.get("delivery"):
+                raise ServiceValidationError("Use pending_for to address an inbox-only message")
+        if data.get("persistent") and call.context.user_id:
+            user = await hass.auth.async_get_user(call.context.user_id)
+            if not user or not user.is_admin:
+                raise Unauthorized(context=call.context)
+        options = pending_options(data, message, target, engine.inbox)
+        if (
+            options
+            and options["reminder_delivery"]
+            and options["reminder_delivery"] not in engine.context.delivery_registry.enabled_deliveries
+        ):
+            raise ServiceValidationError("Choose an enabled reminder delivery")
+        if inbox_only and options:
+            revision = ulid_now()
+            priority = canonical_priority(data.get("priority", PRIORITY_MEDIUM))
+            if priority not in PRIORITY_VALUES:
+                raise ServiceValidationError("Choose an inbox priority")
+            if data["dry_run"] == DRY_RUN_LIVE:
+                engine.keep_pending(options, revision, message, title, priority)
+            return {"id": revision, "pending_id": options["notification_id"], "dry_run": data["dry_run"]}
+        if options and options["person"] and not target:
+            target = options["person"]
         notification = await engine.async_send_message(
-            message, title=title, target=target, data=data, context=call.context
+            message, title=title, target=target, data=data, context=call.context, pending=options
         )
         return notification.contents() if notification else None
+
+    async def pending_action(call: ServiceCall) -> dict[str, Any]:
+        inbox = _loaded_engine(hass).inbox
+        operation = PENDING_ACTIONS[call.service]
+        if operation == "history":
+            items = [i for i in reversed(inbox.history) if inbox.can_access(i.person, call.context)]
+            return {"count": len(items), "notifications": [asdict(item) for item in items]}
+        if operation == "list":
+            items = inbox.visible(
+                call.context, call.data.get("priority"), include_snoozed=call.data.get("include_snoozed", False)
+            )
+            return {"count": len(items), "notifications": [asdict(item) for item in items]}
+        if operation == "clear":
+            items = inbox.clearable(call.context)
+            operation = "dismissed"
+        else:
+            items = [
+                i
+                for i in inbox.visible(call.context, include_snoozed=operation != "read")
+                if i.notification_id == call.data["notification_id"]
+                and ("revision" not in call.data or i.revision == call.data["revision"])
+                and (operation != "resumed" or i.status == "snoozed")
+            ]
+        if operation == "snooze" or call.data.get("snooze") or "snooze_for" in call.data:
+            inbox.snooze(items, call.data.get("snooze_for"))
+        else:
+            inbox.change(items, operation)
+        return {"count": len(items)}
+
+    snooze_fields = {vol.Optional("snooze"): cv.boolean, vol.Optional("snooze_for"): INBOX_DURATION}
+    for name, operation in PENDING_ACTIONS.items():
+        fields: dict[Any, Any] = {}
+        if operation == "list":
+            fields[vol.Optional("priority")] = vol.In(PRIORITY_VALUES)
+            fields[vol.Optional("include_snoozed")] = cv.boolean
+        elif operation not in ("clear", "history"):
+            fields[vol.Required("notification_id")] = cv.string
+            fields[vol.Optional("revision")] = cv.string
+            if operation == "acknowledged":
+                fields.update(snooze_fields)
+            if operation == "snooze":
+                fields[vol.Optional("snooze_for")] = INBOX_DURATION
+        hass.services.async_register(
+            DOMAIN,
+            name,
+            pending_action,
+            schema=vol.Schema(fields),
+            supports_response=SupportsResponse.ONLY if operation in ("list", "history") else SupportsResponse.OPTIONAL,
+        )
 
     def supplemental_action_enquire_configuration(_call: ServiceCall) -> dict[str, Any]:
         config = _loaded_engine(hass).full_config
@@ -399,7 +499,9 @@ def async_setup_actions(hass: HomeAssistant) -> None:
     def supplemental_action_enquire_last_notification(call: ServiceCall) -> dict[str, Any]:
         engine = _loaded_engine(hass)
         diagnostics = call.data.get("diagnostics", False)
-        if engine.last_notification is None:
+        if engine.last_notification is None or not engine.inbox.can_access(
+            engine.last_notification.pending_for, call.context
+        ):
             return {}
         return redact_secrets(engine.last_notification.contents(diagnostics=diagnostics))
 
@@ -488,7 +590,7 @@ def async_setup_actions(hass: HomeAssistant) -> None:
 
         if notification_id:
             entry = await archive.archive_directory.read_entry(notification_id)
-            if entry is None:
+            if entry is None or not engine.inbox.can_access(entry.get("pending_for"), call.context):
                 raise ServiceValidationError(
                     translation_domain=DOMAIN,
                     translation_key="archive_entry_not_found",
@@ -514,6 +616,7 @@ def async_setup_actions(hass: HomeAssistant) -> None:
         entries = await archive.archive_directory.list_entries(
             limit=limit, after=after, before=before, outcome=outcome, priority=priority
         )
+        entries = [e for e in entries if engine.inbox.can_access(e.get("pending_for"), call.context)]
         if daily:
             return summarize_by_day(entries)
         return {"notifications": [at_verbosity(entry) for entry in entries], "count": len(entries)}
@@ -564,6 +667,17 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             "days": engine.context.media_storage.days if days is None else days,
         }
 
+    hass.services.async_register(
+        DOMAIN,
+        "acknowledge",
+        action_acknowledge,
+        schema=vol.Schema({
+            vol.Required(ATTR_NOTIFICATION_ID): vol.All(str, vol.Match(r"^[0-7][0-9A-HJKMNP-TV-Z]{25}\Z")),
+            vol.Optional("person"): cv.entity_domain("person"),
+            vol.Optional("source"): vol.All(str, str.strip, vol.Length(min=1, max=128)),
+            **snooze_fields,
+        }),
+    )
     hass.services.async_register(
         DOMAIN,
         "notify",

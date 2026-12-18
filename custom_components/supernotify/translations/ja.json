@@ -15,7 +15,10 @@
         "logbook_error": "「{summary}」の送信に失敗しました",
         "logbook_notified": "「{summary}」を通知しました",
         "logbook_via": "{message}（{deliveries} 経由）",
-        "live_end_unknown": "終了しましたが、終了は報告されませんでした"
+        "live_end_unknown": "終了しましたが、終了は報告されませんでした",
+        "pending_ack": "確認",
+        "pending_dismiss": "閉じる",
+        "pending_snooze": "確認してスヌーズ"
     },
     "entity": {
         "binary_sensor": {
@@ -83,6 +86,27 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "通知を確認する",
+            "description": "指定した通知 ID と任意の追加情報を含む supernotify_acknowledged イベントを発行します。",
+            "fields": {
+                "notification_id": {
+                    "name": "通知 ID"
+                },
+                "person": {
+                    "name": "確認者"
+                },
+                "source": {
+                    "name": "送信元"
+                },
+                "snooze": {
+                    "name": "確認してスヌーズ"
+                },
+                "snooze_for": {
+                    "name": "スヌーズ時間を変更"
+                }
+            }
+        },
         "reload": {
             "name": "リロード",
             "description": "Supernotifyサービスを再読み込みします。"
@@ -202,6 +226,36 @@
                 "delivery_control": {
                     "name": "配信コントロール",
                     "description": "配信名、その一覧、または各配信を調整するマッピング。YAML の delivery: と同じ書き方です。上で選んだ配信と統合され、両方にある配信はここでの形が使われます。"
+                },
+                "persistent": {
+                    "name": "保留にする"
+                },
+                "notification_id": {
+                    "name": "通知ID"
+                },
+                "pending_for": {
+                    "name": "対象 (household または person エンティティ)"
+                },
+                "expires_in": {
+                    "name": "有効期間"
+                },
+                "clear_on_read": {
+                    "name": "既読時に確認"
+                },
+                "mobile_ack": {
+                    "name": "モバイルボタンを追加"
+                },
+                "default_snooze": {
+                    "name": "既定のスヌーズ時間"
+                },
+                "reminder_delivery": {
+                    "name": "リマインダーの配信先"
+                },
+                "remind_in": {
+                    "name": "リマインダーまでの時間"
+                },
+                "inbox_only": {
+                    "name": "受信トレイのみ"
                 }
             },
             "sections": {
@@ -216,6 +270,9 @@
                 "advanced": {
                     "name": "詳細設定",
                     "description": "通知のアクションボタン、HTML書式設定、デバッグトレース、その他あまり使用されないオプションです。"
+                },
+                "pending": {
+                    "name": "保留中の通知"
                 }
             }
         },
@@ -562,6 +619,88 @@
                 "tracker": {
                     "name": "トラッカー",
                     "description": "このデバイス、この ID、またはその両方を持つライブアクティビティのみ - どちらも指定しない場合はすべて"
+                }
+            }
+        },
+        "get_pending_notifications": {
+            "name": "保留中の通知を一覧表示",
+            "fields": {
+                "priority": {
+                    "name": "優先度",
+                    "description": "配信やシナリオの有効/無効化に使用され、サポートされている場合は基盤となるトランスポート自体の優先度/緊急度フラグにマッピングされます（例: モバイルプッシュ、SMTP、Telegram、Gotify、ntfy）。"
+                },
+                "include_snoozed": {
+                    "name": "スヌーズ中の通知を含める"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "既読にする",
+            "fields": {
+                "notification_id": {
+                    "name": "通知ID"
+                },
+                "revision": {
+                    "name": "現在のリビジョン（任意）"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "通知を確認",
+            "fields": {
+                "notification_id": {
+                    "name": "通知ID"
+                },
+                "revision": {
+                    "name": "現在のリビジョン（任意）"
+                },
+                "snooze": {
+                    "name": "確認してスヌーズ"
+                },
+                "snooze_for": {
+                    "name": "スヌーズ時間を変更"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "通知を閉じる",
+            "fields": {
+                "notification_id": {
+                    "name": "通知ID"
+                },
+                "revision": {
+                    "name": "現在のリビジョン（任意）"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "重大でない通知を閉じる"
+        },
+        "get_notification_history": {
+            "name": "処理済みの通知を表示"
+        },
+        "snooze_notification": {
+            "name": "通知を確認してスヌーズ",
+            "fields": {
+                "notification_id": {
+                    "name": "通知ID"
+                },
+                "revision": {
+                    "name": "現在のリビジョン（任意）"
+                },
+                "snooze_for": {
+                    "name": "スヌーズ時間を変更"
+                }
+            }
+        },
+        "resume_notification": {
+            "name": "通知を再開",
+            "fields": {
+                "notification_id": {
+                    "name": "通知ID"
+                },
+                "revision": {
+                    "name": "現在のリビジョン（任意）"
                 }
             }
         }
@@ -1058,7 +1197,8 @@
                         "enabled": "有効",
                         "mobile_discovery": "モバイルデバイスの検出",
                         "target": "ターゲット",
-                        "custom_target": "カスタムターゲット"
+                        "custom_target": "カスタムターゲット",
+                        "voice_match_speaker": "Voice Match Speaker の話者名"
                     },
                     "data_description": {
                         "alias": "人物の名前の代わりにこの受信者に使う名前",
@@ -1067,9 +1207,28 @@
                         "enabled": "この受信者に通知するかどうか",
                         "mobile_discovery": "この受信者に新たに登録されたモバイルアプリのデバイスを使用する",
                         "target": "この受信者として通知するエンティティ、デバイス、エリア、フロア、ラベル (supernotify.notify アクションと同様)",
-                        "custom_target": "セレクターで選べないターゲット、1 行に 1 つ - メールアドレス、電話番号、または telegram_chat_id:12345 のような カテゴリ:値。カテゴリ: {categories}"
+                        "custom_target": "セレクターで選べないターゲット、1 行に 1 つ - メールアドレス、電話番号、または telegram_chat_id:12345 のような カテゴリ:値。カテゴリ: {categories}",
+                        "voice_match_speaker": "共有サテライトで個人用のリマインダーを利用するには、Voice Match Speaker の登録名を正確に入力します。空欄で無効になります。"
                     },
                     "sections": {
+                        "echomuse": {
+                            "name": "EchoMuse — 個人用インジケーター",
+                            "data": {
+                                "controller": "EchoMuse コントローラー",
+                                "dots": "対象の Dot",
+                                "color": "個人用の色",
+                                "motion": "動き",
+                                "period": "リングの周期",
+                                "sound": "通知音",
+                                "volume": "音量",
+                                "frequency": "音の繰り返し頻度"
+                            },
+                            "data_description": {
+                                "controller": "すべての優先度に適用されます。",
+                                "dots": "すべての Dot または個別の端末を選択してください。",
+                                "color": "空欄の場合はプロファイルの色を使います。周囲の人にも見えます。"
+                            }
+                        },
                         "delivery_overrides": {
                             "name": "詳細 - 配信の上書き",
                             "data": {
@@ -1147,6 +1306,7 @@
                 }
             },
             "error": {
+                "invalid_echomuse": "コントローラーと対応する Dot を選択してください。",
                 "person_or_user_required": "人物またはユーザーを選択するか、名前を入力してください",
                 "invalid_custom_target": "カスタムターゲットがメールアドレス、電話番号、またはカテゴリに有効な値を持つ カテゴリ:値 のいずれでもありません",
                 "invalid_delivery": "各変更には配信名が必要で、enabled、target、data のみ使用できます。data には Supernotify の予約キーは使えません",

@@ -15,7 +15,10 @@
         "logbook_error": "\"{summary}\" भेजने में विफल",
         "logbook_notified": "\"{summary}\" की सूचना दी",
         "logbook_via": "{message} ({deliveries} द्वारा)",
-        "live_end_unknown": "समाप्त हुई, पर अंत की सूचना नहीं मिली"
+        "live_end_unknown": "समाप्त हुई, पर अंत की सूचना नहीं मिली",
+        "pending_ack": "पुष्टि करें",
+        "pending_dismiss": "हटाएँ",
+        "pending_snooze": "पुष्टि करें और टालें"
     },
     "entity": {
         "binary_sensor": {
@@ -83,6 +86,27 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "सूचना की पुष्टि करें",
+            "description": "दिए गए सूचना आईडी और वैकल्पिक विवरण के साथ supernotify_acknowledged इवेंट भेजता है।",
+            "fields": {
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                },
+                "person": {
+                    "name": "व्यक्ति"
+                },
+                "source": {
+                    "name": "स्रोत"
+                },
+                "snooze": {
+                    "name": "पुष्टि करें और टालें"
+                },
+                "snooze_for": {
+                    "name": "टालने की अवधि बदलें"
+                }
+            }
+        },
         "reload": {
             "name": "पुनः लोड करें",
             "description": "सुपरनोटिफाई सेवाएं पुनः लोड करता है।"
@@ -202,6 +226,36 @@
                 "delivery_control": {
                     "name": "डिलीवरी नियंत्रण",
                     "description": "डिलीवरी के नाम, उनकी सूची, या हर डिलीवरी को ट्यून करने के लिए मैपिंग, जैसे YAML में delivery: लिखा जाता। ऊपर चुनी गई डिलीवरी के साथ मिलाया जाता है, और दोनों में दी गई डिलीवरी का रूप यहाँ से लिया जाता है।"
+                },
+                "persistent": {
+                    "name": "लंबित रखें"
+                },
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                },
+                "pending_for": {
+                    "name": "प्राप्तकर्ता (household या person इकाई)"
+                },
+                "expires_in": {
+                    "name": "समाप्ति अवधि"
+                },
+                "clear_on_read": {
+                    "name": "पढ़ने पर पुष्टि करें"
+                },
+                "mobile_ack": {
+                    "name": "मोबाइल बटन जोड़ें"
+                },
+                "default_snooze": {
+                    "name": "टालने की डिफ़ॉल्ट अवधि"
+                },
+                "reminder_delivery": {
+                    "name": "अनुस्मारक का माध्यम"
+                },
+                "remind_in": {
+                    "name": "इतनी देर बाद याद दिलाएँ"
+                },
+                "inbox_only": {
+                    "name": "केवल इनबॉक्स में रखें"
                 }
             },
             "sections": {
@@ -216,6 +270,9 @@
                 "advanced": {
                     "name": "उन्नत",
                     "description": "सूचना के एक्शन बटन, HTML फ़ॉर्मेटिंग, डिबग ट्रेसिंग, और अन्य कम उपयोग किए जाने वाले विकल्प।"
+                },
+                "pending": {
+                    "name": "लंबित सूचनाएँ"
                 }
             }
         },
@@ -562,6 +619,88 @@
                 "tracker": {
                     "name": "ट्रैकर",
                     "description": "केवल इस डिवाइस, इस ID, या दोनों वाली लाइव गतिविधियाँ - कोई न दिया जाए तो सभी"
+                }
+            }
+        },
+        "get_pending_notifications": {
+            "name": "लंबित सूचनाएँ दिखाएँ",
+            "fields": {
+                "priority": {
+                    "name": "प्राथमिकता",
+                    "description": "डिलीवरी और परिदृश्यों को सक्षम/अक्षम करने के लिए उपयोग किया जाता है, और समर्थित होने पर अंतर्निहित ट्रांसपोर्ट के अपने प्राथमिकता/अत्यावश्यकता फ़्लैग से मैप किया जाता है (जैसे मोबाइल पुश, SMTP, Telegram, Gotify, ntfy)।"
+                },
+                "include_snoozed": {
+                    "name": "टाली गई सूचनाएँ शामिल करें"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "पढ़ा हुआ चिह्नित करें",
+            "fields": {
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                },
+                "revision": {
+                    "name": "वर्तमान संस्करण (वैकल्पिक)"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "सूचना की पुष्टि करें",
+            "fields": {
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                },
+                "revision": {
+                    "name": "वर्तमान संस्करण (वैकल्पिक)"
+                },
+                "snooze": {
+                    "name": "पुष्टि करें और टालें"
+                },
+                "snooze_for": {
+                    "name": "टालने की अवधि बदलें"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "सूचना हटाएँ",
+            "fields": {
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                },
+                "revision": {
+                    "name": "वर्तमान संस्करण (वैकल्पिक)"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "गैर-गंभीर सूचनाएँ हटाएँ"
+        },
+        "get_notification_history": {
+            "name": "निपटाई गई सूचनाएँ दिखाएँ"
+        },
+        "snooze_notification": {
+            "name": "सूचना की पुष्टि करें और टालें",
+            "fields": {
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                },
+                "revision": {
+                    "name": "वर्तमान संस्करण (वैकल्पिक)"
+                },
+                "snooze_for": {
+                    "name": "टालने की अवधि बदलें"
+                }
+            }
+        },
+        "resume_notification": {
+            "name": "सूचना फिर से चालू करें",
+            "fields": {
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                },
+                "revision": {
+                    "name": "वर्तमान संस्करण (वैकल्पिक)"
                 }
             }
         }
@@ -1058,7 +1197,8 @@
                         "enabled": "सक्षम",
                         "mobile_discovery": "मोबाइल डिवाइस खोज",
                         "target": "लक्ष्य",
-                        "custom_target": "कस्टम लक्ष्य"
+                        "custom_target": "कस्टम लक्ष्य",
+                        "voice_match_speaker": "Voice Match Speaker प्रोफ़ाइल"
                     },
                     "data_description": {
                         "alias": "व्यक्ति के नाम के स्थान पर इस प्राप्तकर्ता के लिए उपयोग किया गया नाम",
@@ -1067,9 +1207,28 @@
                         "enabled": "क्या इस प्राप्तकर्ता को सूचित किया जाता है",
                         "mobile_discovery": "इस प्राप्तकर्ता के लिए नए पंजीकृत मोबाइल ऐप डिवाइस का उपयोग करें",
                         "target": "इस प्राप्तकर्ता के रूप में सूचित की जाने वाली एंटिटी, डिवाइस, क्षेत्र, मंज़िल या लेबल, जैसे supernotify.notify क्रिया में",
-                        "custom_target": "वे लक्ष्य जो चयनकर्ता नहीं दे सकता, प्रति पंक्ति एक - ई-मेल पता, फ़ोन नंबर, या श्रेणी:मान, जैसे telegram_chat_id:12345. श्रेणियाँ हैं: {categories}"
+                        "custom_target": "वे लक्ष्य जो चयनकर्ता नहीं दे सकता, प्रति पंक्ति एक - ई-मेल पता, फ़ोन नंबर, या श्रेणी:मान, जैसे telegram_chat_id:12345. श्रेणियाँ हैं: {categories}",
+                        "voice_match_speaker": "साझा सैटेलाइट पर निजी अनुस्मारकों के लिए Voice Match Speaker में पंजीकृत सटीक नाम। बंद करने के लिए खाली छोड़ें।"
                     },
                     "sections": {
+                        "echomuse": {
+                            "name": "EchoMuse — निजी संकेत",
+                            "data": {
+                                "controller": "EchoMuse नियंत्रक",
+                                "dots": "Dot डिवाइस",
+                                "color": "निजी रंग",
+                                "motion": "गति का प्रकार",
+                                "period": "रिंग चक्र",
+                                "sound": "ध्वनि",
+                                "volume": "आवाज़ का स्तर",
+                                "frequency": "ध्वनि की आवृत्ति"
+                            },
+                            "data_description": {
+                                "controller": "ये सेटिंग सभी प्राथमिकताओं पर लागू होती हैं।",
+                                "dots": "सभी या कुछ Dot चुनें।",
+                                "color": "खाली छोड़ने पर प्रोफ़ाइल का रंग दिखेगा। इसे सभी देख सकते हैं।"
+                            }
+                        },
                         "delivery_overrides": {
                             "name": "उन्नत - डिलीवरी बदलाव",
                             "data": {
@@ -1147,6 +1306,7 @@
                 }
             },
             "error": {
+                "invalid_echomuse": "नियंत्रक और उसके Dot चुनें।",
                 "person_or_user_required": "कोई व्यक्ति या उपयोगकर्ता चुनें, या नाम दें",
                 "invalid_custom_target": "कोई कस्टम लक्ष्य न तो ई-मेल पता है, न फ़ोन नंबर, न अपनी श्रेणी के लिए मान्य मान वाला श्रेणी:मान",
                 "invalid_delivery": "हर बदलाव के लिए डिलीवरी का नाम चाहिए, और केवल enabled, target और data, जहाँ data Supernotify द्वारा आरक्षित कुंजी का उपयोग नहीं कर सकता",

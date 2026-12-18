@@ -70,6 +70,7 @@ from homeassistant.util import slugify
 
 from . import ARCHIVE_DIR, DOMAIN, MEDIA_DIR, TEMPLATE_DIR
 from .compat import vol
+from .echomuse import CONF_ECHOMUSE, OFF, recipient_fields, validate_route
 from .const import (
     ATTR_CUSTOM_TARGET,
     ATTR_DUPE_POLICY_MT,
@@ -130,6 +131,7 @@ from .const import (
     CONF_TRANSPORT,
     CONF_TTL,
     CONF_USER_ID,
+    CONF_VOICE_MATCH_SPEAKER,
     CONF_VOICE_OCCUPANCY,
     DEFAULT_INCLUSION_VALUES,
     INCLUSION_VALUES,
@@ -870,7 +872,11 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
     async def async_step_details(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """How to reach the recipient"""
         errors: dict[str, str] = {}
+        saved = self._recipient.get(CONF_ECHOMUSE, {})
         if user_input is not None:
+            route = user_input.get(CONF_ECHOMUSE, saved)
+            if not validate_route(self.hass, route, saved):
+                errors["base"] = "invalid_echomuse"
             try:
                 target = target_from_fields(user_input.get(CONF_TARGET), user_input.get(ATTR_CUSTOM_TARGET))
             except vol.Invalid:
@@ -882,9 +888,13 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
             except vol.Invalid:
                 errors["base"] = "invalid_delivery"
             if not errors:
+                if route.get("controller", OFF) == OFF:
+                    self._recipient.pop(CONF_ECHOMUSE, None)
+                else:
+                    self._recipient[CONF_ECHOMUSE] = route
                 # the alias is who someone that isn't a Home Assistant user is, so can't be left blank
                 has_user = CONF_PERSON in self._recipient or CONF_USER_ID in self._recipient
-                for key in (CONF_ALIAS, CONF_EMAIL, CONF_PHONE_NUMBER):
+                for key in (CONF_ALIAS, CONF_EMAIL, CONF_PHONE_NUMBER, CONF_VOICE_MATCH_SPEAKER):
                     if user_input.get(key):
                         self._recipient[key] = user_input[key]
                     elif key != CONF_ALIAS or has_user:
@@ -906,12 +916,14 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         selected_target, custom_target = target_to_fields(self._recipient.get(CONF_TARGET))
         schema = vol.Schema({
             vol.Optional(CONF_ALIAS): TextSelector(),
+            **({vol.Optional(CONF_VOICE_MATCH_SPEAKER): TextSelector()} if CONF_PERSON in self._recipient else {}),
             vol.Optional(CONF_EMAIL): TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL)),
             vol.Optional(CONF_PHONE_NUMBER): TextSelector(TextSelectorConfig(type=TextSelectorType.TEL)),
             vol.Optional(CONF_ENABLED, default=True): cv.boolean,
             vol.Optional(CONF_MOBILE_DISCOVERY, default=True): cv.boolean,
             vol.Optional(CONF_TARGET): TargetSelector(),
             vol.Optional(ATTR_CUSTOM_TARGET): TextSelector(TextSelectorConfig(multiple=True)),
+            **(recipient_fields(self.hass, saved) if CONF_PERSON in self._recipient else {}),
             vol.Optional(SECTION_DELIVERY_OVERRIDES): section(
                 vol.Schema({vol.Optional(CONF_DELIVERY): ObjectSelector()}),
                 {"collapsed": not (self._recipient.get(CONF_DELIVERY) or errors.get("base"))},
@@ -919,6 +931,7 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         })
         suggested = {
             CONF_ALIAS: self._recipient.get(CONF_ALIAS),
+            CONF_VOICE_MATCH_SPEAKER: self._recipient.get(CONF_VOICE_MATCH_SPEAKER),
             CONF_EMAIL: self._recipient.get(CONF_EMAIL),
             CONF_PHONE_NUMBER: self._recipient.get(CONF_PHONE_NUMBER),
             CONF_ENABLED: self._recipient.get(CONF_ENABLED, True),

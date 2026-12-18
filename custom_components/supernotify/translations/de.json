@@ -15,7 +15,10 @@
         "logbook_error": "konnte \"{summary}\" nicht senden",
         "logbook_notified": "hat über \"{summary}\" benachrichtigt",
         "logbook_via": "{message} (über {deliveries})",
-        "live_end_unknown": "Beendet, aber das Ende wurde nicht gemeldet"
+        "live_end_unknown": "Beendet, aber das Ende wurde nicht gemeldet",
+        "pending_ack": "Bestätigen",
+        "pending_dismiss": "Verwerfen",
+        "pending_snooze": "Bestätigen und verschieben"
     },
     "entity": {
         "binary_sensor": {
@@ -83,6 +86,27 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "Benachrichtigung bestätigen",
+            "description": "Löst supernotify_acknowledged mit der angegebenen ID und optionalen Angaben des Aufrufers aus.",
+            "fields": {
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                },
+                "person": {
+                    "name": "Bestätigende Person"
+                },
+                "source": {
+                    "name": "Quelle"
+                },
+                "snooze": {
+                    "name": "Bestätigen und verschieben"
+                },
+                "snooze_for": {
+                    "name": "Dauer der Verschiebung ändern"
+                }
+            }
+        },
         "reload": {
             "name": "Neu laden",
             "description": "Lädt die Supernotify-Dienste neu."
@@ -202,6 +226,36 @@
                 "delivery_control": {
                     "name": "Zustellungssteuerung",
                     "description": "Zustellungsnamen, eine Liste davon oder eine Zuordnung zum Anpassen jeder Zustellung, so wie delivery: in YAML geschrieben würde. Wird mit den oben gewählten Zustellungen zusammengeführt; eine Zustellung, die in beiden steht, übernimmt ihre Form von hier."
+                },
+                "persistent": {
+                    "name": "Offen lassen"
+                },
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                },
+                "pending_for": {
+                    "name": "Empfänger (household oder person-Entität)"
+                },
+                "expires_in": {
+                    "name": "Läuft ab nach"
+                },
+                "clear_on_read": {
+                    "name": "Beim Lesen bestätigen"
+                },
+                "mobile_ack": {
+                    "name": "Mobile Schaltflächen hinzufügen"
+                },
+                "default_snooze": {
+                    "name": "Standarddauer der Verschiebung"
+                },
+                "reminder_delivery": {
+                    "name": "Zustellung der Erinnerung"
+                },
+                "remind_in": {
+                    "name": "Erinnern nach"
+                },
+                "inbox_only": {
+                    "name": "Nur im Posteingang speichern"
                 }
             },
             "sections": {
@@ -216,6 +270,9 @@
                 "advanced": {
                     "name": "Erweitert",
                     "description": "Aktionsschaltflächen für Benachrichtigungen, HTML-Formatierung, Debug-Tracing und weitere selten genutzte Optionen."
+                },
+                "pending": {
+                    "name": "Ausstehende Benachrichtigungen"
                 }
             }
         },
@@ -562,6 +619,88 @@
                 "tracker": {
                     "name": "Zuordnung",
                     "description": "Nur die Live-Aktivitäten mit diesem Gerät, dieser Kennung oder beidem - alle, wenn nichts angegeben"
+                }
+            }
+        },
+        "get_pending_notifications": {
+            "name": "Ausstehende Benachrichtigungen auflisten",
+            "fields": {
+                "priority": {
+                    "name": "Priorität",
+                    "description": "Aktiviert/deaktiviert Zustellungen und Szenarien und wird, sofern unterstützt, auf das eigene Prioritäts-/Dringlichkeits-Flag des zugrunde liegenden Transports abgebildet (z. B. Mobile Push, SMTP, Telegram, Gotify, ntfy)."
+                },
+                "include_snoozed": {
+                    "name": "Verschobene Benachrichtigungen einbeziehen"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Als gelesen markieren",
+            "fields": {
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                },
+                "revision": {
+                    "name": "Aktuelle Version (optional)"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Benachrichtigung bestätigen",
+            "fields": {
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                },
+                "revision": {
+                    "name": "Aktuelle Version (optional)"
+                },
+                "snooze": {
+                    "name": "Bestätigen und verschieben"
+                },
+                "snooze_for": {
+                    "name": "Dauer der Verschiebung ändern"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Benachrichtigung verwerfen",
+            "fields": {
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                },
+                "revision": {
+                    "name": "Aktuelle Version (optional)"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Unkritische Benachrichtigungen verwerfen"
+        },
+        "get_notification_history": {
+            "name": "Erledigte Benachrichtigungen anzeigen"
+        },
+        "snooze_notification": {
+            "name": "Benachrichtigung bestätigen und verschieben",
+            "fields": {
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                },
+                "revision": {
+                    "name": "Aktuelle Version (optional)"
+                },
+                "snooze_for": {
+                    "name": "Dauer der Verschiebung ändern"
+                }
+            }
+        },
+        "resume_notification": {
+            "name": "Benachrichtigung wieder aktivieren",
+            "fields": {
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                },
+                "revision": {
+                    "name": "Aktuelle Version (optional)"
                 }
             }
         }
@@ -1058,7 +1197,8 @@
                         "enabled": "Aktiviert",
                         "mobile_discovery": "Mobilgeräte-Erkennung",
                         "target": "Ziele",
-                        "custom_target": "Benutzerdefinierte Ziele"
+                        "custom_target": "Benutzerdefinierte Ziele",
+                        "voice_match_speaker": "Voice Match Speaker-Profil"
                     },
                     "data_description": {
                         "alias": "Name, der für diesen Empfänger statt dem der Person verwendet wird",
@@ -1067,9 +1207,28 @@
                         "enabled": "Ob dieser Empfänger überhaupt benachrichtigt wird",
                         "mobile_discovery": "Neu für diesen Empfänger registrierte Mobile-App-Geräte verwenden",
                         "target": "Entitäten, Geräte, Bereiche, Etagen oder Labels, die als dieser Empfänger benachrichtigt werden, wie in der Aktion supernotify.notify",
-                        "custom_target": "Ziele, die die Auswahl nicht bietet, eines pro Zeile - eine E-Mail-Adresse, eine Telefonnummer oder Kategorie:Wert, etwa telegram_chat_id:12345. Die Kategorien sind: {categories}"
+                        "custom_target": "Ziele, die die Auswahl nicht bietet, eines pro Zeile - eine E-Mail-Adresse, eine Telefonnummer oder Kategorie:Wert, etwa telegram_chat_id:12345. Die Kategorien sind: {categories}",
+                        "voice_match_speaker": "Genauer Profilname in Voice Match Speaker für persönliche Erinnerungen auf gemeinsam genutzten Satelliten. Zum Deaktivieren leer lassen."
                     },
                     "sections": {
+                        "echomuse": {
+                            "name": "EchoMuse — Private Anzeigen",
+                            "data": {
+                                "controller": "EchoMuse-Steuerung",
+                                "dots": "Zielgeräte",
+                                "color": "Persönliche Farbe",
+                                "motion": "Bewegung",
+                                "period": "Ringzyklus",
+                                "sound": "Klang",
+                                "volume": "Lautstärke",
+                                "frequency": "Tonfrequenz"
+                            },
+                            "data_description": {
+                                "controller": "Die Einstellungen gelten für alle Prioritäten.",
+                                "dots": "Alle oder einzelne Dots auswählen.",
+                                "color": "Ohne Auswahl gilt die Profilfarbe. Die Anzeige ist für alle sichtbar."
+                            }
+                        },
                         "delivery_overrides": {
                             "name": "Erweitert - Lieferungsänderungen",
                             "data": {
@@ -1147,6 +1306,7 @@
                 }
             },
             "error": {
+                "invalid_echomuse": "Steuerung und passende Dots auswählen.",
                 "person_or_user_required": "Eine Person oder einen Benutzer wählen, oder einen Namen angeben",
                 "invalid_custom_target": "Ein benutzerdefiniertes Ziel ist weder eine E-Mail-Adresse, eine Telefonnummer noch Kategorie:Wert mit einem für die Kategorie gültigen Wert",
                 "invalid_delivery": "Jede Änderung braucht einen Lieferungsnamen und nur enabled, target und data, wobei data keinen von Supernotify reservierten Schlüssel verwenden darf",

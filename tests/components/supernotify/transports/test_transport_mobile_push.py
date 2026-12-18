@@ -340,7 +340,9 @@ async def test_top_level_data_used(hass: HomeAssistant) -> None:
     assert notification["deliveries"]["push"][EnvelopeOutcome.SUCCESS][0]["data"]["clickAction"] == "android_something"
 
 
-async def test_action_title(hass: HomeAssistant, unmocked_config: Context, local_server: HTTPServer) -> None:
+async def test_action_title(
+    hass: HomeAssistant, unmocked_config: Context, local_server: HTTPServer, unused_tcp_port: int
+) -> None:
     ctx = TestingContext(homeassistant=hass, viable_transport_types=[MobilePushTransport])
     await ctx.test_initialize()
     uut: MobilePushTransport = cast("MobilePushTransport", ctx.transport(TRANSPORT_MOBILE_PUSH, force=True))
@@ -354,7 +356,7 @@ async def test_action_title(hass: HomeAssistant, unmocked_config: Context, local
     # cached response
     assert await uut.action_title(action_url) == "my old action page"
 
-    assert await uut.action_title("http://127.0.0.1/no/such/page") is None
+    assert await uut.action_title(f"http://127.0.0.1:{unused_tcp_port}/no/such/page") is None
 
 
 async def test_on_notify_mobile_push_with_broken_mobile_targets() -> None:

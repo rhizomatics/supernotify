@@ -383,6 +383,7 @@ class ConditionVariables:
         applied_scenarios (list[str]): Scenarios that have been applied
         required_scenarios (list[str]): Scenarios that must be applied
         constrain_scenarios (list[str]): Only scenarios in this list, or in explicit apply_scenarios, can be applied
+        notification_id (str): Shared identifier for this send across deliveries
         notification_priority (str): Priority of the notification
         notification_message (str): Message of the notification
         notification_title (str): Title of the notification
@@ -417,7 +418,9 @@ class ConditionVariables:
         actions: list[dict[str, Any]] | None = None,
         action_groups: list[str] | None = None,
         source: Source | None = None,
+        notification_id: str | None = None,
     ) -> None:
+        self.notification_id = notification_id
         occupiers = occupiers or {}
         self.occupancy = []
         if not occupiers.get(STATE_NOT_HOME) and not occupiers.get(STATE_HOME):
@@ -447,6 +450,7 @@ class ConditionVariables:
             "applied_scenarios": self.applied_scenarios,
             "required_scenarios": self.required_scenarios,
             "constrain_scenarios": self.constrain_scenarios,
+            "notification_id": self.notification_id,
             "notification_message": self.notification_message,
             "notification_title": self.notification_title,
             "notification_priority": self.notification_priority,

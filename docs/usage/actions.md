@@ -21,6 +21,7 @@ To use any of these, prefix with `supernotify.`. Try them out via [Tools](https:
 | Action                         | Description                                                                                                          |
 |--------------------------------|----------------------------------------------------------------------------------------------------------------------|
 | `notify`                         | The best way to send a notification. The UI has much more help on choosing options than calling `notify.supernotify` |
+| `acknowledge` | Publish an acknowledgement for one Supernotify send. |
 | `enquire_active_scenarios`       | Compute all the scenario conditions and list which apply right now                                                   |
 | `enquire_archive`                | Search the archived notifications by date or status |
 | `enquire_configuration`          | Retrieve the current config as YAML, merging any advanced YAML config with the Home Assistant UI managed config |
@@ -99,3 +100,43 @@ data:
   limit: 500
   verbosity: summary
 ```
+
+
+## Acknowledging a notification
+
+Each send has one generated ID. The notify action returns it as `id` and the
+`supernotify_notification` event carries it as `notification_id`. To pass
+it to a receiving action, use a delivery template in Supernotify configuration.
+For example, a Generic delivery whose action accepts a notification ID can use:
+
+```yaml
+data:
+  notification_id: "{{ notification_id }}"
+```
+
+Configure this on each delivery that needs the ID. Existing payloads stay
+unchanged. The receiving action must accept the field. For a mobile action
+group, use `action_template: "ACK_{{ notification_id }}"` and have a Home
+Assistant automation validate the button event and call the following action
+with the ID after the prefix. A button press alone does not call it.
+
+```yaml
+action: supernotify.acknowledge
+data:
+  notification_id: "01MA0AEEWJ0XBSGKAAPAZKRJ59"
+  person: person.alice
+  source: mobile_app
+```
+
+Each valid call fires `supernotify_acknowledged` with the ID and any supplied
+`person` and `source`, preserving the action's Home Assistant context.
+The ID must be a Supernotify ULID. A signed-in caller can resolve a matching
+[pending notification](pending.md) or temporarily acknowledge it with
+`snooze: true` or `snooze_for: "00:15:00"`. The latter overrides the duration
+once. For snoozes, the event carries `snooze: true` and any supplied override
+in seconds. A transport event alone is insufficient evidence of resolution.
+
+Consumers should match outstanding IDs, verify the caller and ignore repeated
+acknowledgements before acting. The optional fields are caller-provided labels.
+A user ID, when available, comes from the event context. Automations may have
+no user ID. Device receipt tracking remains independent.

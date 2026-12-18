@@ -7,6 +7,7 @@ conversation trigger does. English and Italian for now, and switched on in the o
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import logging
 import re
@@ -19,6 +20,7 @@ from homeassistant.helpers.trigger import async_initialize_triggers, async_valid
 from homeassistant.util import dt as dt_util
 
 from . import DOMAIN
+from .const import PRIORITY_CRITICAL
 from .model import CommandType, GlobalTargetType, QualifiedTargetType, RecipientType, SuppressionReason, TargetType
 from .schema import EnvelopeOutcome
 
@@ -95,7 +97,22 @@ SENTENCES: dict[str, dict[str, list[str]]] = {
             "(unsnooze|unmute|resume) [all] [my] notifications for {tag}",
             "turn [all] [my] notifications for {tag} back on",
         ],
-        "last": ["what was the last notification", "what notification was sent last"],
+        "pending_count": [
+            "do I have [any] [pending] notifications",
+            "how many [pending] notifications do I have",
+            "check my (notification|notifications)",
+        ],
+        "pending_read": ["read [all] [my] [pending] (notification|notifications)"],
+        "pending_critical": ["read [my] critical (notification|notifications)"],
+        "pending_clear_one": ["(clear|dismiss) [the] {name} notification"],
+        "pending_read_household": ["read [the] household notifications"],
+        "pending_clear_household": ["clear [the] household notifications"],
+        "pending_snooze": [
+            "(snooze|acknowledge and snooze) [the] {name} notification [for {minutes} minutes]",
+        ],
+        "pending_ack": ["acknowledge [the] {name} notification"],
+        "pending_clear_all": ["(clear|dismiss) [all] [my] [pending] notifications"],
+        "last": ["what was the last notification", "what notification was sent last", "repeat [the] last notification"],
         # speech to text often hears the name as two words
         "help": [
             "how (do|can) I get help (on|with|for) (supernotify|super notify)",
@@ -141,6 +158,15 @@ SENTENCES: dict[str, dict[str, list[str]]] = {
             "(riaccendi|rimetti) [tutte] [le] [mie] notifiche",
             "(riattiva|ripristina|riprendi) [tutte] [le] [mie] notifiche (di|del|della|dello|dei|delle) {tag}",
         ],
+        "pending_count": ["ho [delle] notifiche", "quante notifiche ho"],
+        "pending_read": ["leggi [tutte] [le] [mie] notifiche"],
+        "pending_critical": ["leggi [le] [mie] notifiche critiche"],
+        "pending_clear_one": ["cancella [la] notifica {name}"],
+        "pending_read_household": ["leggi [le] notifiche di casa"],
+        "pending_clear_household": ["cancella [le] notifiche di casa"],
+        "pending_snooze": ["posticipa [la] notifica {name} per {minutes} minuti", "posticipa [la] notifica {name}"],
+        "pending_ack": ["conferma [la] notifica {name}"],
+        "pending_clear_all": ["cancella [tutte] [le] [mie] notifiche"],
         "last": [
             "(qual è|qual era|quale è|quale era) [stata] (l'ultima|l ultima) notifica",
             "(dimmi|leggi|ripeti) (l'ultima|l ultima) notifica",
@@ -180,8 +206,22 @@ async def async_register_sentences(hass: HomeAssistant, engine: SupernotifyEngin
     async def action(run_variables: dict[str, Any], _context: HAContext | None = None) -> ScriptRunResult:
         trigger: dict[str, Any] = run_variables["trigger"]
         language, _, command = str(trigger["id"]).rpartition(".")
+        shared = bool(trigger.get("satellite_id") or trigger.get("device_id"))
+        speaker = None
+        if (
+            shared
+            and (command.startswith("pending_") or command == "last")
+            and any(r.voice_match_speaker for r in engine.inbox.people.people.values())
+        ):
+            speaker = await _lookup_speaker(hass, trigger.get("sentence"))
         response = await async_respond(
-            engine, command, trigger.get("slots", {}), _requester(trigger), language or DEFAULT_LANGUAGE
+            engine,
+            command,
+            trigger.get("slots", {}),
+            _requester(trigger),
+            language or DEFAULT_LANGUAGE,
+            shared=shared,
+            speaker=speaker,
         )
         return ScriptRunResult(conversation_response=response, service_response=None, variables={})
 
@@ -204,6 +244,22 @@ def _log(level: int, msg: str, **kwargs: Any) -> None:
     _LOGGER.log(level, "SUPERNOTIFY Sentences: %s", msg, **kwargs)
 
 
+async def _lookup_speaker(hass: HomeAssistant, sentence: str | None) -> str | None:
+    """Use the exact request text, never a slot, agent suggestion or last-speaker sensor."""
+    if not sentence or not hass.services.has_service("voice_match_speaker", "lookup"):
+        return None
+    try:
+        async with asyncio.timeout(2):
+            result = await hass.services.async_call(
+                "voice_match_speaker", "lookup", {"sentence": sentence}, blocking=True, return_response=True
+            )
+    except Exception:
+        _LOGGER.warning("SUPERNOTIFY Speaker lookup unavailable, using household reminders only")
+        return None
+    speaker = result.get("speaker") if isinstance(result, dict) else None
+    return speaker if isinstance(speaker, str) and speaker else None
+
+
 def _requester(trigger: dict[str, Any]) -> HAContext:
     """The context of the conversation, so notifications and snoozes are linked to who asked"""
     context: dict[str, Any] = (trigger.get("user_input") or {}).get("context") or {}
@@ -211,13 +267,34 @@ def _requester(trigger: dict[str, Any]) -> HAContext:
 
 
 async def async_respond(
-    engine: SupernotifyEngine, command: str, slots: dict[str, Any], context: HAContext, language: str = DEFAULT_LANGUAGE
+    engine: SupernotifyEngine,
+    command: str,
+    slots: dict[str, Any],
+    context: HAContext,
+    language: str = DEFAULT_LANGUAGE,
+    *,
+    shared: bool = False,
+    speaker: str | None = None,
 ) -> str:
     """Carry out a command, returning what to say back in the language of the sentence"""
     voice = Voice(language, await engine.context.hass_api.translations("common", language))
     if command == "notify":
         return await _notify(engine, str(slots.get("name", "")), str(slots.get("message", "")), context, voice)
-    if command == "last":
+    if command.startswith("pending_") or command == "last":
+        people = engine.inbox.people
+        # A satellite's account can belong to someone other than the speaker.
+        person = (
+            people.person_id_for_speaker(speaker or "") if shared else people.person_id_for_user_id(context.user_id)
+        )
+        if command.startswith("pending_"):
+            return _pending(engine, command, str(slots.get("name", "")), person, voice, str(slots.get("minutes", "")))
+        last = engine.last_notification
+        if (
+            last
+            and last.pending_for
+            and (person not in last.pending_for if isinstance(last.pending_for, list) else last.pending_for != person)
+        ):
+            return voice.say("no_last")
         return _last(engine, voice)
     if command == "help":
         return voice.say("help", url=HELP_URL)
@@ -421,3 +498,47 @@ def _why_not_sent(notification: Notification, voice: Voice) -> str:
         if voice.can_say(key):
             return voice.say(key)
     return ""
+
+
+def _pending(engine: SupernotifyEngine, command: str, name: str, person: str | None, voice: Voice, minutes: str) -> str:
+    """Read only the current audience. Never guess when spoken names coincide."""
+    inbox = engine.inbox
+    if command.endswith("_household"):
+        person = None
+    items = inbox.visible_for(person, "critical" if command == "pending_critical" else None)
+    if not items:
+        return voice.say("pending_empty")
+    if command == "pending_count":
+        if len(items) == 1:
+            return voice.say("pending_one")
+        return voice.say("pending_count", count=len(items))
+    if command in ("pending_read", "pending_read_household", "pending_critical"):
+        response = (
+            " ".join(
+                item.message.rstrip() + ("" if item.message.rstrip().endswith((".", "!", "?")) else ".")
+                for item in items
+            )
+            if len(items) > 1
+            else items[0].message
+        )
+        inbox.change(items, "read")
+        return response
+    if command in ("pending_clear_all", "pending_clear_household"):
+        eligible = [item for item in items if item.priority != PRIORITY_CRITICAL]
+        inbox.change(eligible, "dismissed")
+        return voice.say("pending_cleared", count=len(eligible), remaining=len(items) - len(eligible))
+    matches = [item for item in items if item.matches(name)]
+    if len(matches) != 1:
+        return voice.say("pending_unclear")
+    if command == "pending_snooze":
+        duration = None
+        if minutes:
+            number = _minutes(minutes).casefold()
+            number = {"five": "5", "ten": "10", "fifteen": "15", "thirty": "30", "dieci": "10"}.get(number, number)
+            if not number.isdecimal() or len(number) > 6 or not 1 <= int(number) <= 525600:
+                return voice.say("minutes_as_number")
+            duration = dt.timedelta(minutes=int(number))
+        inbox.snooze(matches, duration)
+        return voice.say("pending_snoozed")
+    inbox.change(matches, "acknowledged" if command == "pending_ack" else "dismissed")
+    return voice.say("pending_cleared", count=1, remaining=len(items) - 1)

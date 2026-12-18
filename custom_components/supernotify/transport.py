@@ -31,6 +31,7 @@ from custom_components.supernotify.target import Target, TargetEntityCategory
 
 from . import DOMAIN
 from .common import CallRecord
+from .pending import MOBILE_PREFIX
 from .const import (
     ATTR_ACTION,
     ATTR_ENABLED,
@@ -186,6 +187,8 @@ class Transport:
     def on_action_event(self, event: Event) -> None:
         """Snooze or silence notifications, where that's what the button pressed was for"""
         action: Any = event.data.get(ATTR_ACTION)
+        if isinstance(action, str) and action.startswith(MOBILE_PREFIX):
+            return  # The inbox handles its own revision-specific buttons.
         if isinstance(action, str) and action.startswith("SUPERNOTIFY_"):
             self.context.snoozer.handle_command_event(event, self.people_registry.enabled_recipients())
 

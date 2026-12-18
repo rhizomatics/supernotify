@@ -101,6 +101,7 @@ class Envelope(DupeCheckable):
         self.delivery: Delivery = delivery
         self._notification = notification
         self.notification_id = None
+        self.mobile_ack = False
         self.media = None
         self.action_groups = None
         self.priority = PRIORITY_MEDIUM
@@ -140,6 +141,7 @@ class Envelope(DupeCheckable):
         self.confirm_receipt: dict[str, Any] | None = None
         if notification:
             self.notification_id = notification.id
+            self.mobile_ack = notification._mobile_ack
             self.confirm_receipt = notification.confirm_receipt_for(delivery)
             self.media = self._supported_media(notification.media)
             self.action_groups = notification.action_groups
