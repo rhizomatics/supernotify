@@ -37,6 +37,7 @@ from homeassistant.helpers.template import Template
 from custom_components.supernotify import ARCHIVE_DIR, MEDIA_DIR, TEMPLATE_DIR
 
 from .compat import vol
+from .echomuse import CONF_ECHOMUSE, ROUTE
 from .const import (
     ACTION_LEVEL_ACTION,
     ACTION_LEVEL_NOTIFICATION,
@@ -177,6 +178,7 @@ from .const import (
     CONF_URI,
     CONF_URI_TEMPLATE,
     CONF_USER_ID,
+    CONF_VOICE_MATCH_SPEAKER,
     CONF_VOICE_OCCUPANCY,
     CONF_WAIT,
     CONF_WHEN,
@@ -475,6 +477,8 @@ RECIPIENT_SCHEMA = vol.All(
     vol.Schema({
         vol.Optional(CONF_PERSON): cv.entity_id,
         vol.Optional(CONF_USER_ID): cv.string,
+        vol.Optional(CONF_VOICE_MATCH_SPEAKER): cv.string,
+        vol.Optional(CONF_ECHOMUSE): ROUTE,
         vol.Optional(CONF_ALIAS): cv.string,
         vol.Optional(CONF_EMAIL): cv.string,
         vol.Optional(CONF_ENABLED, default=True): cv.boolean,
@@ -787,12 +791,24 @@ STRICT_ACTION_DATA_SCHEMA = vol.All(
 # buried in notify.supernotify's generic `data:` blob), but promoted to top-level fields so
 # services.yaml can attach a selector to each one for a typed, discoverable UI in Developer
 # Tools/the action picker, rather than one opaque object field.
+INBOX_DURATION = vol.All(cv.time_period, vol.Range(min=dt.timedelta(seconds=1), max=dt.timedelta(days=365)))
+
 NOTIFY_ACTION_SCHEMA = vol.All(
     cv.deprecated(key=ATTR_RECIPIENTS),  # deprecated v2.2.0
     _ACTION_DATA_FIELDS_SCHEMA.extend({
         vol.Optional(CONF_MESSAGE): cv.string,
         vol.Optional(CONF_TITLE): cv.string,
         vol.Optional(CONF_TARGET): ACTION_TARGET_SCHEMA,
+        vol.Optional("persistent"): cv.boolean,
+        vol.Optional("inbox_only"): cv.boolean,
+        vol.Optional("notification_id"): cv.string,
+        vol.Optional("pending_for"): vol.Any(str, [str]),
+        vol.Optional("remind_in"): cv.positive_time_period,
+        vol.Optional("reminder_delivery"): cv.string,
+        vol.Optional("default_snooze"): INBOX_DURATION,
+        vol.Optional("expires_in"): cv.positive_time_period,
+        vol.Optional("clear_on_read"): cv.boolean,
+        vol.Optional("mobile_ack"): cv.boolean,
         # pass-through data exempt from the legacy nested-data migration - see actions.py
         vol.Optional(ATTR_EXTRA_DATA): vol.Any(None, DATA_SCHEMA),
         # the target selector behind CONF_TARGET can only produce entity/device/area/floor/label

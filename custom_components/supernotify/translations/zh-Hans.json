@@ -15,7 +15,10 @@
         "logbook_error": "发送“{summary}”失败",
         "logbook_notified": "已通知“{summary}”",
         "logbook_via": "{message}（通过 {deliveries}）",
-        "live_end_unknown": "已结束，但未报告结束"
+        "live_end_unknown": "已结束，但未报告结束",
+        "pending_ack": "确认",
+        "pending_dismiss": "忽略",
+        "pending_snooze": "确认并稍后提醒"
     },
     "entity": {
         "binary_sensor": {
@@ -83,6 +86,27 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "确认通知",
+            "description": "使用指定的通知 ID 和调用方提供的可选信息触发 supernotify_acknowledged 事件。",
+            "fields": {
+                "notification_id": {
+                    "name": "通知 ID"
+                },
+                "person": {
+                    "name": "确认人"
+                },
+                "source": {
+                    "name": "来源"
+                },
+                "snooze": {
+                    "name": "确认并稍后提醒"
+                },
+                "snooze_for": {
+                    "name": "自定义延后时长"
+                }
+            }
+        },
         "reload": {
             "name": "重新加载",
             "description": "重新加载 Supernotify 服务。"
@@ -202,6 +226,36 @@
                 "delivery_control": {
                     "name": "推送控制",
                     "description": "推送名称、名称列表，或用于调整每个推送的映射，写法与 YAML 中的 delivery: 相同。与上面选择的推送合并，两处都有的推送以这里的形式为准。"
+                },
+                "persistent": {
+                    "name": "保留待处理状态"
+                },
+                "notification_id": {
+                    "name": "通知标识"
+                },
+                "pending_for": {
+                    "name": "接收者（household 或 person 实体）"
+                },
+                "expires_in": {
+                    "name": "有效期"
+                },
+                "clear_on_read": {
+                    "name": "阅读时确认"
+                },
+                "mobile_ack": {
+                    "name": "添加移动端按钮"
+                },
+                "default_snooze": {
+                    "name": "默认延后时长"
+                },
+                "reminder_delivery": {
+                    "name": "提醒发送渠道"
+                },
+                "remind_in": {
+                    "name": "在此时间后提醒"
+                },
+                "inbox_only": {
+                    "name": "仅存入收件箱"
                 }
             },
             "sections": {
@@ -216,6 +270,9 @@
                 "advanced": {
                     "name": "高级",
                     "description": "通知操作按钮、HTML 格式、调试跟踪及其他不常用的选项。"
+                },
+                "pending": {
+                    "name": "待处理通知"
                 }
             }
         },
@@ -562,6 +619,88 @@
                 "tracker": {
                     "name": "跟踪",
                     "description": "仅具有此设备、此 ID 或两者的实时活动 - 都未提供时为全部"
+                }
+            }
+        },
+        "get_pending_notifications": {
+            "name": "列出待处理通知",
+            "fields": {
+                "priority": {
+                    "name": "优先级",
+                    "description": "用于启用/禁用推送和场景，并在底层传输方式支持时映射到其自身的优先级/紧急标志（例如移动推送、SMTP、Telegram、Gotify、ntfy）。"
+                },
+                "include_snoozed": {
+                    "name": "包含已延后的通知"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "标记为已读",
+            "fields": {
+                "notification_id": {
+                    "name": "通知标识"
+                },
+                "revision": {
+                    "name": "当前版本（可选）"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "确认通知",
+            "fields": {
+                "notification_id": {
+                    "name": "通知标识"
+                },
+                "revision": {
+                    "name": "当前版本（可选）"
+                },
+                "snooze": {
+                    "name": "确认并稍后提醒"
+                },
+                "snooze_for": {
+                    "name": "自定义延后时长"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "忽略通知",
+            "fields": {
+                "notification_id": {
+                    "name": "通知标识"
+                },
+                "revision": {
+                    "name": "当前版本（可选）"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "忽略非紧急通知"
+        },
+        "get_notification_history": {
+            "name": "列出已处理的通知"
+        },
+        "snooze_notification": {
+            "name": "确认通知并稍后提醒",
+            "fields": {
+                "notification_id": {
+                    "name": "通知标识"
+                },
+                "revision": {
+                    "name": "当前版本（可选）"
+                },
+                "snooze_for": {
+                    "name": "自定义延后时长"
+                }
+            }
+        },
+        "resume_notification": {
+            "name": "恢复通知",
+            "fields": {
+                "notification_id": {
+                    "name": "通知标识"
+                },
+                "revision": {
+                    "name": "当前版本（可选）"
                 }
             }
         }
@@ -1058,7 +1197,8 @@
                         "enabled": "已启用",
                         "mobile_discovery": "移动设备发现",
                         "target": "目标",
-                        "custom_target": "自定义目标"
+                        "custom_target": "自定义目标",
+                        "voice_match_speaker": "Voice Match Speaker 说话人"
                     },
                     "data_description": {
                         "alias": "用于此收件人、代替人员名称的名称",
@@ -1067,9 +1207,28 @@
                         "enabled": "是否通知此收件人",
                         "mobile_discovery": "使用为此收件人新注册的移动应用设备",
                         "target": "作为此收件人通知的实体、设备、区域、楼层或标签，与 supernotify.notify 动作中相同",
-                        "custom_target": "选择器无法选择的目标，每行一个 - 电子邮件地址、电话号码，或 类别:值，例如 telegram_chat_id:12345。类别有：{categories}"
+                        "custom_target": "选择器无法选择的目标，每行一个 - 电子邮件地址、电话号码，或 类别:值，例如 telegram_chat_id:12345。类别有：{categories}",
+                        "voice_match_speaker": "填写在 Voice Match Speaker 中注册的准确名称，以便在共享语音终端上使用个人提醒。留空即可禁用。"
                     },
                     "sections": {
+                        "echomuse": {
+                            "name": "EchoMuse — 私人指示灯",
+                            "data": {
+                                "controller": "EchoMuse 控制器",
+                                "dots": "Dot 设备",
+                                "color": "个人颜色",
+                                "motion": "动态效果",
+                                "period": "灯环周期",
+                                "sound": "提示音",
+                                "volume": "音量",
+                                "frequency": "声音重复频率"
+                            },
+                            "data_description": {
+                                "controller": "这些设置适用于所有优先级。",
+                                "dots": "选择全部或指定的 Dot 设备。",
+                                "color": "留空时使用配置文件的颜色。周围的人都能看到。"
+                            }
+                        },
                         "delivery_overrides": {
                             "name": "高级 - 投递覆盖",
                             "data": {
@@ -1147,6 +1306,7 @@
                 }
             },
             "error": {
+                "invalid_echomuse": "请选择控制器及其对应的 Dot 设备。",
                 "person_or_user_required": "请选择人员或用户，或填写名称",
                 "invalid_custom_target": "自定义目标既不是电子邮件地址、电话号码，也不是值对其类别有效的 类别:值",
                 "invalid_delivery": "每项更改都需要投递名称，且只能有 enabled、target 和 data，data 不能使用 Supernotify 保留的键",

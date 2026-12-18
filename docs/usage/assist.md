@@ -36,7 +36,7 @@ Nothing is offered until you switch it on. In **Settings** > **Devices & service
 
 | Switch                   | What it gives                                                             |
 |--------------------------|---------------------------------------------------------------------------|
-| Action tools             | Send notifications, and snooze or silence them                            |
+| Action tools             | Send, snooze, silence and manage pending notifications                            |
 | Diagnostic tools         | Recent notifications, dry runs, current snoozes, and documentation lookup |
 | Built-in agent sentences | A few English and Italian [sentences](#built-in-agent-sentences) for the agent without AI |
 
@@ -58,6 +58,7 @@ Nothing is offered until you switch it on. In **Settings** > **Devices & service
 | Tool                                | Ask things like                                              |
 |-------------------------------------|--------------------------------------------------------------|
 | `supernotify__notify`               | "Tell everyone dinner is ready"                              |
+| `supernotify__pending`              | "Read my critical notifications"                             |
 | `supernotify__snooze`               | "Mute the doorbell camera alerts for an hour"                |
 | `supernotify__recent_notifications` | "Why didn't I get the washing machine alert?"                |
 | `supernotify__dry_run`              | "If the smoke alarm goes off, who gets told and how?"        |
@@ -137,6 +138,8 @@ Home Assistant's built-in [Conversation](https://www.home-assistant.io/integrati
 | "Turn my notifications back on"                          | Undoes the snooze or silence                  |
 | "Resume notifications for *driveway*"                    | Undoes the snooze or silence for *driveway*   |
 | "What was the last notification"                         | Says what it was, and what it was sent via, or why it wasn't sent |
+| "Read my notification" or "Read my notifications"                                 | Reads [pending notifications](pending.md) in priority order       |
+| "Clear the laundry notification"                        | Dismisses a single matching title or ID                           |
 | "How do I get help on Supernotify"                       | Gives a link to the [help page](../help/index.md) |
 
 "Tell", "notify" and "message" all work for notifying, as do "that" and "saying" before the message.

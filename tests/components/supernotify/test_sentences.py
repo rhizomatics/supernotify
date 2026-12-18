@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from hassil import is_match, parse_sentence
 from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -30,6 +31,28 @@ if TYPE_CHECKING:
 
 JEY_USER_ID = "jey-user-id"
 TRANSLATIONS_DIR = Path(__file__).parents[3] / "custom_components" / "supernotify" / "translations"
+
+
+@pytest.mark.parametrize("phrase", ["Check my notification", "Check my notifications"])
+def test_check_notifications_only_counts(phrase: str) -> None:
+    matches = [
+        command
+        for command, templates in SENTENCES["en"].items()
+        if any(is_match(phrase, parse_sentence(template)) is not None for template in templates)
+    ]
+    assert matches == ["pending_count"]
+
+
+def test_notification_read_forms() -> None:
+    """Whisper can drop the plural ending on notification."""
+    for command, phrases in {
+        "pending_read": ("Read my notification.", "Read my notifications", "Read all my pending notifications"),
+        "pending_critical": ("Read my critical notification", "Read my critical notifications"),
+    }.items():
+        patterns = [parse_sentence(template) for template in SENTENCES["en"][command]]
+        for phrase in phrases:
+            assert any(is_match(phrase, pattern) is not None for pattern in patterns), phrase
+        assert all(is_match("Dismiss my notification", pattern) is None for pattern in patterns)
 
 
 def _responses(language: str) -> dict[str, str]:

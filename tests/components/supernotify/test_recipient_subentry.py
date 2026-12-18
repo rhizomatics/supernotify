@@ -578,3 +578,19 @@ async def test_phone_paired_again_keeps_its_settings(hass: HomeAssistant) -> Non
     assert _recipients(entry)[0].data["mobile_devices"] == [
         {"device_id": phone.id, "mobile_app_id": PHONE_APP, "enabled": False}
     ]
+
+
+async def test_voice_match_profile(hass: HomeAssistant) -> None:
+    hass.states.async_set("person.bob", "home", {"friendly_name": "Bob"})
+    entry = await _entry(hass)
+    details = await _configure(hass, await _start(hass, entry), {"person": "person.bob"})
+    await _configure(hass, details, {"voice_match_speaker": "studio"})
+    await hass.async_block_till_done()
+    recipient = _recipients(entry)[0]
+    assert recipient.data["voice_match_speaker"] == "studio"
+    assert entry.runtime_data.inbox.people.person_id_for_speaker("studio") == "person.bob"
+    details = await _change_details(hass, entry, recipient.subentry_id)
+    await _configure(hass, details, {})
+    await hass.async_block_till_done()
+    assert "voice_match_speaker" not in _recipients(entry)[0].data
+    assert entry.runtime_data.inbox.people.person_id_for_speaker("studio") is None

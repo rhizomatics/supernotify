@@ -15,7 +15,10 @@
         "logbook_error": "nie udało się wysłać \"{summary}\"",
         "logbook_notified": "powiadomiono \"{summary}\"",
         "logbook_via": "{message} przez {deliveries}",
-        "live_end_unknown": "Zakończona, ale koniec nie został zgłoszony"
+        "live_end_unknown": "Zakończona, ale koniec nie został zgłoszony",
+        "pending_ack": "Potwierdź",
+        "pending_dismiss": "Odrzuć",
+        "pending_snooze": "Potwierdź i odłóż"
     },
     "entity": {
         "binary_sensor": {
@@ -83,6 +86,27 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "Potwierdź powiadomienie",
+            "description": "Wywołuje zdarzenie supernotify_acknowledged z podanym identyfikatorem i opcjonalnymi danymi wywołującego.",
+            "fields": {
+                "notification_id": {
+                    "name": "Identyfikator powiadomienia"
+                },
+                "person": {
+                    "name": "Osoba"
+                },
+                "source": {
+                    "name": "Źródło"
+                },
+                "snooze": {
+                    "name": "Potwierdź i odłóż"
+                },
+                "snooze_for": {
+                    "name": "Zmień czas odroczenia"
+                }
+            }
+        },
         "reload": {
             "name": "Przeładuj",
             "description": "Ponownie ładuje usługi Supernotify."
@@ -202,6 +226,36 @@
                 "delivery_control": {
                     "name": "Sterowanie dostarczeniem",
                     "description": "Nazwy dostarczeń, ich lista lub mapowanie do dostrojenia każdego dostarczenia, tak jak delivery: zapisano by w YAML. Łączone z dostarczeniami wybranymi powyżej; dostarczenie podane w obu przyjmuje postać stąd."
+                },
+                "persistent": {
+                    "name": "Zachowaj jako oczekujące"
+                },
+                "notification_id": {
+                    "name": "ID powiadomienia"
+                },
+                "pending_for": {
+                    "name": "Odbiorca (household lub encja person)"
+                },
+                "expires_in": {
+                    "name": "Wygasa po"
+                },
+                "clear_on_read": {
+                    "name": "Potwierdź po odczytaniu"
+                },
+                "mobile_ack": {
+                    "name": "Dodaj przyciski mobilne"
+                },
+                "default_snooze": {
+                    "name": "Domyślny czas odroczenia"
+                },
+                "reminder_delivery": {
+                    "name": "Kanał przypomnienia"
+                },
+                "remind_in": {
+                    "name": "Przypomnij po"
+                },
+                "inbox_only": {
+                    "name": "Tylko skrzynka odbiorcza"
                 }
             },
             "sections": {
@@ -216,6 +270,9 @@
                 "advanced": {
                     "name": "Zaawansowane",
                     "description": "Przyciski akcji powiadomień, formatowanie HTML, śledzenie debugowania i inne rzadziej używane opcje."
+                },
+                "pending": {
+                    "name": "Oczekujące powiadomienia"
                 }
             }
         },
@@ -562,6 +619,88 @@
                 "tracker": {
                     "name": "Śledzenie",
                     "description": "Tylko aktywności na żywo z tym urządzeniem, tym identyfikatorem lub oboma - wszystkie, jeśli nie podano żadnego"
+                }
+            }
+        },
+        "get_pending_notifications": {
+            "name": "Wyświetl oczekujące powiadomienia",
+            "fields": {
+                "priority": {
+                    "name": "Priorytet",
+                    "description": "Używany do włączania/wyłączania dostarczeń i scenariuszy oraz mapowany na własną flagę priorytetu/pilności bazowego transportu, jeśli jest obsługiwana (np. powiadomienia push mobilne, SMTP, Telegram, Gotify, ntfy)."
+                },
+                "include_snoozed": {
+                    "name": "Uwzględnij odłożone powiadomienia"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Oznacz jako przeczytane",
+            "fields": {
+                "notification_id": {
+                    "name": "ID powiadomienia"
+                },
+                "revision": {
+                    "name": "Bieżąca wersja (opcjonalnie)"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Potwierdź powiadomienie",
+            "fields": {
+                "notification_id": {
+                    "name": "ID powiadomienia"
+                },
+                "revision": {
+                    "name": "Bieżąca wersja (opcjonalnie)"
+                },
+                "snooze": {
+                    "name": "Potwierdź i odłóż"
+                },
+                "snooze_for": {
+                    "name": "Zmień czas odroczenia"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Odrzuć powiadomienie",
+            "fields": {
+                "notification_id": {
+                    "name": "ID powiadomienia"
+                },
+                "revision": {
+                    "name": "Bieżąca wersja (opcjonalnie)"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Odrzuć niekrytyczne powiadomienia"
+        },
+        "get_notification_history": {
+            "name": "Pokaż zakończone powiadomienia"
+        },
+        "snooze_notification": {
+            "name": "Potwierdź i odłóż powiadomienie",
+            "fields": {
+                "notification_id": {
+                    "name": "ID powiadomienia"
+                },
+                "revision": {
+                    "name": "Bieżąca wersja (opcjonalnie)"
+                },
+                "snooze_for": {
+                    "name": "Zmień czas odroczenia"
+                }
+            }
+        },
+        "resume_notification": {
+            "name": "Wznów powiadomienie",
+            "fields": {
+                "notification_id": {
+                    "name": "ID powiadomienia"
+                },
+                "revision": {
+                    "name": "Bieżąca wersja (opcjonalnie)"
                 }
             }
         }
@@ -1058,7 +1197,8 @@
                         "enabled": "Włączony",
                         "mobile_discovery": "Wykrywanie urządzeń mobilnych",
                         "target": "Cele",
-                        "custom_target": "Własne cele"
+                        "custom_target": "Własne cele",
+                        "voice_match_speaker": "Profil Voice Match Speaker"
                     },
                     "data_description": {
                         "alias": "Nazwa używana dla tego odbiorcy zamiast nazwy osoby",
@@ -1067,9 +1207,28 @@
                         "enabled": "Czy ten odbiorca jest w ogóle powiadamiany",
                         "mobile_discovery": "Używaj urządzeń aplikacji mobilnej nowo zarejestrowanych dla tego odbiorcy",
                         "target": "Encje, urządzenia, obszary, piętra lub etykiety powiadamiane jako ten odbiorca, jak w akcji supernotify.notify",
-                        "custom_target": "Cele, których selektor nie oferuje, po jednym w wierszu - adres e-mail, numer telefonu lub kategoria:wartość, np. telegram_chat_id:12345. Kategorie to: {categories}"
+                        "custom_target": "Cele, których selektor nie oferuje, po jednym w wierszu - adres e-mail, numer telefonu lub kategoria:wartość, np. telegram_chat_id:12345. Kategorie to: {categories}",
+                        "voice_match_speaker": "Dokładna nazwa z Voice Match Speaker dla osobistych przypomnień na wspólnych satelitach. Pozostaw puste, aby wyłączyć."
                     },
                     "sections": {
+                        "echomuse": {
+                            "name": "EchoMuse — Prywatne wskaźniki",
+                            "data": {
+                                "controller": "Kontroler EchoMuse",
+                                "dots": "Urządzenia Dot",
+                                "color": "Kolor osobisty",
+                                "motion": "Ruch",
+                                "period": "Cykl pierścienia",
+                                "sound": "Dźwięk",
+                                "volume": "Głośność",
+                                "frequency": "Częstotliwość dźwięku"
+                            },
+                            "data_description": {
+                                "controller": "Ustawienia dotyczą wszystkich priorytetów.",
+                                "dots": "Wybierz wszystkie lub wybrane urządzenia Dot.",
+                                "color": "Puste pole oznacza kolor profilu. Wszyscy mogą go zobaczyć."
+                            }
+                        },
                         "delivery_overrides": {
                             "name": "Zaawansowane - Zmiany dostarczeń",
                             "data": {
@@ -1147,6 +1306,7 @@
                 }
             },
             "error": {
+                "invalid_echomuse": "Wybierz kontroler i jego urządzenia Dot.",
                 "person_or_user_required": "Wybierz osobę lub użytkownika albo podaj nazwę",
                 "invalid_custom_target": "Własny cel nie jest adresem e-mail, numerem telefonu ani kategorią:wartością z poprawną dla kategorii wartością",
                 "invalid_delivery": "Każda zmiana wymaga nazwy dostarczenia i tylko enabled, target i data, przy czym data nie może używać klucza zarezerwowanego przez Supernotify",

@@ -51,6 +51,7 @@ from .const import (
     CONF_TEMPLATE_PATH,
     CONF_TRANSPORTS,
     DRY_RUN_LIVE,
+    EVENT_MOBILE_APP_NOTIFICATION_ACTION,
     EVENT_MOBILE_APP_NOTIFICATION_RECEIVED,
     EVENT_NOTIFICATION,
     MEDIA_MAX_SIZE_DEFAULT,
@@ -69,6 +70,7 @@ from .live import LiveTracker
 from .media_grab import MediaStorage
 from .model import ConditionVariables, SuppressionReason
 from .notification import Notification
+from .pending import MOBILE_PREFIX, Inbox, Pending
 from .people import PeopleRegistry, Recipient
 from .scenario import ScenarioRegistry
 from .schema import EnvelopeOutcome
@@ -167,6 +169,7 @@ class SupernotifyEngine:
             caller_templates=caller_templates,
         )
         # the live activities under way, kept apart from notifications, see live.py
+        self.inbox = Inbox(hass_api, people_registry, self._remind)
         self.live = LiveTracker(hass_api, people_registry, self.context.delivery_registry, self.context.snoozer)
 
     async def initialize(self) -> None:
@@ -184,6 +187,7 @@ class SupernotifyEngine:
         await self.context.media_storage.initialize(self.context.hass_api)
         await self.context.snoozer.initialize(self.context.hass_api)
         await self.live.initialize()
+        await self.inbox.initialize()
 
         # Every entity - switches, binary_sensors and counters - is a real platform entity, added
         # once this method returns (see __init__.py), and keeps its own state current
@@ -194,6 +198,7 @@ class SupernotifyEngine:
         }
         for (_transport_name, event_type), transport in action_events.items():
             self.context.hass_api.subscribe_event(event_type, transport.on_action_event)
+        self.context.hass_api.subscribe_event(EVENT_MOBILE_APP_NOTIFICATION_ACTION, self.on_pending_action)
         self.context.hass_api.subscribe_event(EVENT_MOBILE_APP_NOTIFICATION_RECEIVED, self.context.receipts.on_receipt)
         self.context.hass_api.subscribe_mobile_app_changes(
             self.on_mobile_app_change,
@@ -222,6 +227,7 @@ class SupernotifyEngine:
 
     def shutdown(self) -> None:
         self.context.receipts.abandon()
+        self.inbox.shutdown()
         self.live.shutdown()
         for scenario in self.context.scenario_registry.scenarios.values():
             scenario.unload_conditions()
@@ -242,6 +248,65 @@ class SupernotifyEngine:
     def failures(self) -> int:
         return self.failures_sensor.count
 
+    def keep_pending(
+        self,
+        pending: dict[str, Any],
+        revision: str,
+        message: str,
+        title: str | None,
+        priority: str,
+        *,
+        delivered: set[str] | None = None,
+    ) -> None:
+        """Share one lifecycle across standalone messages and successful live deliveries."""
+        now = dt_util.utcnow()
+        expiry = pending["expires_in"]
+        delay = pending["remind_in"]
+        route = pending["reminder_delivery"]
+        if route and delivered is not None and route not in delivered:
+            _LOGGER.warning("SUPERNOTIFY Skipping reminder route without a successful initial delivery")
+            route = None
+        self.inbox.put(
+            Pending(
+                notification_id=pending["notification_id"],
+                revision=revision,
+                message=message,
+                title=title or "",
+                priority=priority,
+                person=None,
+                created=now.isoformat(),
+                expires=(now + expiry).isoformat() if expiry else None,
+                clear_on_read=pending["clear_on_read"],
+                mobile_ack=pending["mobile_ack"],
+                default_snooze=(pending["default_snooze"] or self.context.snoozer.snooze_period).total_seconds(),
+                remind_at=(now + delay).isoformat() if delay and route else None,
+                reminder_delivery=route,
+            ),
+            pending["people"],
+        )
+
+    async def _remind(self, item: Pending) -> str | None:
+        """Re-use one successful route without exposing private content or creating a new inbox item."""
+        if item.reminder_delivery not in self.context.delivery_registry.enabled_deliveries:
+            return None
+        if item.person:
+            recipient = self.context.people_registry.people.get(item.person)
+            if recipient is None or not recipient.enabled:
+                return None
+        result = await self.async_send_message(
+            "A message is waiting.",
+            target=item.person,
+            reminder=item,
+            data={
+                "delivery": [item.reminder_delivery],
+                "priority": item.priority,
+                "delivery_selection": "fixed",
+                "force_resend": True,
+                "data": {"instance_id": item.notification_id},
+            },
+        )
+        return result.id if result and result.delivered else None
+
     async def async_send_message(
         self,
         message: str = "",
@@ -249,6 +314,8 @@ class SupernotifyEngine:
         target: list[str] | str | dict[str, Any] | None = None,
         context: HAContext | None = None,
         via_notify: str | None = None,
+        pending: dict[str, Any] | None = None,
+        reminder: Pending | None = None,
         **kwargs: Any,
     ) -> Notification | None:
         """Send a message via chosen transport, returning the notification, if one could be made
@@ -277,6 +344,14 @@ class SupernotifyEngine:
 
         try:
             notification = Notification(self.context, message, title, target, action_data=data, ha_context=context)
+            if pending:
+                notification.pending_for = pending["person"]
+                notification.pending_id = pending["notification_id"]
+                notification._mobile_ack = pending["mobile_ack"]
+            elif reminder:
+                notification.pending_for = reminder.person
+                notification.pending_id = reminder.notification_id
+                notification._mobile_ack = reminder.mobile_ack
             await notification.initialize()
             delivering = _DELIVERING.set(True)
             try:
@@ -319,6 +394,15 @@ class SupernotifyEngine:
             _LOGGER.warning("SUPERNOTIFY NULL Notification, %s", message)
         else:
             if notification.dry_run == DRY_RUN_LIVE:
+                if pending and notification.delivered:
+                    self.keep_pending(
+                        pending,
+                        notification.id,
+                        notification.message or message,
+                        title,
+                        notification.priority,
+                        delivered={e.delivery.name for e in notification.delivered_envelopes},
+                    )
                 self.last_notification = notification
                 self._record_delivery_outcomes(notification)
                 if not self.context.receipts.start(notification, self._async_no_receipt, self._async_tracking_done):
@@ -328,7 +412,9 @@ class SupernotifyEngine:
                     EVENT_NOTIFICATION,
                     {
                         "notification_id": notification.id,
-                        "summary": (notification._title or notification.message or "")[:100],
+                        "summary": ""
+                        if notification.pending_for
+                        else (notification._title or notification.message or "")[:100],
                         "outcome": str(notification.outcome()),
                         "deliveries": sorted({e.delivery.name for e in notification.delivered_envelopes}),
                     },
@@ -513,6 +599,12 @@ class SupernotifyEngine:
 
     def enquire_recipients(self) -> list[dict[str, Any]]:
         return [p.as_dict() for p in self.context.people_registry.people.values()]
+
+    @callback
+    def on_pending_action(self, event: Event) -> None:
+        action = event.data.get("action")
+        if isinstance(action, str) and action.startswith(MOBILE_PREFIX):
+            self.inbox.mobile_action(action.removeprefix(MOBILE_PREFIX), event.context)
 
     @callback
     async def on_mobile_app_change(self) -> None:

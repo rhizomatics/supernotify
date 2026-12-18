@@ -266,3 +266,17 @@ async def test_telegram_keyboard_skips_notification_level_action(caplog: pytest.
     ])
     assert keyboard == [[["Open the gate", "OPEN_GATE"]]]
     assert "skipped" not in caplog.text
+
+
+async def test_pending_mobile_buttons(fixture: TestingContext) -> None:
+    notification = Notification(fixture, "Laundry", action_data={})
+    notification._mobile_ack = True
+    await notification.initialize()
+    await notification.deliver()
+    envelope = notification.deliveries["mobile_push"][EnvelopeOutcome.SUCCESS][0]  # type:ignore[index]
+    actions = envelope.calls[0].action_data["data"]["actions"]  # type:ignore[index,union-attr]
+    assert actions == [
+        {"title": "Acknowledge", "action": f"SUPERNOTIFY_PENDING_acknowledged_{notification.id}"},
+        {"title": "Acknowledge & snooze", "action": f"SUPERNOTIFY_PENDING_snooze_{notification.id}"},
+        {"title": "Dismiss", "action": f"SUPERNOTIFY_PENDING_dismissed_{notification.id}"},
+    ]

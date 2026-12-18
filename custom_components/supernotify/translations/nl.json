@@ -15,7 +15,10 @@
         "logbook_error": "kon \"{summary}\" niet verzenden",
         "logbook_notified": "heeft \"{summary}\" gemeld",
         "logbook_via": "{message} (via {deliveries})",
-        "live_end_unknown": "Geëindigd, maar het einde is niet gemeld"
+        "live_end_unknown": "Geëindigd, maar het einde is niet gemeld",
+        "pending_ack": "Bevestigen",
+        "pending_dismiss": "Negeren",
+        "pending_snooze": "Bevestigen en uitstellen"
     },
     "entity": {
         "binary_sensor": {
@@ -83,6 +86,27 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "Melding bevestigen",
+            "description": "Activeert supernotify_acknowledged met de opgegeven meldings-ID en eventuele aanvullende gegevens van de aanroeper.",
+            "fields": {
+                "notification_id": {
+                    "name": "Meldings-ID"
+                },
+                "person": {
+                    "name": "Persoon"
+                },
+                "source": {
+                    "name": "Bron"
+                },
+                "snooze": {
+                    "name": "Bevestigen en uitstellen"
+                },
+                "snooze_for": {
+                    "name": "Uitstelduur aanpassen"
+                }
+            }
+        },
         "reload": {
             "name": "Herladen",
             "description": "Herlaadt Supernotify-diensten."
@@ -202,6 +226,36 @@
                 "delivery_control": {
                     "name": "Bezorgingsbeheer",
                     "description": "Bezorgingsnamen, een lijst daarvan of een mapping om elke bezorging af te stemmen, zoals delivery: in YAML geschreven zou worden. Samengevoegd met de hierboven gekozen bezorgingen; een bezorging die in beide staat, krijgt de vorm van hier."
+                },
+                "persistent": {
+                    "name": "Open laten"
+                },
+                "notification_id": {
+                    "name": "Meldings-ID"
+                },
+                "pending_for": {
+                    "name": "Ontvanger (household of person-entiteit)"
+                },
+                "expires_in": {
+                    "name": "Verloopt na"
+                },
+                "clear_on_read": {
+                    "name": "Bevestigen bij lezen"
+                },
+                "mobile_ack": {
+                    "name": "Mobiele knoppen toevoegen"
+                },
+                "default_snooze": {
+                    "name": "Standaard uitstelduur"
+                },
+                "reminder_delivery": {
+                    "name": "Bezorgkanaal voor herinneringen"
+                },
+                "remind_in": {
+                    "name": "Herinneren na"
+                },
+                "inbox_only": {
+                    "name": "Alleen in postvak plaatsen"
                 }
             },
             "sections": {
@@ -216,6 +270,9 @@
                 "advanced": {
                     "name": "Geavanceerd",
                     "description": "Actieknoppen voor meldingen, HTML-opmaak, debug-tracering en andere minder gebruikte opties."
+                },
+                "pending": {
+                    "name": "Openstaande meldingen"
                 }
             }
         },
@@ -562,6 +619,88 @@
                 "tracker": {
                     "name": "Koppeling",
                     "description": "Alleen de live-activiteiten met dit apparaat, dit kenmerk, of beide - alle als geen van beide is opgegeven"
+                }
+            }
+        },
+        "get_pending_notifications": {
+            "name": "Openstaande meldingen tonen",
+            "fields": {
+                "priority": {
+                    "name": "Prioriteit",
+                    "description": "Gebruikt om bezorgingen en scenario's in/uit te schakelen, en indien ondersteund toegewezen aan de eigen prioriteits-/urgentievlag van het onderliggende transport (bijv. mobiele push, SMTP, Telegram, Gotify, ntfy)."
+                },
+                "include_snoozed": {
+                    "name": "Uitgestelde meldingen opnemen"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Als gelezen markeren",
+            "fields": {
+                "notification_id": {
+                    "name": "Meldings-ID"
+                },
+                "revision": {
+                    "name": "Huidige versie (optioneel)"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Melding bevestigen",
+            "fields": {
+                "notification_id": {
+                    "name": "Meldings-ID"
+                },
+                "revision": {
+                    "name": "Huidige versie (optioneel)"
+                },
+                "snooze": {
+                    "name": "Bevestigen en uitstellen"
+                },
+                "snooze_for": {
+                    "name": "Uitstelduur aanpassen"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Melding negeren",
+            "fields": {
+                "notification_id": {
+                    "name": "Meldings-ID"
+                },
+                "revision": {
+                    "name": "Huidige versie (optioneel)"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Niet-kritieke meldingen negeren"
+        },
+        "get_notification_history": {
+            "name": "Afgehandelde meldingen tonen"
+        },
+        "snooze_notification": {
+            "name": "Melding bevestigen en uitstellen",
+            "fields": {
+                "notification_id": {
+                    "name": "Meldings-ID"
+                },
+                "revision": {
+                    "name": "Huidige versie (optioneel)"
+                },
+                "snooze_for": {
+                    "name": "Uitstelduur aanpassen"
+                }
+            }
+        },
+        "resume_notification": {
+            "name": "Melding hervatten",
+            "fields": {
+                "notification_id": {
+                    "name": "Meldings-ID"
+                },
+                "revision": {
+                    "name": "Huidige versie (optioneel)"
                 }
             }
         }
@@ -1058,7 +1197,8 @@
                         "enabled": "Ingeschakeld",
                         "mobile_discovery": "Detectie van mobiele apparaten",
                         "target": "Doelen",
-                        "custom_target": "Aangepaste doelen"
+                        "custom_target": "Aangepaste doelen",
+                        "voice_match_speaker": "Voice Match Speaker-profiel"
                     },
                     "data_description": {
                         "alias": "Naam voor deze ontvanger in plaats van die van de persoon",
@@ -1067,9 +1207,28 @@
                         "enabled": "Of deze ontvanger überhaupt een melding krijgt",
                         "mobile_discovery": "Mobiele-app-apparaten gebruiken die nieuw voor deze ontvanger zijn geregistreerd",
                         "target": "Entiteiten, apparaten, ruimtes, verdiepingen of labels om als deze ontvanger te melden, zoals in de actie supernotify.notify",
-                        "custom_target": "Doelen die de kiezer niet biedt, één per regel - een e-mailadres, een telefoonnummer of categorie:waarde, zoals telegram_chat_id:12345. De categorieën zijn: {categories}"
+                        "custom_target": "Doelen die de kiezer niet biedt, één per regel - een e-mailadres, een telefoonnummer of categorie:waarde, zoals telegram_chat_id:12345. De categorieën zijn: {categories}",
+                        "voice_match_speaker": "De exacte naam in Voice Match Speaker voor persoonlijke herinneringen op gedeelde satellieten. Laat leeg om uit te schakelen."
                     },
                     "sections": {
+                        "echomuse": {
+                            "name": "EchoMuse — Privé-indicatoren",
+                            "data": {
+                                "controller": "EchoMuse-controller",
+                                "dots": "Dot-apparaten",
+                                "color": "Persoonlijke kleur",
+                                "motion": "Beweging",
+                                "period": "Ringcyclus",
+                                "sound": "Geluid",
+                                "volume": "Geluidssterkte",
+                                "frequency": "Geluidsfrequentie"
+                            },
+                            "data_description": {
+                                "controller": "De instellingen gelden voor alle prioriteiten.",
+                                "dots": "Selecteer alle Dots of afzonderlijke apparaten.",
+                                "color": "Laat leeg voor de profielkleur. Iedereen kan de kleur zien."
+                            }
+                        },
                         "delivery_overrides": {
                             "name": "Geavanceerd - Leveringsaanpassingen",
                             "data": {
@@ -1147,6 +1306,7 @@
                 }
             },
             "error": {
+                "invalid_echomuse": "Kies een controller en de bijbehorende Dots.",
                 "person_or_user_required": "Kies een persoon of een gebruiker, of geef een naam",
                 "invalid_custom_target": "Een aangepast doel is geen e-mailadres, telefoonnummer of categorie:waarde met een geldige waarde voor de categorie",
                 "invalid_delivery": "Elke wijziging heeft een leveringsnaam nodig, en alleen enabled, target en data, waarbij data geen door Supernotify gereserveerde sleutel mag gebruiken",

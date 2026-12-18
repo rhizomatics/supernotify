@@ -143,6 +143,10 @@ def _original_trace() -> dict[str, str] | None:
 
 
 class Notification(ArchivableObject):
+    pending_for: str | list[str] | None = None
+    pending_id: str | None = None
+    _mobile_ack: bool = False
+
     def __init__(
         self,
         context: Context,
@@ -363,6 +367,7 @@ class Notification(ArchivableObject):
             self.actions,
             self.action_groups,
             self.source,
+            notification_id=self.id,
         )  # requires occupancy first
 
         enabled_scenario_names: list[str] = list(self.applied_scenario_names) or []

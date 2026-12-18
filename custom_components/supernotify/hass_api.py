@@ -501,6 +501,10 @@ class HomeAssistantAPI:
             _LOGGER.warning("SUPERNOTIFY Unable to load storage %s: %s", key, e)
             return None
 
+    async def async_save_storage(self, key: str, data: list[dict[str, Any]]) -> None:
+        """Wait for the snapshot when a timer is about to cause an external side effect."""
+        await self._store(key, 1).async_save(data)
+
     def save_storage(self, key: str, data: Any, version: int = 1) -> None:  # ruff: ignore[any-type]
         """Persist integration state to Home Assistant's .storage/ area, via HA's own Store
         helper. Fire-and-forget: the write happens in a tracked background task rather than

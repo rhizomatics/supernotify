@@ -1,4 +1,25 @@
 reload:
+acknowledge:
+  fields:
+    notification_id:
+      required: true
+      example: "01MA0AEEWJ0XBSGKAAPAZKRJ59"
+      selector:
+        text:
+    person:
+      selector:
+        entity:
+          domain: person
+    source:
+      example: "mobile_app"
+      selector:
+        text:
+    snooze:
+      selector:
+        boolean:
+    snooze_for:
+      selector:
+        duration:
 notify:
   fields:
     message:
@@ -29,6 +50,43 @@ notify:
             - medium
             - low
             - minimum
+    pending:
+      collapsed: true
+      fields:
+        inbox_only:
+          selector:
+            boolean:
+        persistent:
+          selector:
+            boolean:
+        notification_id:
+          example: laundry_finished
+          selector:
+            text:
+        pending_for:
+          example: household
+          selector:
+            text:
+              multiple: true
+        default_snooze:
+          selector:
+            duration:
+        reminder_delivery:
+          example: office_mail
+          selector:
+            text:
+        remind_in:
+          selector:
+            duration:
+        expires_in:
+          selector:
+            duration:
+        clear_on_read:
+          selector:
+            boolean:
+        mobile_ack:
+          selector:
+            boolean:
     delivery:
       example: "email"
       selector:
@@ -524,3 +582,70 @@ live_status:
           example: 01JF8Z6T3R7Q9W2E4N5M6K8P0A
           selector:
             text:
+
+get_notification_history:
+get_pending_notifications:
+  fields:
+    include_snoozed:
+      selector:
+        boolean:
+    priority:
+      selector:
+        select:
+          translation_key: priority
+          options: [critical, high, medium, low, minimum]
+mark_notification_read:
+  fields:
+    notification_id:
+      required: true
+      selector:
+        text:
+    revision:
+      selector:
+        text:
+acknowledge_notification:
+  fields:
+    notification_id:
+      required: true
+      selector:
+        text:
+    revision:
+      selector:
+        text:
+    snooze:
+      selector:
+        boolean:
+    snooze_for:
+      selector:
+        duration:
+dismiss_notification:
+  fields:
+    notification_id:
+      required: true
+      selector:
+        text:
+    revision:
+      selector:
+        text:
+snooze_notification:
+  fields:
+    notification_id:
+      required: true
+      selector:
+        text:
+    revision:
+      selector:
+        text:
+    snooze_for:
+      selector:
+        duration:
+resume_notification:
+  fields:
+    notification_id:
+      required: true
+      selector:
+        text:
+    revision:
+      selector:
+        text:
+dismiss_all_notifications:

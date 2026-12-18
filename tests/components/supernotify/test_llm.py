@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     )
 
 ALICE_USER_ID = "alice-user-id"
-ACTION_TOOLS = {"supernotify__notify", "supernotify__snooze"}
+ACTION_TOOLS = {"supernotify__pending", "supernotify__notify", "supernotify__snooze"}
 DIAGNOSTIC_TOOLS = {
     "supernotify__recent_notifications",
     "supernotify__dry_run",
@@ -548,3 +548,39 @@ async def test_unsnooze_undoes_both_global_snoozes(hass: HomeAssistant) -> None:
     await _call(hass, "supernotify__snooze", {"action": "unsnooze"})
 
     assert [s.target for s in engine.context.snoozer.snoozes.values()] == ["generic"]
+
+
+async def test_pending_tool(hass: HomeAssistant) -> None:
+    await _setup(hass)
+    tool = "supernotify__pending"
+    for key, person in (("private", "person.alice"), ("public", "household")):
+        await hass.services.async_call(
+            "supernotify",
+            "notify",
+            {"message": key, "persistent": True, "pending_for": person, "notification_id": key},
+            blocking=True,
+        )
+    assert (await _call(hass, tool, {"operation": "list"}))["count"] == 1
+    assert (await _call(hass, tool, {"operation": "read"}, ALICE_USER_ID))["count"] == 2
+    assert not (await _call(hass, tool, {"operation": "dismiss"}))["success"]
+    assert (await _call(hass, tool, {"operation": "acknowledge", "notification_id": "private"}))["count"] == 0
+    assert (await _call(hass, tool, {"operation": "dismiss_all"}))["count"] == 1
+
+
+async def test_pending_archive_keeps_history_and_audience(hass: HomeAssistant, tmp_path: Path) -> None:
+    await _setup(hass, archive_path=tmp_path)
+    await hass.services.async_call(
+        "supernotify",
+        "notify",
+        {"message": "private", "persistent": True, "pending_for": "person.alice", "notification_id": "mail"},
+        blocking=True,
+    )
+    assert (
+        await _call(
+            hass, "supernotify__pending", {"operation": "acknowledge", "notification_id": "mail"}, ALICE_USER_ID
+        )
+    )["count"] == 1
+    await hass.async_block_till_done()
+    assert not (await _call(hass, "supernotify__recent_notifications", {}))["result"]["notifications"]
+    history = (await _call(hass, "supernotify__recent_notifications", {}, ALICE_USER_ID))["result"]["notifications"]
+    assert [n["message"] for n in history] == ["private"]

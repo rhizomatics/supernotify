@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import logging
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import CONF_NAME, SERVICE_RELOAD, Platform
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
     type SupernotifyConfigEntry = ConfigEntry[SupernotifyEngine]
 
 DOMAIN = "supernotify"
+INBOX_URL = "/supernotify/inbox.js"
 
 TEMPLATE_DIR: str = "supernotify/templates"
 MEDIA_DIR: str = "media/supernotify"
@@ -106,6 +108,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .delivery_editor import async_register_commands
 
     async_register_commands(hass)
+
+    if "frontend" in hass.config.components:
+        from homeassistant.components.http import StaticPathConfig
+
+        await hass.http.async_register_static_paths([
+            StaticPathConfig(INBOX_URL, str(Path(__file__).with_name("inbox.js")), False)
+        ])
+        hass.data[DOMAIN]["inbox_panel"] = True
 
     if not hass.config_entries.async_entries(DOMAIN):
         from homeassistant.config_entries import SOURCE_IMPORT
@@ -391,6 +401,7 @@ def _async_remove_legacy_default_entities(hass: HomeAssistant) -> None:
 async def async_setup_entry(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> bool:
     from .actions import async_describe_configured_names
     from .const import CONF_LLM_TOOLS, CONF_SENTENCE_COMMANDS
+    from .echomuse import attach as attach_echomuse
     from .engine import build_supernotify_engine
     from .notification import set_version
     from .notify import SuperNotificationService
@@ -436,12 +447,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: SupernotifyConfigEntry) 
     # The supernotify.* actions only act once setup is complete and the entry is loaded, so after
     # the counter sensors have restored their last values, and nothing is counted before then and lost
     await async_describe_configured_names(hass, engine)
+    attach_echomuse(hass, entry)
 
     if entry.options.get(CONF_LLM_TOOLS, {}).get(CONF_SENTENCE_COMMANDS):
         from .sentences import async_register_sentences
 
         if remove_sentences := await async_register_sentences(hass, engine):
             entry.async_on_unload(remove_sentences)
+
+    if hass.data.get(DOMAIN, {}).get("inbox_panel"):
+        from homeassistant.components import frontend, panel_custom
+
+        await panel_custom.async_register_panel(
+            hass,
+            "supernotify-inbox",
+            "supernotify-inbox",
+            sidebar_title="Supernotify",
+            sidebar_icon="mdi:inbox-multiple",
+            module_url=INBOX_URL,
+        )
+        entry.async_on_unload(lambda: frontend.async_remove_panel(hass, "supernotify-inbox"))
 
     ## Legacy Notification Service set-up
 
