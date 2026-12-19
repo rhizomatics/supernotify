@@ -832,26 +832,25 @@ async def test_translations_in_configured_language(hass: HomeAssistant) -> None:
     assert strings["component.supernotify.common.snooze_camera_title"] == "Posticipa le notifiche da {camera}"
 
 
-def test_smtp_recipients_maps_addresses_to_notify_entities(hass: HomeAssistant) -> None:
-    from homeassistant.config_entries import ConfigSubentryData
+def test_config_entry_entities_by_unique_id(hass: HomeAssistant) -> None:
+    from homeassistant.config_entries import ConfigEntryDisabler
     from homeassistant.helpers import entity_registry as er
 
     from tests.components.supernotify.ha_testing import MockConfigEntry
 
-    entry = MockConfigEntry(
-        domain="smtp",
-        subentries_data=[
-            ConfigSubentryData(data={}, subentry_type="recipient", title="Alice", unique_id="alice@example.com"),
-            ConfigSubentryData(data={}, subentry_type="recipient", title="Bob", unique_id="bob@example.com"),
-        ],
-    )
-    entry.add_to_hass(hass)
-    er.async_get(hass).async_get_or_create(
-        "notify", "smtp", f"{entry.entry_id}_alice@example.com", config_entry=entry, suggested_object_id="alice"
-    )
+    entry = MockConfigEntry(domain="smtp")
+    disabled = MockConfigEntry(domain="smtp", disabled_by=ConfigEntryDisabler.USER)
+    registry = er.async_get(hass)
+    for e in (entry, disabled):
+        e.add_to_hass(hass)
+        registry.async_get_or_create("notify", "smtp", f"{e.entry_id}_mail", config_entry=e, suggested_object_id="mail")
+    registry.async_get_or_create("sensor", "smtp", "sent", config_entry=entry)
 
-    # Bob has no notify entity yet, so can't be sent to
-    assert HomeAssistantAPI(hass).smtp_recipients() == {"alice@example.com": "notify.alice"}
+    # neither the sensor nor the disabled entry
+    ((found, entities),) = HomeAssistantAPI(hass).config_entry_entities("smtp", "notify")
+    assert found is entry
+    assert entities == {f"{entry.entry_id}_mail": "notify.mail"}
+    assert HomeAssistantAPI(hass).config_entry_entities("email_notifier", "notify") == []
 
 
 def test_media_dirs(hass: HomeAssistant) -> None:

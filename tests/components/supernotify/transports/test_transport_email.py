@@ -44,6 +44,7 @@ from custom_components.supernotify.envelope import Envelope
 from custom_components.supernotify.model import SuppressionReason, Target
 from custom_components.supernotify.notification import Notification
 from custom_components.supernotify.schema import TRANSPORT_SCHEMA
+from custom_components.supernotify.transports import email as email_transport
 from custom_components.supernotify.transports.email import (
     EMAIL_OPTION_MODE_DIRECT,
     EMAIL_OPTION_MODE_HA_SMTP,
@@ -1263,6 +1264,29 @@ async def test_missing_attachment_is_left_out(tmp_path: object) -> None:
     assert len(msg.get_payload()) == 1  # type: ignore[arg-type]  # only the text, no attachment
 
 
+def test_smtp_recipients_maps_addresses_to_notify_entities(hass: HomeAssistant) -> None:
+    from homeassistant.config_entries import ConfigSubentryData
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.supernotify.hass_api import HomeAssistantAPI
+    from tests.components.supernotify.ha_testing import MockConfigEntry
+
+    entry = MockConfigEntry(
+        domain="smtp",
+        subentries_data=[
+            ConfigSubentryData(data={}, subentry_type="recipient", title="Alice", unique_id="alice@example.com"),
+            ConfigSubentryData(data={}, subentry_type="recipient", title="Bob", unique_id="bob@example.com"),
+        ],
+    )
+    entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        "notify", "smtp", f"{entry.entry_id}_alice@example.com", config_entry=entry, suggested_object_id="alice"
+    )
+
+    # Bob has no notify entity yet, so can't be sent to
+    assert email_transport.smtp_recipients(HomeAssistantAPI(hass)) == {"alice@example.com": "notify.alice"}
+
+
 async def _sent_by_smtp_send_message(
     hass: HomeAssistant, targets: list[str], action_data: dict | None = None, legacy_action: bool = False
 ) -> tuple[list[ServiceCall], Envelope]:
@@ -1284,7 +1308,7 @@ async def _sent_by_smtp_send_message(
     notification = Notification(ctx, message="hello there", title="testing", action_data=action_data)
     await notification.initialize()
     envelope = Envelope(Delivery("mail", ctx.delivery_config("mail"), uut), notification, target=Target(targets))
-    with patch.object(ctx.hass_api, "smtp_recipients", return_value={"alice@example.com": "notify.alice"}):
+    with patch.object(email_transport, "smtp_recipients", return_value={"alice@example.com": "notify.alice"}):
         await uut.deliver(envelope)
     await hass.async_block_till_done()
     return calls, envelope

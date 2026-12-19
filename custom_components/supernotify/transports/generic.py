@@ -92,6 +92,8 @@ class GenericTransport(Transport):
     """Call any service, including non-notify ones, like switch.turn_on or a rest_command"""
 
     name = TRANSPORT_GENERIC
+    action_configured = True
+    any_target = True
     declared_options: ClassVar[list[DeliveryOption]] = [
         DeliveryOption(
             OPTION_RAW, "Don't apply domain specific data handling and pruning rules", value_type=cv.boolean

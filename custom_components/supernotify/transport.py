@@ -141,6 +141,8 @@ class Transport:
     # a transport sending only through an action the configuration names, with no way of finding one itself,
     # whose standard delivery is the transport's own when its `delivery_defaults` has an action
     action_configured: ClassVar[bool] = False
+    # whether its deliveries can be sent any kind of target, so one can be chosen to notify a recipient's device
+    any_target: ClassVar[bool] = False
     # whether it makes its own network connection, set up by its `connection` configuration
     uses_connection: ClassVar[bool] = False
 
