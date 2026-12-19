@@ -78,6 +78,7 @@ from .device import ATTR_APP_VERSION, ATTR_OS_NAME, ATTR_OS_VERSION, MOBILE_APP_
 from .model import ConditionVariables, SelectionRule
 
 if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.helpers.device_registry import DeviceEntry, DeviceRegistry
 
 
@@ -732,25 +733,29 @@ class HomeAssistantAPI:
             _LOGGER.warning("SUPERNOTIFY Unable to find service for %s, module %s : %s", domain, module, e)
         return None
 
-    def smtp_recipients(self) -> dict[str, str]:
-        """E-mail address of each recipient set up in Home Assistant's SMTP integration, to its notify entity"""
-        recipients: dict[str, str] = {}
+    def config_entry_entities(self, integration: str, entity_domain: str) -> list[tuple[ConfigEntry, dict[str, str]]]:
+        """Each enabled config entry of an integration, with the entity id of each of its entities in this domain,
+        such as `notify`, by the unique id the integration gave it"""
         registry: er.EntityRegistry | None = self.entity_registry()
         if registry is None or not self.hass_avail("config_entries"):
-            return recipients
+            return []
         try:
-            for entry in self._hass.config_entries.async_entries("smtp", include_ignore=False, include_disabled=False):
-                for subentry in entry.subentries.values():
-                    # the smtp integration gives each recipient's notify entity the unique id `<entry id>_<address>`
-                    if subentry.unique_id and (
-                        entity_id := registry.async_get_entity_id(
-                            "notify", "smtp", f"{entry.entry_id}_{subentry.unique_id}"
-                        )
-                    ):
-                        recipients[subentry.unique_id] = entity_id
+            return [
+                (
+                    entry,
+                    {
+                        e.unique_id: e.entity_id
+                        for e in er.async_entries_for_config_entry(registry, entry.entry_id)
+                        if e.domain == entity_domain and e.platform == integration
+                    },
+                )
+                for entry in self._hass.config_entries.async_entries(
+                    integration, include_ignore=False, include_disabled=False
+                )
+            ]
         except Exception as e:
-            _LOGGER.warning("SUPERNOTIFY Unable to find SMTP recipients: %s", e)
-        return recipients
+            _LOGGER.warning("SUPERNOTIFY Unable to find %s entities of %s: %s", entity_domain, integration, e)
+            return []
 
     @property
     def media_dirs(self) -> dict[str, str]:
