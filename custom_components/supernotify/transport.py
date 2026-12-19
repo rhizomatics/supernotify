@@ -78,6 +78,7 @@ def default_inclusion(
 
 if TYPE_CHECKING:
     from anyio import Path
+    from homeassistant.core import Context as HomeAssistantContext
     from homeassistant.core import Event
     from homeassistant.helpers.typing import ConfigType
 
@@ -303,6 +304,26 @@ class Transport:
             return True
         _LOGGER.warning("SUPERNOTIFY %s: action must be a notify.* service, got: %r", self.name, action)
         return False
+
+    @classmethod
+    def live_capable(cls, os_name: str | None, os_version: str | None) -> bool:
+        """Whether a device can show a live activity, for a transport with the LIVE feature"""
+        return False
+
+    async def send_live(
+        self,
+        targets: list[str],
+        key: str,
+        content: dict[str, Any],
+        context: HomeAssistantContext | None = None,
+        final: bool = False,
+    ) -> None:
+        """Show a live activity on these targets, or update it in place, for a transport with the LIVE feature"""
+        raise NotImplementedError
+
+    async def clear_live(self, targets: list[str], key: str, context: HomeAssistantContext | None = None) -> None:
+        """Take a live activity off these targets, for a transport with the LIVE feature"""
+        raise NotImplementedError
 
     async def safe_grab_image(self, envelope: Envelope) -> Path | None:
         """The notification's image, or None, a failure to get one not stopping the delivery"""
