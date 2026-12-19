@@ -12,7 +12,6 @@ import asyncio
 import datetime as dt
 import hashlib
 import logging
-import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Final
@@ -35,6 +34,7 @@ if TYPE_CHECKING:
     from .hass_api import HomeAssistantAPI
     from .people import PeopleRegistry
     from .snoozer import Snoozer
+    from .transport import Transport
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -53,12 +53,6 @@ CLOSED_KEEP: Final[dt.timedelta] = dt.timedelta(hours=4)
 START_SETTLE: Final[dt.timedelta] = dt.timedelta(seconds=180)
 # the least wait for a timer restored after a restart, so the mobile app is set up again before anything is sent
 RESTORE_DELAY: Final[float] = 60
-# the Android notification channel, whose sound and importance are fixed when the phone first sees it
-ANDROID_CHANNEL: Final[str] = "Live updates"
-# shown on the Android status bar chip in place of the time left, so kept short
-PROGRESS_CHIP: Final[str] = "{progress}%"
-# iOS from this version can be sent a Live Activity by the Companion App
-IOS_MIN_VERSION: Final[tuple[int, ...]] = (17, 2)
 
 # what a live activity is about, a device, which Home Assistant keeps unique, a free form id the caller keeps unique,
 # or both, for more than one on a device
@@ -88,32 +82,6 @@ class EndReason(StrEnum):
     ENDED = "ended"
     # nothing heard within its stale timeout
     STALE = "stale"
-
-
-def _version(os_version: str | None) -> tuple[int, ...] | None:
-    if not os_version:
-        return None
-    parts: list[int] = []
-    for part in os_version.split("."):
-        digits = re.match(r"\d+", part)
-        if not digits:
-            break
-        parts.append(int(digits.group()))
-    return tuple(parts) or None
-
-
-def live_capable(os_name: str | None, os_version: str | None) -> bool:
-    """Whether a device can show a live activity, from what its Companion App registered.
-
-    Android 16 shows a Live Update, and older versions an ordinary notification with a bar, updated in place,
-    which is an acceptable fallback. iPhones and iPads from iOS 17.2, and Macs, show a Live Activity."""
-    name = (os_name or "").lower()
-    if name == "android" or name == "macos":
-        return True
-    if name in ("ios", "ipados"):
-        version = _version(os_version)
-        return version is not None and version >= IOS_MIN_VERSION
-    return False
 
 
 def tracker_key(tracker_device_id: str | None, tracker_id: str | None) -> str:
@@ -218,42 +186,6 @@ class LiveActivity:
             return None
 
 
-def companion_data(activity: LiveActivity, content: dict[str, Any], final: bool = False) -> dict[str, Any]:
-    """The Companion App's `data` for a live activity, the same for iOS and Android, each ignoring the other's keys"""
-    data: dict[str, Any] = {
-        "tag": activity.key,
-        "live_update": True,
-        # nothing a live activity is sent makes a sound, an ordinary notification beside it being what alerts
-        "silent": True,
-        "alert_once": True,
-        # Android only: a channel of its own, and kept when tapped, since otherwise the next update brings it back
-        # as a new notification
-        "channel": ANDROID_CHANNEL,
-        "importance": "high",
-        "sticky": True,
-    }
-    if content.get(ATTR_ICON):
-        data["notification_icon"] = content[ATTR_ICON]
-    if content.get(ATTR_URL):
-        # iOS reads one and Android the other, and iOS forgets it unless told on every update
-        data["url"] = content[ATTR_URL]
-        data["clickAction"] = content[ATTR_URL]
-    if final:
-        return data
-    progress: int | None = content.get(ATTR_PROGRESS)
-    finish_at: dt.datetime | None = content.get(ATTR_FINISH_AT)
-    if progress is not None:
-        data["progress"] = progress
-        data["progress_max"] = 100
-    if finish_at is not None:
-        data["chronometer"] = True
-        data["when"] = int(finish_at.timestamp())
-    elif progress is not None:
-        # the Android status bar chip shows this in place of the time left, so only with no time to show
-        data["critical_text"] = PROGRESS_CHIP.format(progress=progress)
-    return data
-
-
 class LiveTracker:
     """The live activities under way, and those recently closed"""
 
@@ -317,10 +249,11 @@ class LiveTracker:
 
     # targets
 
-    def _live_transport_enabled(self) -> bool:
-        return any(
-            t.enabled and TransportFeature.LIVE in t.supported_features
-            for t in self.delivery_registry.transports.values()
+    def _transport(self) -> Transport | None:
+        """The transport that shows live activities, switched on or not, since those open still need closing"""
+        return next(
+            (t for t in self.delivery_registry.transports.values() if TransportFeature.LIVE in t.supported_features),
+            None,
         )
 
     def _incapable(self, mobile_app_id: str, registered: dict[str, Any]) -> str | None:
@@ -330,7 +263,8 @@ class LiveTracker:
             os_name, os_version = info.os_name, info.os_version
         else:
             os_name, os_version = registered.get("os_name"), registered.get("os_version")
-        if live_capable(os_name, os_version):
+        transport = self._transport()
+        if transport is not None and transport.live_capable(os_name, os_version):
             return None
         return f"can't show one, {os_name or 'unknown OS'} {os_version or ''}".strip()
 
@@ -400,7 +334,8 @@ class LiveTracker:
 
     async def start(self, data: dict[str, Any], context: HomeAssistantContext | None = None) -> dict[str, Any]:
         key, label = _tracker(data)
-        if not self._live_transport_enabled():
+        transport = self._transport()
+        if transport is None or not transport.enabled:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="live_unavailable")
         device_id: str | None = data.get(ATTR_TRACKER_DEVICE_ID)
         # Home Assistant keeps a device unique, so it must be one it knows, checked only at the start, since a device
@@ -614,32 +549,20 @@ class LiveTracker:
         context: HomeAssistantContext | None = None,
         final: bool = False,
     ) -> None:
-        action_data: dict[str, Any] = {
-            ATTR_MESSAGE: content.get(ATTR_MESSAGE) or content.get(ATTR_TITLE) or "",
-            "data": companion_data(activity, content, final=final),
-        }
-        if content.get(ATTR_TITLE):
-            action_data[ATTR_TITLE] = content[ATTR_TITLE]
-        for mobile_app_id in activity.targets:
-            await self._call(mobile_app_id, action_data, context)
+        if transport := self._sender(activity):
+            await transport.send_live(activity.targets, activity.key, content, context, final=final)
 
     async def _clear(
         self, activity: LiveActivity, targets: list[str], context: HomeAssistantContext | None = None
     ) -> None:
-        for mobile_app_id in targets:
-            await self._call(
-                mobile_app_id, {ATTR_MESSAGE: "clear_notification", "data": {"tag": activity.key}}, context
-            )
+        if targets and (transport := self._sender(activity)):
+            await transport.clear_live(targets, activity.key, context)
 
-    async def _call(
-        self, mobile_app_id: str, action_data: dict[str, Any], context: HomeAssistantContext | None = None
-    ) -> None:
-        try:
-            await self.hass_api.call_service(
-                "notify", mobile_app_id, action_data, return_response=False, blocking=True, context=context
-            )
-        except Exception as e:
-            _LOGGER.warning("SUPERNOTIFY Live activity not sent to %s: %s", mobile_app_id, e)
+    def _sender(self, activity: LiveActivity) -> Transport | None:
+        transport = self._transport()
+        if transport is None:
+            _LOGGER.warning("SUPERNOTIFY Live activity %s not sent, no transport for it", activity.label)
+        return transport
 
 
 def _tracker(data: dict[str, Any]) -> tuple[str, str]:

@@ -60,11 +60,12 @@ clear_notification, nor to iOS or unknown devices.
 from __future__ import annotations
 
 import logging
+import re
 import time
 from asyncio import sleep
 from collections.abc import Collection
 from datetime import timedelta
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Final
 
 from aiohttp import ClientResponse, ClientSession, ClientTimeout
 from bs4 import BeautifulSoup
@@ -92,6 +93,14 @@ from custom_components.supernotify.const import (
     TRANSPORT_MOBILE_PUSH,
 )
 from custom_components.supernotify.device import MOBILE_APP_DOMAIN
+from custom_components.supernotify.live import (
+    ATTR_FINISH_AT,
+    ATTR_ICON,
+    ATTR_MESSAGE,
+    ATTR_PROGRESS,
+    ATTR_TITLE,
+    ATTR_URL,
+)
 from custom_components.supernotify.media_grab import select_avail_camera
 from custom_components.supernotify.model import (
     CommandType,
@@ -119,6 +128,10 @@ from custom_components.supernotify.target import Target, TargetEntityCategory
 from custom_components.supernotify.transport import Transport
 
 if TYPE_CHECKING:
+    import datetime as dt
+
+    from homeassistant.core import Context as HomeAssistantContext
+
     from custom_components.supernotify.device import TrackedDeviceDetails
     from custom_components.supernotify.envelope import Envelope
     from custom_components.supernotify.hass_api import HomeAssistantAPI
@@ -143,6 +156,63 @@ ANDROID_ALARM_STREAM_CHANNEL = "alarm_stream"
 # seconds between a notification and its TTS on Android - started together, the TTS cuts off the
 # notification's own sound
 ANDROID_TTS_DELAY = 5
+
+# live activities
+
+# the Android notification channel, whose sound and importance are fixed when the phone first sees it
+ANDROID_CHANNEL: Final[str] = "Live updates"
+# shown on the Android status bar chip in place of the time left, so kept short
+PROGRESS_CHIP: Final[str] = "{progress}%"
+# iOS from this version can be sent a Live Activity by the Companion App
+IOS_MIN_VERSION: Final[tuple[int, ...]] = (17, 2)
+
+
+def _version(os_version: str | None) -> tuple[int, ...] | None:
+    if not os_version:
+        return None
+    parts: list[int] = []
+    for part in os_version.split("."):
+        digits = re.match(r"\d+", part)
+        if not digits:
+            break
+        parts.append(int(digits.group()))
+    return tuple(parts) or None
+
+
+def companion_data(tag: str, content: dict[str, Any], final: bool = False) -> dict[str, Any]:
+    """The Companion App's `data` for a live activity, the same for iOS and Android, each ignoring the other's keys"""
+    data: dict[str, Any] = {
+        "tag": tag,
+        "live_update": True,
+        # nothing a live activity is sent makes a sound, an ordinary notification beside it being what alerts
+        "silent": True,
+        "alert_once": True,
+        # Android only: a channel of its own, and kept when tapped, since otherwise the next update brings it back
+        # as a new notification
+        "channel": ANDROID_CHANNEL,
+        "importance": "high",
+        "sticky": True,
+    }
+    if content.get(ATTR_ICON):
+        data["notification_icon"] = content[ATTR_ICON]
+    if content.get(ATTR_URL):
+        # iOS reads one and Android the other, and iOS forgets it unless told on every update
+        data["url"] = content[ATTR_URL]
+        data["clickAction"] = content[ATTR_URL]
+    if final:
+        return data
+    progress: int | None = content.get(ATTR_PROGRESS)
+    finish_at: dt.datetime | None = content.get(ATTR_FINISH_AT)
+    if progress is not None:
+        data["progress"] = progress
+        data["progress_max"] = 100
+    if finish_at is not None:
+        data["chronometer"] = True
+        data["when"] = int(finish_at.timestamp())
+    elif progress is not None:
+        # the Android status bar chip shows this in place of the time left, so only with no time to show
+        data["critical_text"] = PROGRESS_CHIP.format(progress=progress)
+    return data
 
 
 class MobilePushTransport(Transport):
@@ -203,6 +273,50 @@ class MobilePushTransport(Transport):
 
     def validate_action(self, action: str | None) -> bool:
         return action is None
+
+    @classmethod
+    def live_capable(cls, os_name: str | None, os_version: str | None) -> bool:
+        """Whether a device can show a live activity, from what its Companion App registered.
+
+        Android 16 shows a Live Update, and older versions an ordinary notification with a bar, updated in place,
+        which is an acceptable fallback. iPhones and iPads from iOS 17.2, and Macs, show a Live Activity."""
+        name = (os_name or "").lower()
+        if name == "android" or name == "macos":
+            return True
+        if name in ("ios", "ipados"):
+            version = _version(os_version)
+            return version is not None and version >= IOS_MIN_VERSION
+        return False
+
+    async def send_live(
+        self,
+        targets: list[str],
+        key: str,
+        content: dict[str, Any],
+        context: HomeAssistantContext | None = None,
+        final: bool = False,
+    ) -> None:
+        action_data: dict[str, Any] = {
+            ATTR_MESSAGE: content.get(ATTR_MESSAGE) or content.get(ATTR_TITLE) or "",
+            ATTR_DATA: companion_data(key, content, final=final),
+        }
+        if content.get(ATTR_TITLE):
+            action_data[ATTR_TITLE] = content[ATTR_TITLE]
+        await self._call_live(targets, action_data, context)
+
+    async def clear_live(self, targets: list[str], key: str, context: HomeAssistantContext | None = None) -> None:
+        await self._call_live(targets, {ATTR_MESSAGE: "clear_notification", ATTR_DATA: {"tag": key}}, context)
+
+    async def _call_live(
+        self, targets: list[str], action_data: dict[str, Any], context: HomeAssistantContext | None = None
+    ) -> None:
+        for mobile_app_id in targets:
+            try:
+                await self.hass_api.call_service(
+                    "notify", mobile_app_id, action_data, return_response=False, blocking=True, context=context
+                )
+            except Exception as e:
+                _LOGGER.warning("SUPERNOTIFY Live activity not sent to %s: %s", mobile_app_id, e)
 
     def _extract_push_data(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """Extract and remove SuperNotify-specific push_* keys from raw_data.
