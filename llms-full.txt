@@ -121,6 +121,7 @@ An alternative `supernotify.notify` action is now available that is much easier 
 - **Links** can be configured but not currently used.
 - YAML still required for Scenario, Action and additional custom Delivery
 - Versions of Home Assistant more than 6 major releases ( usually 6 months ) aren't tested against Supernotify
+- From version v2.22.0, Home Assistant 2026.8 is the oldest supported, since recipients' devices need the way it links devices
 - Until version v2.13.2 in October 2026, it was tested on all development and release builds against Python 3.13 and Home Assistant 2026.2.3 (the last to support v3.13 only)
 - This was dropped when Home Assistant 2026.10 was released on 7-Oct-2026, so Python 3.13 and the older versions of Home Assistant no longer have support assured by running the 2000+ tests of the test suite.
 
@@ -965,6 +966,19 @@ Each switch turns something on or off at runtime, overriding its `enabled` in th
 | Delivery *delivery* Enabled   | Whether the delivery is enabled, and so able to be used for notifications   |
 | *Transport* Enabled           | Whether the transport is enabled. When off, none of its deliveries are used |
 
+Each device of a recipient has its own switches, under the recipient in the integration. These are the configuration itself rather than an override, so *Reset overrides* leaves them alone. See [Devices](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices).
+
+| Entity                               | What it does                                                                                                    |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| *Device* Notify                      | Whether the device is notified                                                                                  |
+| *Device* Notify even when not in use | Whether it's notified even when its in-use sensor says nobody is using it. Only for a device with such a sensor |
+
+A device whose in-use sensor isn't found automatically also has a dropdown to choose one.
+
+| Entity                 | What it does                                                             |
+| ---------------------- | ------------------------------------------------------------------------ |
+| *Device* In-use sensor | Which of the device's own binary sensors says whether anyone is using it |
+
 ## Binary Sensors
 
 All are diagnostic entities.
@@ -1024,6 +1038,9 @@ data:
   message: Preheating
   icon: mdi:stove
   url: /dashboard-kitchen
+  source:
+    integration: appliance_autonotify
+    entity_id: sensor.oven_phase
 ```
 
 ```yaml
@@ -1078,6 +1095,7 @@ A time from the form's date and time picker, with no timezone, is taken as Home 
 - **Targets only on the start.** With none, it goes to every person's phones that can show one: iPhones and iPads from iOS 17.2, Macs, and Android phones (older Android shows an ordinary notification with a bar, updated in place). Given targets, people, or phones picked as devices or named as `mobile_app_` actions, are used as given. Updates and the end always go to the phones the start reached.
 - **Not to devices nobody is using.** As for a notification, a person's device whose in-use sensor is `off`, like a sleeping Mac, is left out, unless it's set to `send_when_idle`, or the start has `include_idle_devices: true`. See [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use). A snoozed device is left out too.
 - **Always quiet.** A live activity never makes a sound. For an alert at the start or end, send an ordinary `supernotify.notify` beside it.
+- **A source, only on the start.** `source` says what started it and what it's about, as for [a notification](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#saying-where-a-notification-came-from). It's shown by `live_status` and in the log for the start, and never sent to a phone.
 - **Not a notification.** Live calls skip deliveries, scenarios, the duplicate check and the archive. Follow them in the trace of the automation or script that made them, or the log: each start is logged at `INFO` with the devices it went to, and why any others were left out, as a warning if that leaves none, and each end with when it closes.
 - **Updates wait while it opens.** For 3 minutes after a start, updates are held and only the latest is sent, since until an iPhone reports the new activity, Home Assistant sends each update as another start.
 - **Ending.** With a `message` that's new, the final message stays for 30 seconds before it's closed, or for its `grace_period`. With nothing new, or a `grace_period` of `0`, it closes at once, as suits an end told by an ordinary notification. An update after the end is ignored.
@@ -1093,7 +1111,14 @@ Note
 
 This page is about the buttons on an [Actionable Notification](https://companion.home-assistant.io/docs/notifications/actionable-notifications/) (referred to throughout as **Mobile Actions**), not Home Assistant *Actions* (previously known as 'services') such as `supernotify.notify` - those are documented at [Actions](https://supernotify.rhizomatics.org.uk/latest/usage/actions/index.md).
 
-Mobile Actions as buttons currently only affect the [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md) transport - other transports either ignore `actions`/`action_groups` entirely, or only pick up the single `action_url` link described below. A [notification level action](#notification-level-actions), which is what tapping the notification itself opens, also works for ntfy, Gotify and HTML5.
+| Transport                                                                                                                                                        | Mobile Actions as buttons                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md)                                                                     | Yes                                                                                                                                                                               |
+| [Telegram](https://supernotify.rhizomatics.org.uk/latest/transports/telegram/index.md)                                                                           | Yes, up to 5, with only the `title` and `action` used                                                                                                                             |
+| [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#actions)                                                                             | For [HASS.Agent](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#hassagent), or any legacy `notify` action where the delivery switches on the `actions` feature |
+| [HTML5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md), [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md) | No, only their own `html5_actions` and `ntfy_actions`                                                                                                                             |
+
+Other transports ignore `actions` and `action_groups`. A delivery can switch buttons off with the `actions` [feature](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features). A [notification level action](#notification-level-actions), which is what tapping the notification itself opens, also works for ntfy, Gotify and HTML5.
 
 Note
 
@@ -1172,6 +1197,12 @@ Notify call referencing a group
 
 `action_groups` in a notify call is a list of group *names*. Only those named groups' actions are added.
 
+### The same action more than once
+
+An action is only a duplicate of another with the same `action` in the same group, so two groups can each have their own button for one `action`, and both are sent.
+
+Where a notification's `actions` has the same `action` as one given directly in the transport's `data: actions:`, the one in `data` is sent. The exception is the Companion App's `URI` action, where both are sent unless the link is the same too.
+
 ### Attaching groups from a scenario
 
 More commonly, a [Scenario](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md) attaches the group instead, so the right buttons appear automatically depending on state, without every automation having to know about them:
@@ -1241,7 +1272,7 @@ Where a notification ends up with more than one, only one is used, in this order
 
 ## Snoozing from a Mobile Action
 
-When a notification includes `media.camera_entity_id`, Supernotify automatically appends one more action - `SUPERNOTIFY_SNOOZE_EVERYONE_CAMERA_<camera_entity_id>` - with a text-input prompt for minutes to snooze. This, and the wider `SUPERNOTIFY_<COMMAND>_<RecipientType>_<TargetType>` action naming scheme that Supernotify listens for on `mobile_app_notification_action` events, is covered in full on the [Snoozing](https://supernotify.rhizomatics.org.uk/latest/usage/snoozing/index.md) page - you don't need to wire up your own automation for it.
+When a notification includes `media.camera_entity_id`, Supernotify automatically appends one more action - `SUPERNOTIFY_SNOOZE_EVERYONE_CAMERA_<camera_entity_id>` - with a text-input prompt for minutes to snooze. This, and the wider `SUPERNOTIFY_<COMMAND>_<RecipientType>_<TargetType>` action naming scheme that Supernotify listens for on `mobile_app_notification_action` events, or on the `action_event` of a [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#actions) delivery, is covered in full on the [Snoozing](https://supernotify.rhizomatics.org.uk/latest/usage/snoozing/index.md) page - you don't need to wire up your own automation for it.
 
 ## Auto-fetched link titles
 
@@ -1362,6 +1393,79 @@ Notifications are checked for duplicates based on a selected policy. This can al
 ```
 
 See [Duplicate Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) for more information.
+
+## Saying Where a Notification Came From
+
+Use `source` to say what sent a notification, and what it's about. It's optional, and most useful from an integration, blueprint or script that sends notifications on behalf of something else.
+
+```yaml
+  - action: supernotify.notify
+    data:
+        message: Someone is walking up the drive
+        source:
+            integration: camera_autonotify
+            entity_id: camera.drive_reolink
+            external_event:
+                system: frigate
+                type: review
+                id: "1607123955.475377-mxklsc"
+```
+
+It's kept in the [archive](https://supernotify.rhizomatics.org.uk/latest/configuration/archiving/#source), so `enquire_archive` and [Assist](https://supernotify.rhizomatics.org.uk/latest/usage/assist/index.md) can tell what sent a notification, and is available to [conditions](https://supernotify.rhizomatics.org.uk/latest/configuration/conditions/#source) as `notification_source`. It's never sent on to a transport. A [live activity](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md) can be started with one too.
+
+### Short Forms
+
+| Source                                               | Meaning                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `source: camera_autonotify`                          | The integration that sent the notification                                      |
+| `source: sensor.leak_detection`                      | The entity it's about. Anything with a `.` is taken as an entity                |
+| `source:` with `integration`, `entity_id` and `name` | The integration that sent it, and the entity, or just the name, that it's about |
+
+### Full Form
+
+Where what sent the notification has an entity of its own, such as an automation, use `caller` for what sent it and `origin` for what it's about:
+
+```yaml
+  - action: supernotify.notify
+    data:
+        message: Alarm set to away
+        source:
+            caller:
+                integration: automation
+                entity_id: automation.alarm_panel_arm_for_away
+            origin:
+                entity_id: binary_sensor.panel_button_a
+            event:
+                event_id: pir_fired
+                time_fired: "2026-12-17T17:10:08.374614+00:00"
+```
+
+| Key              | Contents                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| `caller`         | What sent the notification: any of `integration`, `entity_id` and `name`                      |
+| `origin`         | What it's about: any of `integration`, `entity_id` and `name`                                 |
+| `external_event` | An event in another system, like Frigate: its `system` and `id`, and optionally its `type`    |
+| `event`          | A Home Assistant event: the type of event as `event_id`, and optionally when, as `time_fired` |
+
+`external_event` and `event` can also be used with the short form. They point to an event, so that whatever reads the archive can look it up, and don't hold what the event said.
+
+For an `entity_id`, Supernotify adds the entity's integration, name and area as they are at the time, as `integration`, `entity_name` and `area_name`.
+
+### What's Allowed
+
+`source` often holds values from outside Home Assistant, so only these are accepted:
+
+- `integration` and `entity_id` must be valid for Home Assistant, though don't have to exist
+- `system`, `type`, `id` and `event_id` are letters, digits and `.` `_` `:` `-`, starting with a letter or digit, with up to 128 characters for the external event's `id` and 64 for the others
+- Names are cut to 100 characters on a single line, without any characters used for HTML, links or templates
+
+Anything else is left out, with a warning in the log, and the notification is sent without it. An empty `source` is the same as none.
+
+Note
+
+`source` is what the caller says it is, and isn't checked, so don't rely on it for security.
+
+A `source` that's meant for the transport, for example to choose a TV input, goes in `extra_data`.
 
 ## Controlling Delivery Selection
 
@@ -1687,6 +1791,8 @@ The user is determined by matching the mobile device id in the event to the regi
 Who can snooze
 
 Snoozing is open to everyone in the household. Any Home Assistant user can call the `snooze` and `silence` actions, and any phone with the Companion App can send a snooze for `EVERYONE`, whether or not it was offered that button, as Home Assistant lets a registered app fire any event. A snooze for one `USER` only ever applies to the person the phone belongs to. A `NONCRITICAL` snooze leaves critical notifications alone, an `EVERYTHING` one does not. `clear_snoozes` is for administrators only.
+
+Buttons sent by a [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#actions) delivery can also snooze, if its `action_event` option says which event comes back. These only work for `EVERYONE`, unless the event is fired by the person's own Home Assistant user, as [HASS.Agent](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#hassagent) does.
 
 #### Action structure
 
@@ -2130,9 +2236,35 @@ Key fields to check if something doesn't seem right:
 - `selected_deliveries` - what was selected by the action, scenarios or delivery configuration
 - `delivery_provenance` - which source switched each delivery on or off: `default`, `call`, `scenario:<name>` or `recipient:<name>`, under `enabled_by` / `disabled_by`
 - `deliveries` - what happened to each delivery: `success`, `error` or `suppressed` for each message sent, with the action calls made and any that failed, or `skipped` with the reason if nothing was sent
+- `source` - what sent the notification and what it's about, where the caller said, see [Source](#source)
 - `target` - the target the notification asked for, with recipient notify entities turned into their recipient
 - `unassigned_targets` - targets asked for that no delivery sent to, including recipients none of whose own targets were used
 - `enabled_scenarios` and `occupancy` - the scenarios that applied, and who was in or out
+
+## Source
+
+Where a notification was sent with a [`source`](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#saying-where-a-notification-came-from), it's in the archive, without needing diagnostics, and in every reply of `enquire_archive` except the `daily` counts. It's always in the full form, with only what was given, or is known of the entities:
+
+```json
+"source": {
+  "caller": {
+    "integration": "camera_autonotify"
+  },
+  "origin": {
+    "entity_id": "camera.drive_reolink",
+    "integration": "reolink",
+    "entity_name": "Drive Reolink",
+    "area_name": "Front Garden"
+  },
+  "external_event": {
+    "system": "frigate",
+    "id": "1607123955.475377-mxklsc",
+    "type": "review"
+  }
+}
+```
+
+It's separate from `original_context` and `original_trace`, which are Home Assistant's own record of what was running.
 
 ## Diagnostics
 
@@ -2279,19 +2411,20 @@ The [Bedtime](https://supernotify.rhizomatics.org.uk/latest/recipes/bedtime/inde
 
 `Scenario` and `Transport` conditions have access to everything that any other Home Assistant conditions can access, such as entities, templating etc. In addition, Supernotify makes additional variables automatically available:
 
-| Template Variable          | Description                                                                                                                                                                                                  | Default  |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| notification_priority      | Priority of current notification, explicitly selected or default                                                                                                                                             | `medium` |
-| notification_message       | Message of current notification                                                                                                                                                                              | *None*   |
-| notification_title         | Title of current notification                                                                                                                                                                                | *None*   |
-| applied_scenarios          | Scenarios explicitly selected in current notification call                                                                                                                                                   | `[]`     |
-| required_scenarios         | Scenarios a notification mandates to be enabled or else suppressed                                                                                                                                           | `[]`     |
-| constrain_scenarios        | Restricted list of scenarios                                                                                                                                                                                 | `[]`     |
-| occupancy                  | One or more occupancy states, e.g. ALL_HOME, LONE_HOME                                                                                                                                                       | `{}`     |
-| notification_data          | Additional `data` passed on notification action call                                                                                                                                                         | `{}`     |
-| notification_actions       | Ad-hoc `actions` passed on notification action call                                                                                                                                                          | `[]`     |
-| notification_action_groups | `action_groups` passed on notification action call, not ones added by a scenario                                                                                                                             | `[]`     |
-| camera                     | Camera of the notification, as `camera.entity_id` plus anything configured for it under `cameras:`, such as `camera.alias`. A camera chosen by a scenario is there for templates, but not yet for conditions | `{}`     |
+| Template Variable          | Description                                                                                                                                                                                                  | Default          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| notification_priority      | Priority of current notification, explicitly selected or default                                                                                                                                             | `medium`         |
+| notification_message       | Message of current notification                                                                                                                                                                              | *None*           |
+| notification_title         | Title of current notification                                                                                                                                                                                | *None*           |
+| applied_scenarios          | Scenarios explicitly selected in current notification call                                                                                                                                                   | `[]`             |
+| required_scenarios         | Scenarios a notification mandates to be enabled or else suppressed                                                                                                                                           | `[]`             |
+| constrain_scenarios        | Restricted list of scenarios                                                                                                                                                                                 | `[]`             |
+| occupancy                  | One or more occupancy states, e.g. ALL_HOME, LONE_HOME                                                                                                                                                       | `{}`             |
+| notification_data          | Additional `data` passed on notification action call                                                                                                                                                         | `{}`             |
+| notification_actions       | Ad-hoc `actions` passed on notification action call                                                                                                                                                          | `[]`             |
+| notification_action_groups | `action_groups` passed on notification action call, not ones added by a scenario                                                                                                                             | `[]`             |
+| camera                     | Camera of the notification, as `camera.entity_id` plus anything configured for it under `cameras:`, such as `camera.alias`. A camera chosen by a scenario is there for templates, but not yet for conditions | `{}`             |
+| notification_source        | What sent the notification and what it's about, see [Source](#source)                                                                                                                                        | *every key None* |
 
 These recipes demonstrate how the template variables can be used:
 
@@ -2301,6 +2434,21 @@ These recipes demonstrate how the template variables can be used:
 - [Send Buttons Only Where They Work](https://supernotify.rhizomatics.org.uk/latest/recipes/buttons_where_supported/index.md)
 
 Be aware of values that can be empty, and which can trip Jinja2 up with some checks. For example `{{ 'CRITICAL' in notification_title}}` will fail with a "not iterable" error if title is not set, which will be the case when the condition is validated at start up or if no title passed on a notification. This can be easily addressed with a filter, such as `{{ 'CRITICAL' in notification_title | trim}}`, or the `upper`,`lower` filters if checking for case.
+
+### Source
+
+`notification_source` has the [source](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#saying-where-a-notification-came-from) given for the notification, always in its full form whichever form was used. Every key is there, and is `None` if it wasn't given, so there's no need to check for it first:
+
+```yaml
+conditions: "{{ notification_source.caller.integration == 'camera_autonotify' }}"
+```
+
+| Block                                | Keys                                                           |
+| ------------------------------------ | -------------------------------------------------------------- |
+| `notification_source.caller`         | `integration`, `entity_id`, `name`, `entity_name`, `area_name` |
+| `notification_source.origin`         | `integration`, `entity_id`, `name`, `entity_name`, `area_name` |
+| `notification_source.external_event` | `system`, `type`, `id`                                         |
+| `notification_source.event`          | `event_id`, `time_fired`                                       |
 
 ## Debugging Conditions
 
@@ -2316,6 +2464,7 @@ The [Developer Tools Template Tab](https://www.home-assistant.io/docs/tools/dev-
 {% set occupancy = {} %}
 {% set notification_actions = [] %}
 {% set notification_action_groups = [] %}
+{% set notification_source = {'caller': {}, 'origin': {}, 'external_event': {}, 'event': {}} %}
 ```
 
 ## References
@@ -2585,6 +2734,35 @@ Info
 `message` and `title` are the two special cases where the values in the configuration override the values in the Action `data`. For everything else the Action wins.
 
 For amending rather than overriding, see the [Alexa Whisper Recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/alexa_whisper/index.md) for an example of using `message_template` in a [Scenario](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md).
+
+## Features
+
+Each transport has features it supports, such as titles, images or action buttons. A delivery can switch any of them on or off with a `features` option. Only the ones listed change.
+
+Mobile Push with no title or buttons
+
+```yaml
+delivery:
+  quiet_push:
+    transport: mobile_push
+    options:
+      features:
+        title: false
+        actions: false
+```
+
+| Feature          | Switched off                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `message`        | No message is sent                                                                                                   |
+| `title`          | No title is sent. It's used as the message if there isn't one                                                        |
+| `images`         | No images, whether from a camera or a URL                                                                            |
+| `snapshot_image` | No image is taken from a camera, though a `snapshot_url` can still be sent                                           |
+| `extra_images`   | Only the first image of a `media` list is sent                                                                       |
+| `video`          | No video clip                                                                                                        |
+| `actions`        | No buttons from `actions`, `action_groups` or the camera snooze. Tapping the notification still opens the same thing |
+| `spoken`         | The `message` is used even if there's a `spoken_message`                                                             |
+
+Switching a feature on only has an effect where the transport can do something with it, as [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#features) can with images.
 
 ## Controlling Targets
 
@@ -3220,15 +3398,14 @@ With the `recipient` definition you can:
 
 Recipients are set up in the integration, not YAML. Go to *Settings → Devices & services → Supernotify*, where everyone [discovered](#automatic-recipient-discovery) is already listed as a recipient, and choose the cog by one to change it. Anything set there adds to, or overrides, what Supernotify discovers for them, so you only need to set what discovery can't find.
 
-**Add recipient** is for someone who isn't discovered, usually someone who isn't a Home Assistant user at all, like a relative to be e-mailed. Give their **Name**, or pick a **Person** or **User** when [discovery](#automatic-recipient-discovery) is switched off. **User** only lists users with no Person, and isn't shown when every user has one. Someone with only a name has no mobile devices, and never counts towards occupancy.
+**Add recipient** is for someone who isn't discovered, usually someone who isn't a Home Assistant user at all, like a relative to be e-mailed. Give their **Name**, or pick a **Person** or **User** when [discovery](#automatic-recipient-discovery) is switched off. **User** only lists users with no Person, and isn't shown when every user has one. Someone with only a name has no mobile devices discovered, though [devices](#devices) can be added for them, and never counts towards occupancy.
 
-When adding or changing a recipient:
+The cog offers **How to reach them**, described here, and their [devices](#devices). When adding a recipient, or changing how to reach them:
 
 1. Fill in how to reach them:
    - **E-mail address** and **Phone number**, used by e-mail and SMS deliveries
    - **Alias**, a name to use in place of the Person's
    - **Enabled**, to switch the recipient off without removing them
-   - **Mobile devices**, the mobile app devices to notify, from those registered in Home Assistant for them - untick any that shouldn't be used
    - **Mobile Device Discovery**, to pick up devices newly registered for them
    - **Targets** and **Custom targets**, more places to notify them, chosen just as in the `supernotify.notify` action - entities, devices, areas, floors and labels from the selector, and anything else as text, one per line: an e-mail address, a phone number, or `category:value`, such as `telegram_chat_id:12345`. The form lists the known categories, and checks the value of one of those, so `email:` has to be followed by an e-mail address
 1. Optionally, under **Advanced - Delivery Overrides**, set how individual deliveries treat them - see [Enabling, Disabling and Overriding Targets per Delivery](#enabling-disabling-and-overriding-targets-per-delivery).
@@ -3242,6 +3419,52 @@ Recipients used to be set under `recipients:` in YAML. From version `2.18.0` tho
 The registry is automatically populated from all *Person* entities defined in HomeAssistant, unless you switch off **Recipient Discovery** in the integration's settings. And since each *Recipient* is automatically populated with all their mobile devices, there's a lot done without any configuration.
 
 Everyone discovered is listed as a recipient in the integration. To leave one out, change their recipient, and untick **Enabled** - deleting a discovered recipient only has them listed again at the next restart.
+
+## Devices
+
+Each recipient's devices are listed under them in *Settings → Devices & services → Supernotify*, both those [discovered](#automatic-mobile-app-discovery) and those added by hand. Each is linked to the original device in Home Assistant, such as the phone's own from the Companion App, so is shown on that device's page too.
+
+| Control                         | Use                                                                                                                                                                                                                        |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Notify**                      | Whether the device is notified at all                                                                                                                                                                                      |
+| **In-use sensor**               | Which of the device's own binary sensors is `off` when nobody is using it. Not shown for a Mac or a Wear OS watch, whose sensor is found automatically, or for a device with no suitable binary sensors, such as an iPhone |
+| **Notify even when not in use** | Whether to notify it all the same when its in-use sensor is `off`. Only shown once there's a sensor, chosen or found                                                                                                       |
+
+See [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use) for how the last two work.
+
+These take effect at once, and can be used in automations and dashboards like any other switch or dropdown.
+
+To add or share one, choose the cog by the recipient:
+
+- **Add device** is for any personal device that Home Assistant has, such as a computer, or a phone that wasn't discovered. For one that isn't a phone, choose the [**Delivery**](#devices-that-arent-phones) that notifies it
+- **Change a device** chooses **Secondary recipients**, who are reached on it as well as on their own devices, for something like a family tablet, or a different **Delivery**. Both are also on the form to add a device
+
+A device belongs to only one recipient. Adding one that's already someone else's asks first, then moves it. That's the answer for a child's tablet logged in to Home Assistant as a parent, for example. For a device that's nobody's in particular, you could add a recipient for it, like *Family*, with only a name, and add the device to that.
+
+To remove a device that was added, use *Delete* on it, as for any other device in Home Assistant. One that was discovered would only be back, so switch it off instead.
+
+### Devices That Aren't Phones
+
+Phones, tablets and Macs with the Home Assistant app are notified by *Mobile Push*. Any other device, such as a Windows PC with [HASS.Agent](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#hassagent), needs a delivery of its own:
+
+1. Set up a [*Generic*](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md) delivery for the device's `notify` action
+1. Choose the cog by the recipient, then *Add device*, and pick the device and that delivery
+
+The delivery is then used whenever the recipient, or a secondary recipient of the device, is notified, with nothing to add to the notification. It's left out while the device's *Notify* switch is off, or the person is snoozed, and follows its own `occupancy`, `priority` and `conditions` as usual. With an **In-use sensor** chosen, it's also left out when nobody is using it, as long as the person is notified on a phone or other Home Assistant app instead. For HASS.Agent, see [Leaving Out an Idle PC](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#leaving-out-an-idle-pc). The delivery isn't used if the notification chooses its own deliveries.
+
+If the delivery is later renamed or removed, a repair is raised for the recipient.
+
+In YAML, it's the `delivery` of a device in the recipient's `mobile_devices`, with the `device_id` from the end of the address of the device's page in Home Assistant:
+
+```yaml
+recipients:
+  - person: person.bob
+    mobile_devices:
+      - device_id: 0123456789abcdef0123456789abcdef
+        delivery: desk_pc
+```
+
+Without a delivery, a device that isn't a phone is only used by those that send to a Home Assistant device: *Chime*, or a *Generic* one whose `target_categories` include `device_id`.
 
 ## Automatic Mobile App Discovery
 
@@ -3267,11 +3490,11 @@ Home Assistant uses the *Person* to say who is home or away, and Supernotify fol
 
 ### Disabling Auto Discovered Devices
 
-Its usually easier to let Supernotify automatically find devices, and only intervene when there's one you don't want, or isn't working. Change the person's recipient, and untick the device under **Mobile devices** to stop it being used for notifications.
+Its usually easier to let Supernotify automatically find devices, and only intervene when there's one you don't want, or isn't working. Switch off **Notify** on the [device](#devices) under the recipient to stop it being used for notifications. It stays that way if the phone is renamed.
 
 ### Missing Mobile Apps
 
-At start up, each enabled mobile device of a recipient is checked for a matching `notify.mobile_app_XXXX` action. If there isn't one, for example because the phone was replaced or the Home Assistant app removed from it, a repair is raised in Home Assistant. Remove the device from Home Assistant, or untick it as above, to clear the repair, or ignore the repair in Home Assistant if the device is only away for a while.
+At start up, each enabled mobile device of a recipient is checked for a matching `notify.mobile_app_XXXX` action. If there isn't one, for example because the phone was replaced or the Home Assistant app removed from it, a repair is raised in Home Assistant. Delete the device from under the recipient, or switch it off as above, to clear the repair, or ignore the repair in Home Assistant if the device is only away for a while.
 
 A notification that includes a device with no action still goes to all the other targets. The device is snoozed for a day, and the failed call is listed in the [archived notification](https://supernotify.rhizomatics.org.uk/latest/configuration/archiving/index.md).
 
@@ -3427,7 +3650,7 @@ The same delivery change can add extra targets or data to a delivery that's alre
 
 Adding devices to the Person in Home Assistant affects the occupancy calculation that Home Assistant makes. So if you have devices, like an iPad or laptop, that you would like to have notifications on, but aren't always with you, adding them to Person might make it look as if you're home when its only an iPad sitting on a shelf.
 
-**Mobile devices** offers every mobile app device registered in Home Assistant for the recipient's user, whether or not it's one of the Person's trackers, so these can be notified without counting towards occupancy.
+Every mobile app device registered in Home Assistant for the recipient's user is discovered, whether or not it's one of the Person's trackers, and any other can be [added](#devices), so these can be notified without counting towards occupancy.
 
 ## References
 
@@ -4081,8 +4304,7 @@ supernotify:
       data:
         chime_tune: amzn_sfx_doorbell_chime_01
     upstairs_siren:
-      transport: generic
-      action: mqtt.publish
+      transport: mqtt
       priority:
         - critical
       data:
@@ -5416,31 +5638,188 @@ Example Action Call
 
 Generic isn't completely a blank slate - it knows about the most common integration domains and will build a compatible Action call for them. These have a lot of variation because Home Assistant actions have a lot of variation! Generic Transports handling of these means you can create multi-channel notifications without worrying too much about the variety of `data` mappings etc.
 
-Several of these now have their own transports, and are effectively deprecated in Generic although remain working - `ntfy`,`mqtt`,`siren` (`chime` transport),`tts` and `notify` (`notify_entity` transport).
+Several of these now have their own transports. `mqtt`, `ntfy` and `tts` are [deprecated](#deprecated-actions) in Generic. `siren` (`chime` transport) and `notify.send_message` (`notify_entity` transport) aren't, although their own transports are usually easier.
 
-| Domain                                 | Action Data                                                                                                                                                                                                                                                                                                                                                                                         | Target Data                                                            |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| notify ( `send_message` only)          | `message` and `title` only                                                                                                                                                                                                                                                                                                                                                                          | `entity_id` map                                                        |
-| notify ( other actions )               | `message` and `title` plus all `data` elements                                                                                                                                                                                                                                                                                                                                                      | big list of all targets                                                |
-| input_text                             | `value` with message, or `value` from `data` if supplied                                                                                                                                                                                                                                                                                                                                            | `entity_id` map                                                        |
-| switch                                 | Empty                                                                                                                                                                                                                                                                                                                                                                                               | `entity_id` map                                                        |
-| mqtt                                   | All [permitted](https://www.home-assistant.io/integrations/mqtt/#action-mqttpublish) `data` elements. `payload` set to message value if not already defined                                                                                                                                                                                                                                         | Empty                                                                  |
-| siren                                  | All [permitted](https://www.home-assistant.io/integrations/siren/#action-sirenturn_on) `data` elements                                                                                                                                                                                                                                                                                              | `entity_id` map                                                        |
-| light                                  | All [permitted](https://www.home-assistant.io/integrations/light/#action-lightturn_on) `data` elements                                                                                                                                                                                                                                                                                              | `entity_id` map                                                        |
-| rest_command                           | All of `data`                                                                                                                                                                                                                                                                                                                                                                                       | Empty                                                                  |
-| notify_events                          | All [permitted](https://www.home-assistant.io/integrations/notify_events#message-optional-parameters) `data` elements                                                                                                                                                                                                                                                                               | Empty                                                                  |
-| ntfy (`ntfy.publish`)                  | **Deprecated**, use the [ntfy transport](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md), a repair issue is raised at start up. All [permitted](https://www.home-assistant.io/integrations/ntfy/#publish-notification) `data` elements. `snapshot_url` will be used for `attach` and `action_url` for `click`. A separate publish is made for each `email` or `call` target | `entity_id` map of `notify` domain targets (the ntfy topics), required |
-| script (`turn_on` and `turn_off` only) | `variables` contains a mapping of `message`,`title` plus any `variables` items in `data`. Other `data` elements added in their own right                                                                                                                                                                                                                                                            | `entity_id` map                                                        |
-| script (script name as action)         | `message` and `title` plus all `data` elements                                                                                                                                                                                                                                                                                                                                                      | Empty                                                                  |
-| tts (`speak`)                          | `message` plus all [permitted](https://www.home-assistant.io/integrations/tts/#action-speak) data elements. `media_player_entity_id` set from `media_player` targets, if not already in `data`                                                                                                                                                                                                      | `entity_id` map of `tts` targets                                       |
-| tts (legacy `*_say` actions)           | `message` plus all permitted data elements                                                                                                                                                                                                                                                                                                                                                          | `entity_id` map of `media_player` targets                              |
-| *default*                              | `message` and `title` plus all `data` elements                                                                                                                                                                                                                                                                                                                                                      | big list of all targets                                                |
+| Domain                                 | Action Data                                                                                                                                                                                                                                                                                                                                                                          | Target Data                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| notify ( `send_message` only)          | `message` and `title` only                                                                                                                                                                                                                                                                                                                                                           | `entity_id` map                                                        |
+| notify ( other actions )               | `message` and `title` plus all `data` elements, and [actions](#actions) where switched on                                                                                                                                                                                                                                                                                            | big list of all targets                                                |
+| hass_agent (by `handle_as_domain`)     | As for other `notify` actions, with up to 5 [actions](#hassagent)                                                                                                                                                                                                                                                                                                                    | big list of all targets                                                |
+| input_text                             | `value` with message, or `value` from `data` if supplied                                                                                                                                                                                                                                                                                                                             | `entity_id` map                                                        |
+| switch                                 | Empty                                                                                                                                                                                                                                                                                                                                                                                | `entity_id` map                                                        |
+| mqtt (`publish`)                       | **[Deprecated](#deprecated-actions)**, use the [mqtt transport](https://supernotify.rhizomatics.org.uk/latest/transports/mqtt/index.md). All [permitted](https://www.home-assistant.io/integrations/mqtt/#action-mqttpublish) `data` elements. `payload` set to message value if not already defined                                                                                 | Empty                                                                  |
+| siren                                  | All [permitted](https://www.home-assistant.io/integrations/siren/#action-sirenturn_on) `data` elements                                                                                                                                                                                                                                                                               | `entity_id` map                                                        |
+| light                                  | All [permitted](https://www.home-assistant.io/integrations/light/#action-lightturn_on) `data` elements                                                                                                                                                                                                                                                                               | `entity_id` map                                                        |
+| rest_command                           | All of `data`                                                                                                                                                                                                                                                                                                                                                                        | Empty                                                                  |
+| notify_events                          | All [permitted](https://www.home-assistant.io/integrations/notify_events#message-optional-parameters) `data` elements                                                                                                                                                                                                                                                                | Empty                                                                  |
+| ntfy (`ntfy.publish`)                  | **[Deprecated](#deprecated-actions)**, use the [ntfy transport](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md). All [permitted](https://www.home-assistant.io/integrations/ntfy/#publish-notification) `data` elements. `snapshot_url` will be used for `attach` and `action_url` for `click`. A separate publish is made for each `email` or `call` target | `entity_id` map of `notify` domain targets (the ntfy topics), required |
+| script (`turn_on` and `turn_off` only) | `variables` contains a mapping of `message`,`title` plus any `variables` items in `data`. Other `data` elements added in their own right                                                                                                                                                                                                                                             | `entity_id` map                                                        |
+| script (script name as action)         | `message` and `title` plus all `data` elements                                                                                                                                                                                                                                                                                                                                       | Empty                                                                  |
+| tts (`speak`)                          | **[Deprecated](#deprecated-actions)**, use the [tts transport](https://supernotify.rhizomatics.org.uk/latest/transports/tts/index.md). `message` plus all [permitted](https://www.home-assistant.io/integrations/tts/#action-speak) data elements. `media_player_entity_id` set from `media_player` targets, if not already in `data`                                                | `entity_id` map of `tts` targets                                       |
+| tts (legacy `*_say` actions)           | **[Deprecated](#deprecated-actions)**, use the [tts transport](https://supernotify.rhizomatics.org.uk/latest/transports/tts/index.md). `message` plus all permitted data elements                                                                                                                                                                                                    | `entity_id` map of `media_player` targets                              |
+| *default*                              | `message` and `title` plus all `data` elements                                                                                                                                                                                                                                                                                                                                       | big list of all targets                                                |
 
 Where the Target Data is an `entity_id` map, only entities from that domain are passed (or from the domain set by `handle_as_domain`, as well as the action's own). If none of the targets match, the delivery is skipped rather than calling the action with no entities, which Home Assistant would quietly do nothing with.
 
 Notify Events
 
 `notify_events` has no definite action call in Home Assistant, so use `handle_as_domain: notify_events` in the `options` section of the *Delivery* configuration to switch on the special processing in Generic Transport, otherwise the same `data` section will be passed on as received in the action.
+
+### Deprecated Actions
+
+These still work, but will be removed from Generic in a future version. A repair is raised at start up for each one used, so change the delivery to the transport made for it:
+
+| Action                                           | Use instead                                                                      |
+| ------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `mqtt.publish`                                   | [`mqtt`](https://supernotify.rhizomatics.org.uk/latest/transports/mqtt/index.md) |
+| `ntfy.publish`                                   | [`ntfy`](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md) |
+| `tts.speak`, and older ones like `tts.cloud_say` | [`tts`](https://supernotify.rhizomatics.org.uk/latest/transports/tts/index.md)   |
+
+For `mqtt.publish`, change the `transport` and leave out the `action`. The `data` can stay as it is:
+
+MQTT
+
+```yaml
+delivery:
+  siren:
+    transport: mqtt
+    data:
+      topic: zigbee2mqtt/siren/set
+      payload: "ON"
+```
+
+For `tts.speak`, the `tts` entity moves from the targets to the `tts_entity_id` option. For an older action, like `tts.cloud_say`, keep the `action`.
+
+Text-to-Speech
+
+```yaml
+delivery:
+  announce:
+    transport: tts
+    target: media_player.kitchen
+    target_usage: fixed
+    options:
+      tts_entity_id: tts.piper
+```
+
+The `tts` transport differs from Generic in two ways:
+
+- It also speaks on people's Android phones. Use `target_usage: fixed`, as above, for [only the speakers](https://supernotify.rhizomatics.org.uk/latest/transports/tts/#speakers-only)
+- It leaves URLs and symbols out of what's spoken. Set the `strip_urls` and `simplify_text` options to `false` to keep them
+
+Using `handle_as_domain` with `mqtt` or `tts`, for some other action that works in the same way, isn't deprecated.
+
+### Features
+
+What a Generic delivery supports depends on the action it calls, or on `handle_as_domain`. For example `mqtt` has a message but no title, and `tts` has a spoken message. In raw mode it's always a message and title.
+
+| Domain                            | Features                      |
+| --------------------------------- | ----------------------------- |
+| `mqtt`, `input_text`              | `message`                     |
+| `tts`                             | `message`, `spoken`           |
+| `notify_events`, `ntfy`           | `message`, `title`, `images`  |
+| `hass_agent`                      | `message`, `title`, `actions` |
+| `siren`                           | `sound`                       |
+| `switch`, `light`, `rest_command` | None                          |
+| `notify`, `script` and all others | `message`, `title`            |
+
+A delivery can change these with the [`features`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features) option. For a `notify` action, other than `notify.send_message`, it can be used to send the notification's image as `image` in the `data`:
+
+Image from a camera or URL
+
+```yaml
+delivery:
+  desk_pc:
+    transport: generic
+    action: notify.desk_pc
+    options:
+      features:
+        snapshot_image: true
+```
+
+- `images: true` sends a `snapshot_url`
+- `snapshot_image: true` also takes an image from the camera, if there's no `snapshot_url`
+
+An `image` already in the `data` is left as it is.
+
+### Actions
+
+Some `notify` actions can show buttons, using the same `actions` in their `data` as the Home Assistant Companion App. For HASS.Agent, see [below](#hassagent). For any other, switch on the `actions` feature for the delivery to send them the [Mobile Actions and Action Groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) of a notification:
+
+Buttons for any notify action
+
+```yaml
+delivery:
+  wall_panel:
+    transport: generic
+    action: notify.wall_panel
+    target_required: never
+    options:
+      action_event: wall_panel_button_pressed
+      features:
+        actions: true
+```
+
+Any `actions` already in the `data` are kept, and sent first. This only works for `notify` actions other than `notify.send_message`, which has no `data`, and not in raw mode.
+
+`action_event` is only needed for the [snooze buttons](https://supernotify.rhizomatics.org.uk/latest/usage/snoozing/index.md). It's the type of event Home Assistant gets when a button is pressed, which must have the name of the button's `action` in its data as `action`. For your own buttons, use the event as a trigger for an automation. If you use Generic to send to the Companion App itself, rather than Mobile Push, the event is `mobile_app_notification_action`.
+
+Note
+
+Anything able to fire the event can then snooze notifications for everyone, as any phone with the Companion App already can.
+
+### HASS.Agent
+
+[HASS.Agent](https://www.hass-agent.io/) shows notifications on a Windows PC, with a `notify` action for each one. Use `handle_as_domain: hass_agent` for Supernotify to know it's HASS.Agent:
+
+Windows PC with HASS.Agent
+
+```yaml
+delivery:
+  desk_pc:
+    transport: generic
+    action: notify.desk_pc
+    inclusion: explicit
+    target_required: never
+    options:
+      handle_as_domain: hass_agent
+```
+
+To have the PC notified whenever its owner is, [add it to the recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices-that-arent-phones) with this as its delivery. Otherwise, name the delivery in the notification or a scenario.
+
+- [Mobile Actions and Action Groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) are sent as buttons, without needing to switch on the `actions` feature. Only the `action`, `title` and `uri` of each are used, and `uri` has to be a full URL
+- No more than 5 buttons are sent, including any in `data: actions:`, since Windows won't show a notification with more
+- [Snooze buttons](https://supernotify.rhizomatics.org.uk/latest/usage/snoozing/index.md) work, with `action_event` set to `hass_agent_notifications`. A snooze for one `USER` is for the person whose Home Assistant login HASS.Agent was set up with, so needs each person to use their own, and Home Assistant only lets an administrator's login send the event
+- All `data` is passed on, for example `duration`, `sticky` or `inputs`
+- For images, switch on `snapshot_image` or `images` as in [Features](#features). The PC has to be able to reach the image's URL
+
+Other button presses can be used as an automation trigger, with the `hass_agent_notifications` event.
+
+#### Leaving Out an Idle PC
+
+A PC can be left out when nobody is using it, as long as the person's phone is notified instead. HASS.Agent's *LastActive* sensor has the time the PC was last used, so it needs a helper to turn that into a yes or no:
+
+1. In HASS.Agent, add the *LastActive* sensor. Add it to the HASS.Agent app in the system tray and not to the *Satellite Service*, which doesn't see the keyboard and mouse of whoever is logged in.
+1. In Home Assistant, go to **Settings** > **Devices & services** > **Helpers**, and create a **Template** helper of type **Binary sensor**, with the template below and your own entities in it. Set its **Device** to the PC, the same one that's under the recipient.
+1. On the PC's device page, choose the helper as the **In-use sensor**.
+
+In-use template for HASS.Agent
+
+```jinja
+{% set last = states('sensor.bobs_desktop_lastactive') | as_datetime(none) %}
+{% set idle = now() - last if last else timedelta(0) %}
+{{ idle < timedelta(minutes=10)
+   or idle > timedelta(days=49)
+   or is_state('media_player.bobs_desktop', 'playing') }}
+```
+
+- The PC counts as in use until 10 minutes after the last key press or mouse move, and whenever its time isn't known
+- The 49 days is for a [bug in HASS.Agent 2.2.1](https://github.com/hass-agent/HASS.Agent/issues/510), where the time is wrong by weeks once the PC has been running for 49.7 days. The PC then always counts as in use, until it's restarted
+- The last line is for someone watching a video without touching the keyboard. Leave it out if you don't need it, or check HASS.Agent's *ActiveWindow* sensor in the same way
+
+See [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use) for how idle devices are handled.
+
+The older HASS.Agent Notifier integration isn't supported. The [media player transport](https://supernotify.rhizomatics.org.uk/latest/transports/media/index.md) and others can use the `media_player` HASS.Agent makes for the PC.
 
 ### Input Text Integration
 
@@ -6276,7 +6655,13 @@ A recipient's mobile devices that nobody is using are left out, so a sleeping Ma
 - A device given directly as a target of the notification, rather than through a recipient, is always notified
 - Devices left out are listed in the notification's debug trace, as `idle_mobile_devices`
 
-Android's `is_interactive` sensor isn't used, since it's only whether the screen is on, so it's off for a phone in a pocket. It can be given for a device where that does mean nobody is using it, such as a tablet, as its `in_use_entity`, and so can any other `binary_sensor`, such as a template sensor for an iPad:
+Android's `is_interactive` sensor isn't used, since it's only whether the screen is on, so it's off for a phone in a pocket. Where that does mean nobody is using it, such as for a tablet, choose it as the **In-use sensor** on the [device under the recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#devices). Any other binary sensor of the device can be chosen too. To use one that's somewhere else, make a template binary sensor helper from it, and set the helper's device to this one.
+
+The Companion App's own sensors on an iPhone or iPad, *Focus* and *Kiosk Mode*, aren't offered, since they don't say whether anyone is using it. The dropdown only appears there once the device has a sensor of another kind, such as a template helper.
+
+Sensors that are added or enabled later are found within a few seconds.
+
+In YAML, it's `in_use_entity`, which can be any `binary_sensor`:
 
 ```yaml
 recipients:
@@ -6288,7 +6673,7 @@ recipients:
         send_when_idle: true
 ```
 
-`send_when_idle` notifies a device whether in use or not, and can also be set on the recipient's form as *Notify even when not in use*. For a single notification, set `include_idle_devices: true`:
+`send_when_idle` notifies a device whether in use or not, and can also be set on the device under the recipient as *Notify even when not in use*. For a single notification, set `include_idle_devices: true`:
 
 ```yaml
   - action: supernotify.notify
@@ -6313,7 +6698,7 @@ Source: https://supernotify.rhizomatics.org.uk/latest/transports/mqtt/
 | ------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------- |
 | `mqtt`       | [`mqtt.py`](https://github.com/rhizomatics/supernotify/blob/main/custom_components/supernotify/transports/mqtt.py) | [MQTT Integration](https://www.home-assistant.io/integrations/mqtt/) | -        |
 
-Whilst [MQTT Notify Entities](https://www.home-assistant.io/integrations/notify.mqtt/) can be used for many cases, and the Supernotify `generic` can be used to send a payload to `mqtt.publish`, this specific MQTT integration can be easier to use.
+Whilst [MQTT Notify Entities](https://www.home-assistant.io/integrations/notify.mqtt/) can be used for many cases, this transport publishes directly to any topic. It replaces using `mqtt.publish` with the *Generic* transport, which is [deprecated](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#deprecated-actions).
 
 - Payloads can be defined in YAML rather than escaped JSON, and will be JSONified if needed on delivery
 - Without a `payload` in `data`, the message is published. The title isn't sent
@@ -6924,7 +7309,7 @@ data:
 
 These Telegram Bot action fields are also passed on from `data`: `config_entry_id`, `disable_web_page_preview`, `keyboard`, `message_tag`, `message_thread_id`, `one_time_keyboard` and `resize_keyboard`. Anything else in `data` is left out, since the Telegram Bot actions reject fields they don't know, and a notification's `data` is shared with all its deliveries.
 
-Without `telegram_inline_keyboard`, Supernotify's own [actions](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) become buttons, up to 5, other than notification level actions.
+Without `telegram_inline_keyboard`, Supernotify's own [actions and action groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) become buttons, up to 5, other than notification level actions. Switch them off with the `actions` [feature](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features).
 
 ## Formatting
 
@@ -8245,26 +8630,28 @@ Notify by publishing to an MQTT topic, for example a siren that doesn't support 
 
 ## Implementation
 
-Uses the [Generic Transport Adaptor](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md).
+Uses the [MQTT Transport Adaptor](https://supernotify.rhizomatics.org.uk/latest/transports/mqtt/index.md).
 
 ## Example Configuration
 
 ```yaml
 delivery:
   downstairs_siren:
-      transport: generic
-      action: mqtt.publish
+      transport: mqtt
       inclusion: scenario
       priority:
         - critical
+      target: topic:zigbee2mqtt/Downstairs Siren/set
+      target_usage: fixed
       data:
-        topic: zigbee2mqtt/Downstairs Siren/set
-        payload: '{"warning": {"duration": 30,
-                  "mode": "emergency",
-                  "level": "low",
-                  "strobe": true,
-                  "strobe_duty_cycle": 10,
-                  "strobe_level": "very_high" }}'
+        payload:
+          warning:
+            duration: 30
+            mode: emergency
+            level: low
+            strobe: true
+            strobe_duty_cycle: 10
+            strobe_level: very_high
 ```
 
 # Recipe - Dashboard
@@ -9337,27 +9724,27 @@ Which target categories each transport accepts - see [Targets](https://supernoti
 
 ## Default Options
 
-| Transport                                                                                                  | data_keys_select | device_discovery | device_domain     | device_manufacturer_select | device_model_select            | handle_as_domain | jpeg_opts                                   | media_auto_pause | message_usage | mode   | png_opts             | preheader_blank | preheader_length | raw   | simplify_text | strict_template | strip_urls | target_select                                                            |
-| ---------------------------------------------------------------------------------------------------------- | ---------------- | ---------------- | ----------------- | -------------------------- | ------------------------------ | ---------------- | ------------------------------------------- | ---------------- | ------------- | ------ | -------------------- | --------------- | ---------------- | ----- | ------------- | --------------- | ---------- | ------------------------------------------------------------------------ |
-| [alexa_devices](https://supernotify.rhizomatics.org.uk/latest/transports/alexa_devices/index.md)           | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | STANDARD      | N/A    | N/A                  | N/A             | N/A              | N/A   | True          | N/A             | True       | \['group.[a-z0-9\_]+', '^notify.[A-Za-z0-9\_]+$'\]                       |
-| [alexa_media_player](https://supernotify.rhizomatics.org.uk/latest/transports/alexa_media_player/index.md) | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | True             | STANDARD      | N/A    | N/A                  | N/A             | N/A              | N/A   | True          | N/A             | True       | \['^media_player.[A-Za-z0-9\_]+$'\]                                      |
-| [chime](https://supernotify.rhizomatics.org.uk/latest/transports/chime/index.md)                           | N/A              | True             | ['alexa_devices'] | N/A                        | {'exclude': ['Speaker Group']} | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | \['(switch                                                               |
-| [discord](https://supernotify.rhizomatics.org.uk/latest/transports/discord/index.md)                       | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
-| [email](https://supernotify.rhizomatics.org.uk/latest/transports/email/index.md)                           | -                | N/A              | N/A               | N/A                        | N/A                            | N/A              | {'progressive': 'true', 'optimize': 'true'} | N/A              | STANDARD      | direct | {'optimize': 'true'} | ͏‌                | 100              | N/A   | False         | False           | False      | N/A                                                                      |
-| [generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md)                       | -                | N/A              | N/A               | N/A                        | N/A                            | -                | N/A                                         | N/A              | STANDARD      | N/A    | N/A                  | N/A             | N/A              | False | False         | N/A             | False      | N/A                                                                      |
-| [gotify](https://supernotify.rhizomatics.org.uk/latest/transports/gotify/index.md)                         | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
-| [html5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md)                           | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | \['^notify.[A-Za-z0-9\_]+$'\]                                            |
-| [kodi](https://supernotify.rhizomatics.org.uk/latest/transports/kodi/index.md)                             | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | \['^media_player.[A-Za-z0-9\_]+$'\]                                      |
-| [lametric](https://supernotify.rhizomatics.org.uk/latest/transports/lametric/index.md)                     | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
-| [matrix](https://supernotify.rhizomatics.org.uk/latest/transports/matrix/index.md)                         | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
-| [media](https://supernotify.rhizomatics.org.uk/latest/transports/media/index.md)                           | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | \['^media_player.[A-Za-z0-9\_]+$'\]                                      |
-| [mobile_push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md)               | -                | False            | ['mobile_app']    | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | STANDARD      | N/A    | N/A                  | N/A             | N/A              | N/A   | False         | N/A             | False      | N/A                                                                      |
-| [mqtt](https://supernotify.rhizomatics.org.uk/latest/transports/mqtt/index.md)                             | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
-| [notify_entity](https://supernotify.rhizomatics.org.uk/latest/transports/notify_entity/index.md)           | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | STANDARD      | N/A    | N/A                  | N/A             | N/A              | N/A   | False         | N/A             | False      | \['^notify.[A-Za-z0-9\_]+$'\]                                            |
-| [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md)                             | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
-| [persistent](https://supernotify.rhizomatics.org.uk/latest/transports/persistent/index.md)                 | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
-| [pushover](https://supernotify.rhizomatics.org.uk/latest/transports/pushover/index.md)                     | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
-| [sms](https://supernotify.rhizomatics.org.uk/latest/transports/sms/index.md)                               | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | COMBINE_TITLE | N/A    | N/A                  | N/A             | N/A              | N/A   | True          | N/A             | False      | N/A                                                                      |
-| [telegram](https://supernotify.rhizomatics.org.uk/latest/transports/telegram/index.md)                     | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
-| [tts](https://supernotify.rhizomatics.org.uk/latest/transports/tts/index.md)                               | N/A              | False            | ['mobile_app']    | {'exclude': ['Apple']}     | N/A                            | N/A              | N/A                                         | N/A              | STANDARD      | N/A    | N/A                  | N/A             | N/A              | N/A   | True          | N/A             | True       | \['^media_player.[A-Za-z0-9\_]+$', '(notify.)?mobile_app\_[a-z0-9\_]+'\] |
-| [webostv](https://supernotify.rhizomatics.org.uk/latest/transports/webostv/index.md)                       | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
+| Transport                                                                                                  | action_event | data_keys_select | device_discovery | device_domain     | device_manufacturer_select | device_model_select            | handle_as_domain | jpeg_opts                                   | media_auto_pause | message_usage | mode   | png_opts             | preheader_blank | preheader_length | raw   | simplify_text | strict_template | strip_urls | target_select                                                            |
+| ---------------------------------------------------------------------------------------------------------- | ------------ | ---------------- | ---------------- | ----------------- | -------------------------- | ------------------------------ | ---------------- | ------------------------------------------- | ---------------- | ------------- | ------ | -------------------- | --------------- | ---------------- | ----- | ------------- | --------------- | ---------- | ------------------------------------------------------------------------ |
+| [alexa_devices](https://supernotify.rhizomatics.org.uk/latest/transports/alexa_devices/index.md)           | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | STANDARD      | N/A    | N/A                  | N/A             | N/A              | N/A   | True          | N/A             | True       | \['group.[a-z0-9\_]+', '^notify.[A-Za-z0-9\_]+$'\]                       |
+| [alexa_media_player](https://supernotify.rhizomatics.org.uk/latest/transports/alexa_media_player/index.md) | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | True             | STANDARD      | N/A    | N/A                  | N/A             | N/A              | N/A   | True          | N/A             | True       | \['^media_player.[A-Za-z0-9\_]+$'\]                                      |
+| [chime](https://supernotify.rhizomatics.org.uk/latest/transports/chime/index.md)                           | N/A          | N/A              | True             | ['alexa_devices'] | N/A                        | {'exclude': ['Speaker Group']} | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | \['(switch                                                               |
+| [discord](https://supernotify.rhizomatics.org.uk/latest/transports/discord/index.md)                       | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
+| [email](https://supernotify.rhizomatics.org.uk/latest/transports/email/index.md)                           | N/A          | -                | N/A              | N/A               | N/A                        | N/A                            | N/A              | {'progressive': 'true', 'optimize': 'true'} | N/A              | STANDARD      | direct | {'optimize': 'true'} | ͏‌                | 100              | N/A   | False         | False           | False      | N/A                                                                      |
+| [generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md)                       | -            | -                | N/A              | N/A               | N/A                        | N/A                            | -                | N/A                                         | N/A              | STANDARD      | N/A    | N/A                  | N/A             | N/A              | False | False         | N/A             | False      | N/A                                                                      |
+| [gotify](https://supernotify.rhizomatics.org.uk/latest/transports/gotify/index.md)                         | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
+| [html5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md)                           | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | \['^notify.[A-Za-z0-9\_]+$'\]                                            |
+| [kodi](https://supernotify.rhizomatics.org.uk/latest/transports/kodi/index.md)                             | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | \['^media_player.[A-Za-z0-9\_]+$'\]                                      |
+| [lametric](https://supernotify.rhizomatics.org.uk/latest/transports/lametric/index.md)                     | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
+| [matrix](https://supernotify.rhizomatics.org.uk/latest/transports/matrix/index.md)                         | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
+| [media](https://supernotify.rhizomatics.org.uk/latest/transports/media/index.md)                           | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | \['^media_player.[A-Za-z0-9\_]+$'\]                                      |
+| [mobile_push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md)               | N/A          | -                | False            | ['mobile_app']    | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | STANDARD      | N/A    | N/A                  | N/A             | N/A              | N/A   | False         | N/A             | False      | N/A                                                                      |
+| [mqtt](https://supernotify.rhizomatics.org.uk/latest/transports/mqtt/index.md)                             | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
+| [notify_entity](https://supernotify.rhizomatics.org.uk/latest/transports/notify_entity/index.md)           | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | STANDARD      | N/A    | N/A                  | N/A             | N/A              | N/A   | False         | N/A             | False      | \['^notify.[A-Za-z0-9\_]+$'\]                                            |
+| [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md)                             | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
+| [persistent](https://supernotify.rhizomatics.org.uk/latest/transports/persistent/index.md)                 | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
+| [pushover](https://supernotify.rhizomatics.org.uk/latest/transports/pushover/index.md)                     | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
+| [sms](https://supernotify.rhizomatics.org.uk/latest/transports/sms/index.md)                               | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | COMBINE_TITLE | N/A    | N/A                  | N/A             | N/A              | N/A   | True          | N/A             | False      | N/A                                                                      |
+| [telegram](https://supernotify.rhizomatics.org.uk/latest/transports/telegram/index.md)                     | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
+| [tts](https://supernotify.rhizomatics.org.uk/latest/transports/tts/index.md)                               | N/A          | N/A              | False            | ['mobile_app']    | {'exclude': ['Apple']}     | N/A                            | N/A              | N/A                                         | N/A              | STANDARD      | N/A    | N/A                  | N/A             | N/A              | N/A   | True          | N/A             | True       | \['^media_player.[A-Za-z0-9\_]+$', '(notify.)?mobile_app\_[a-z0-9\_]+'\] |
+| [webostv](https://supernotify.rhizomatics.org.uk/latest/transports/webostv/index.md)                       | N/A          | N/A              | N/A              | N/A               | N/A                        | N/A                            | N/A              | N/A                                         | N/A              | N/A           | N/A    | N/A                  | N/A             | N/A              | N/A   | N/A           | N/A             | N/A        | N/A                                                                      |
