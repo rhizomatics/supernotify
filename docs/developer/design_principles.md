@@ -175,6 +175,10 @@ The application of this principle in the `mobile_push` case is:
     platform, like mobile actions, live in shared code, and each transport decides what to do with them. See
     [RFC0019](rfcs/0019-transport-factory.md).
 
+    Code that only makes sense for one transport lives in that transport's module, never in shared modules. Code for a
+    feature can be shared, even if only one transport has that feature so far. Config flow should follow this too, though
+    it's harder there, since the forms aren't split up by transport. Existing code that breaks this is to be fixed, not copied.
+
 ## How the design changes
 
 - Major changes are planned as [RFCs](rfcs/index.md) ([design policy](https://hq.rhizomatics.org.uk/policies/design/)). They're
