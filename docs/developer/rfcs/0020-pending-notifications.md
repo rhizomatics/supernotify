@@ -1,6 +1,12 @@
 # RFC0020 - Pending notifications
 
-**Draft for discussion** · [Issue 401](https://github.com/rhizomatics/supernotify/issues/401) · [Usage and automation example](../../usage/pending.md)
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-12-18 | Draft | | Prototype in [#416](https://github.com/rhizomatics/supernotify/pull/416), not merged |
+
+By [orrious](https://github.com/orrious), for [Issue 401](https://github.com/rhizomatics/supernotify/issues/401). See also the prototype's [usage and automation example](https://github.com/rhizomatics/supernotify/blob/fcdb02795eebf803d7e11ddc5a6d334c75ea079a/docs/usage/pending.md).
+
+>[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/417)
 
 ## Motivation
 
