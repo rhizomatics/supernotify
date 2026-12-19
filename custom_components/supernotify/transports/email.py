@@ -197,6 +197,17 @@ class Alert(TypedDict):
     extra_images: list[AlertImage]
 
 
+def smtp_recipients(hass_api: HomeAssistantAPI) -> dict[str, str]:
+    """E-mail address of each recipient set up in Home Assistant's SMTP integration, to its notify entity"""
+    recipients: dict[str, str] = {}
+    for entry, entities in hass_api.config_entry_entities(HA_SMTP_DOMAIN, "notify"):
+        for subentry in entry.subentries.values():
+            # the smtp integration gives each recipient's notify entity the unique id `<entry id>_<address>`
+            if subentry.unique_id and (entity_id := entities.get(f"{entry.entry_id}_{subentry.unique_id}")):
+                recipients[subentry.unique_id] = entity_id
+    return recipients
+
+
 class EmailTransport(Transport):
     name = TRANSPORT_EMAIL
     uses_connection = True
@@ -333,7 +344,7 @@ class EmailTransport(Transport):
             and self.sender
         ) or self.ha_action:
             return {self.name: {}}
-        if hass_api.has_service(HA_SMTP_DOMAIN, SMTP_SEND_MESSAGE) and hass_api.smtp_recipients():
+        if hass_api.has_service(HA_SMTP_DOMAIN, SMTP_SEND_MESSAGE) and smtp_recipients(hass_api):
             return {self.name: {}}
         return {}
 
@@ -514,7 +525,7 @@ class EmailTransport(Transport):
         recipients, and its legacy notify action, where there is one, for any others"""
         addresses: list[str] = action_data.get(ATTR_TARGET) or []
         recipients: dict[str, str] = (
-            self.hass_api.smtp_recipients() if self.hass_api.has_service(HA_SMTP_DOMAIN, SMTP_SEND_MESSAGE) else {}
+            smtp_recipients(self.hass_api) if self.hass_api.has_service(HA_SMTP_DOMAIN, SMTP_SEND_MESSAGE) else {}
         )
         entity_ids: list[str] = [recipients[address] for address in addresses if address in recipients]
         if not entity_ids:

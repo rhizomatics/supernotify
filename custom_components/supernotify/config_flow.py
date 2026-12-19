@@ -140,7 +140,6 @@ from .const import (
     SUBENTRY_TYPE_TRANSPORT,
     TARGET_CATEGORY_VALUES,
     TARGET_USAGE_VALUES,
-    TRANSPORT_GENERIC,
     transport_display_name,
 )
 from .hass_api import HomeAssistantAPI
@@ -996,14 +995,13 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         return [key for key, device in recipient.devices.items() if not device.get(CONF_MOBILE_APP_ID)]
 
     def _delivery_field(self, current: str | None = None) -> dict[Any, Any]:
-        """The Generic deliveries, if there are any, to choose the one that notifies a device. Not those only
+        """The deliveries that take any target, as Generic's do, if there are any, to choose the one that notifies a device. Not those only
         taking other kinds of target"""
         engine = getattr(self._get_entry(), "runtime_data", None)
         options = [
             SelectOptionDict(value=d.name, label=d.alias or d.name)
             for d in (engine.context.delivery_registry.deliveries.values() if engine is not None else ())
-            if d.transport.name == TRANSPORT_GENERIC
-            and (not d.target_categories or CONF_DEVICE_ID in d.target_categories)
+            if d.transport.any_target and (not d.target_categories or CONF_DEVICE_ID in d.target_categories)
         ]
         if not options:
             return {}
@@ -1253,7 +1251,7 @@ class TransportSubentryFlow(ConfigSubentryFlow):
     def _takes_action(self) -> bool:
         """Whether the transport's action is configured, rather than fixed or found for it"""
         transport_class = self._transport_class()
-        return transport_class is not None and (transport_class.action_configured or self._name == TRANSPORT_GENERIC)
+        return transport_class is not None and transport_class.action_configured
 
     def _addable(self) -> list[str]:
         """The transports not listed already, whose integration, if they need one, is here"""
