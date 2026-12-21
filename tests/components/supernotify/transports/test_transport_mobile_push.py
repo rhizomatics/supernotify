@@ -1064,6 +1064,22 @@ async def test_given_push_keeps_its_own_sound(unmocked_config: Context) -> None:
 
 
 @pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        ({"push": {"interruption-level": "passive"}}, "passive"),
+        ({"push": {"interruption-level": "passive"}, "mobile_push_critical_level": "active"}, "active"),
+    ],
+)
+async def test_given_push_keeps_its_own_interruption_level(
+    unmocked_config: Context, data: dict[str, Any], expected: str
+) -> None:
+    """Regression: an interruption-level given in the push dict was replaced by the one from the priority"""
+    e = await _deliver_to(unmocked_config, "Apple", PRIORITY_HIGH, data)
+
+    assert e.calls[0].action_data["data"]["push"]["interruption-level"] == expected  # type: ignore[index]
+
+
+@pytest.mark.parametrize(
     ("sound", "expected"),
     [
         (None, {"name": "default", "critical": 1, "volume": 1.0}),

@@ -15,7 +15,8 @@ Priority mapping (auto, overridable via mobile_push_critical_level):
 New data keys (all optional):
     mobile_push_critical_level      str   iOS interruption_level override
                                       ("passive","active","time-sensitive","critical")
-                                      If omitted, auto-mapped from SuperNotify priority.
+                                      If omitted, the given push.interruption-level, else
+                                      auto-mapped from SuperNotify priority.
     mobile_push_critical_ttl        int   Android FCM TTL (0=no caching/instant).
                                       Auto-set to 0 for critical priority if not set.
     mobile_push_critical_priority   str   Android FCM priority override ("high" or "normal").
@@ -466,13 +467,15 @@ class MobilePushTransport(Transport):
         _LOGGER.debug("SUPERNOTIFY notify_mobile: %s -> %s", envelope.title, mobile_targets)
 
         # 2. Build iOS interruption_level
-        ios_level = push_data["critical_level_ios"] or IOS_INTERRUPTION_MAP.get(
-            envelope.priority or const.PRIORITY_MEDIUM, "active"
+        # `push` is iOS only, and starts from what's given, so its own `sound`, `interruption-level` etc are kept
+        given_push: dict[str, Any] = raw_data.pop("push", None) or {}
+        ios_level = (
+            push_data["critical_level_ios"]
+            or given_push.get("interruption-level")
+            or IOS_INTERRUPTION_MAP.get(envelope.priority or const.PRIORITY_MEDIUM, "active")
         )
 
         # 3. Start with passthrough data, then layer SuperNotify fields
-        # `push` is iOS only, and starts from what's given, so its own `sound` etc are kept
-        given_push: dict[str, Any] = raw_data.pop("push", None) or {}
         data: dict[str, Any] = dict(raw_data)
         ios_data: dict[str, Any] = {"push": dict(given_push)}
         ios_data["push"]["interruption-level"] = ios_level

@@ -42,7 +42,9 @@ its also possible to directly set them, as in this example:
 ```
 
 The `push` block is for Apple devices only, and Supernotify adds to it rather than replacing it - the
-`sound` above is kept, alongside the `interruption-level` that Supernotify sets from the priority.
+`sound` above is kept, alongside the `interruption-level` that Supernotify sets from the priority. An
+`interruption-level` given in `push` is kept too, so a caller already sending the Companion App's own format
+keeps its level, and only `mobile_push_critical_level` replaces it.
 
 Each phone gets only its own platform's data: `push`, `subtitle` and `url` go to Apple devices, and `ttl`,
 `priority`, `channel` and `clickAction` go to Android. The platform comes from the `os_name` the Companion App
