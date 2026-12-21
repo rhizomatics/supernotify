@@ -123,6 +123,10 @@ Supernotify doesn't add text to a caller's message anywhere at present, so this 
 
 The images of a `media` list after the first ([#348](https://github.com/rhizomatics/supernotify/issues/348)) are sent only by *Email*, the one transport declaring `TransportFeature.EXTRA_IMAGES`. Telegram (a media group), Discord and Matrix can also send several images in one message, and could declare it too. The rest send only the first image, so a phone shows what it did before. `desc` is used only by *Email* so far, and could be the caption of a Telegram photo, or a Discord or Matrix image.
 
+### Action Group Providers
+
+Let other integrations, and people's own scripts, give the action groups that matter for each notification, and handle their buttons when tapped, with a switch for each group. Proposed in [RFC0021](../developer/rfcs/0021-action-group-providers.md). AutoArm is the first case: its *Disarm* and *Arm away* buttons belong on camera, PIR and door notifications it doesn't send.
+
 ### Other Features
 
 - Transport overrides for scenarios
