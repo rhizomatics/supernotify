@@ -202,6 +202,8 @@ delivery:
 - Only one level: a fallback's own `fallback:` isn't followed, the order of the list is the chain.
 - A fallback that is switched off, or skipped by its own `conditions`, `priority` or `occupancy`, is passed over.
 - The fallback shows in the archive with `delivery_provenance` `enabled_by: fallback:alexa_announce`.
+- When a fallback sends, the notification's outcome is `fallback_delivery`, not `error`, even if an earlier
+  fallback in the list failed too. It's still `error` if every fallback failed, or another delivery did.
 - The delivery's switch has a `fallback` attribute with the list, so a dashboard can show it.
 - A delivery with a `fallback:`, and one used as a fallback, waits for its action to finish, so an error from
   the service is seen. Without that, only a missing action or invalid data would count as a failure. A delivery
