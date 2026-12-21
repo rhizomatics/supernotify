@@ -1,5 +1,9 @@
 # RFC 0015 - Config Doctor
 
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Draft |  |  |
+
 Add a button, assist sentences and action for a quick way to diagnose config issues or suggest improvements.
 
 - Cover everything a repair would cover, even previously skipped repairs

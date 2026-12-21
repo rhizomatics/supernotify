@@ -1,5 +1,9 @@
 # RFC0018 - Shared Library
 
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-12-13 | Idea |  |  |
+
 ## Summary
 
 Release Supernotify as a pypi module, to be imported by Camera or Appliance Autonotify.

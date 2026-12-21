@@ -1,6 +1,10 @@
 # RFC 0005: Live Notifications in Supernotify
 
-2026-10-07 · Jey Burrows · Status: Implemented in v2.21.0, tested at home. Later phases open.
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-10-07 | Partially Implemented |  | v2.21.0, tested at home; later phases open |
+
+2026-10-07 · Jey Burrows
 Revised 2026-10-12 after Appliance Auto Notify v0.7.0, [#254](https://github.com/rhizomatics/supernotify/issues/254) and [appliances_autonotify#4](https://github.com/rhizomatics/appliances_autonotify/issues/4).
 Revised 2026-12-12: the [Revised Proposal](#revised-proposal) replaces the [Original Proposal](#original-proposal-superseded).
 

@@ -1,6 +1,10 @@
 # RFC 0010: Sensor AutoNotify
 
-2026-11-07 · Jey Burrows · Status: Draft
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-11-07 | Draft |  |  |
+
+2026-11-07 · Jey Burrows
 
 Apply AutoNotify approach to discover and auto configure notifications for PIRs, vibration sensors, smoke alarms, leak dectectors and similar safety/security sensors.
 

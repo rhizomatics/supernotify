@@ -1,6 +1,8 @@
 # RFC0019 - Transport Factory
 
-**Status**: Draft
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Draft |  |  |
 
 ## Motivation
 

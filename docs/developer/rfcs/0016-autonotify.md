@@ -1,5 +1,9 @@
 # RFC 0016 - AutoNotify
 
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Draft |  |  |
+
 ## Motivation
 
 Supernotify began as YAML only, optimized for maximum flexibility and power, to solve all the complex needs of original developer, plus the feature requests and support calls in subsequent years.
