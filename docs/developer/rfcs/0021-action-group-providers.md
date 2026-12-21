@@ -6,6 +6,8 @@
 
 By Jey Burrows.
 
+>[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/428)
+
 ## Motivation
 
 The buttons worth offering on a notification depend on what's true when it's sent. A *Disarm* button is no use when the alarm is already disarmed. The integration that knows this best is usually not the one sending the notification.
