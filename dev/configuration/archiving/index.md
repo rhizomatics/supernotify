@@ -113,7 +113,7 @@ See the [Otel Event Recipe](https://supernotify.rhizomatics.org.uk/latest/recipe
 | `NO_DELIVERY`       | Nothing delivered, with no errors                                           |
 | `PARTIAL_DELIVERY`  | Some deliveries made, others missed                                         |
 | `FALLBACK_DELIVERY` | A fallback delivery made, after an error or with no other delivery applying |
-| `ERROR`             | At least one delivery error                                                 |
+| `ERROR`             | At least one delivery error, other than one its own `fallback:` made good   |
 | `DUPE`              | Nothing delivered, since it was a duplicate of one recently sent            |
 | `ALL`               | Every notification, whatever the outcome                                    |
 
