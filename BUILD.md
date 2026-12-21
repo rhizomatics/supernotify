@@ -19,7 +19,7 @@ For documentation build:
 ## Updating Dependencies
 
 ```bash
-./refresh-deps.sh
+mise run refresh
 ```
 
 ## Preview Environment
@@ -31,7 +31,7 @@ A Docker Home Assistant running this checkout's Supernotify, for UI testing and 
 docker compose -f preview/compose.yaml up -d
 ```
 
-`mise run clean` removes it, and `mise run refresh` runs `refresh-deps.sh`.
+`mise run clean` removes it.
 
 ## Editing Releases
 

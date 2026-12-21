@@ -1,7 +1,11 @@
 {
     "name": "rhizomatics/dev-supernotify",
     "image": "mcr.microsoft.com/devcontainers/python:3.14",
-    "postCreateCommand": "python3 -m venv .devcontainer/.venv;./refresh-deps.sh",
+    "containerEnv": {
+      // Keep the container's virtualenv off the bind-mounted workspace, so it doesn't clobber the host's .venv
+      "UV_PROJECT_ENVIRONMENT": "/home/vscode/.venv"
+    },
+    "postCreateCommand": "mise trust && mise install && mise exec -- uv sync && mise exec -- prek install",
     "appPort": [
       "9123:8123"
     ],
@@ -30,7 +34,7 @@
           "files.eol": "\n",
           "editor.tabSize": 4,
           "python.terminal.activateEnvInCurrentTerminal": true,
-          "python.defaultInterpreterPath": ".devcontainer/.venv/bin/python",
+          "python.defaultInterpreterPath": "/home/vscode/.venv/bin/python",
           "python.analysis.autoSearchPaths": false,
           "[python]": {
             "editor.defaultFormatter": "charliermarsh.ruff",
@@ -51,6 +55,7 @@
     },
     "remoteUser": "vscode",
     "features": {
-      "ghcr.io/devcontainers/features/git:1":{}
+      "ghcr.io/devcontainers/features/git:1":{},
+      "ghcr.io/devcontainers-extra/features/mise:1":{}
     }
   }
