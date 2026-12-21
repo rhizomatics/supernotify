@@ -75,6 +75,15 @@ Supernotify owns the start, update, end and close of a Live Activity or Live Upd
 
 Related and still open: acknowledging a notification once and clearing it on every delivery that sent it ([#254](https://github.com/rhizomatics/supernotify/issues/254)).
 
+### Notification Lifecycle
+
+One lifecycle for everything Supernotify has sent and is still following up, worked through in [discussion #417](https://github.com/rhizomatics/supernotify/discussions/417) and [RFC0020 - Pending Notifications](../developer/rfcs/0020-pending-notifications.md) ([Principles 16 and 19](../developer/design_principles.md)).
+
+- **Holding area**: one Home Assistant Store for in-flight notifications, replacing the in-memory receipt waits of `tracking: confirm_receipt` and the `supernotify.live` Store of Live Activities. Each item is one notification with its delivery attempts, passed to the archive once when it's finished, so Live Activities get archived too. Existing live activities move over using the Store's versioning.
+- **Pending notifications**: messages that stay available until read, acknowledged, dismissed, resolved or expired, built on the holding area, in the order agreed in discussion #417: pending state, actions and events; acknowledgment that clears other devices ([#254](https://github.com/rhizomatics/supernotify/issues/254)); Assist commands; reminders and redelivery; then the inbox, EchoMuse and speaker recognition separately.
+- **Escalation**, later: sending again to other people or through stronger deliveries when nobody acknowledges in time, and stopping once someone does. It follows on from [#255](https://github.com/rhizomatics/supernotify/issues/255), the per-delivery fallback of [#256](https://github.com/rhizomatics/supernotify/issues/256) and receipt checks of [#341](https://github.com/rhizomatics/supernotify/issues/341), with acknowledgment as the trigger. Out of scope for RFC0020, but its data model should allow it.
+- **Possible, not planned**: writing in-flight items as JSON next to the archive, only to help a person debug very long-lived notifications. The holding area stays the working copy.
+
 
 ### Rate Limiting
 

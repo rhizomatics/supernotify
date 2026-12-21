@@ -157,15 +157,20 @@ The application of this principle in the `mobile_push` case is:
 16. Updating what was already sent is not a new notification
 
     A live activity is started once, then updated and ended in place. Its updates and end go to the devices the start reached,
-    and skip delivery selection, scenarios, the duplicate check and the archive, which are all for deciding whether and where
-    to notify. A caller only says what has changed, and Supernotify keeps what is needed to update or close it, cleaning up
-    whatever a caller leaves behind. See [RFC0005](rfcs/0005-supernotify-tracked-notifications.md).
+    and skip delivery selection, scenarios and the duplicate check, which are all for deciding whether and where to notify.
+    A caller only says what has changed, and Supernotify keeps what is needed to update or close it, cleaning up whatever a
+    caller leaves behind. See [RFC0005](rfcs/0005-supernotify-tracked-notifications.md).
+
+    The same goes for retries, redeliveries after a snooze and anything else sent again for one notification. A notification
+    is about reaching a person, not about the calls made to integrations, so it keeps one `notification_id` for its whole
+    life, and each send is recorded on it as another delivery attempt.
 
 17. Every decision leaves a trace
 
     Whatever Supernotify decides, such as which deliveries, targets or devices are used and why others aren't, can be found
-    afterwards. For a notification it's in the archive, and its debug trace. For what isn't archived, like a live activity,
-    it's in the log at `INFO`, once, when the decision is made, and not repeated for each call that changes nothing.
+    afterwards. For a notification it's in the archive, and its debug trace. For what isn't archived, or not yet, like a
+    live activity still running, it's in the log at `INFO`, once, when the decision is made, and not repeated for each call
+    that changes nothing.
 
 18. A transport says what it can do, a delivery says what it does
 
@@ -178,6 +183,13 @@ The application of this principle in the `mobile_push` case is:
     Code that only makes sense for one transport lives in that transport's module, never in shared modules. Code for a
     feature can be shared, even if only one transport has that feature so far. Config flow should follow this too, though
     it's harder there, since the forms aren't split up by transport. Existing code that breaks this is to be fixed, not copied.
+
+19. The archive is a record, not a working store
+
+    A notification that is still in flight, such as one waiting for a receipt or an acknowledgment, or a live activity still
+    running, is kept in Home Assistant's storage, updated as its state changes, and survives a restart. Once it's finished,
+    it's passed to the archive once, and the archive never changes it after that. Anything that needs to keep working, like
+    acknowledging, snoozing or ending a live activity, never depends on the archive, which is optional.
 
 ## How the design changes
 
