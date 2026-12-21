@@ -14,6 +14,7 @@ exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for 
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
+anpr2mqtt = false
 hass-nabucasa = false
 homeassistant = false
 homeassistant-repl = false
@@ -21,7 +22,9 @@ meteorjson = false
 meteorjson-orjson = false
 omeassistant-stubs = false
 pytest-homeassistant = false
+signalk-cli = false
 ty = { timestamp = "0001-01-01T00:00:00Z", span = "P2D" }
+updates2mqtt = false
 uv = { timestamp = "0001-01-01T00:00:00Z", span = "P2D" }
 uv-build = { timestamp = "0001-01-01T00:00:00Z", span = "P2D" }
 
