@@ -506,6 +506,39 @@ alexa_inform:
     - notify.studio_speak
 ```
 
+## Deliveries
+
+**Q**: A person gets the same notification by mobile push, Telegram and an announcement. Can Supernotify stop once one of them has worked, and only try the next if it fails?
+
+**A**: Not for each person yet: that needs Supernotify to know which targets failed, which is on the [roadmap](https://supernotify.rhizomatics.org.uk/latest/help/roadmap/#other-clean-up). The closest now is a [fallback chain](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#fallback-for-one-delivery) on the mobile push delivery, with the others used only as its fallbacks, and [`confirm_receipt`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#tracking) so a push that never arrives also counts as failed:
+
+```yaml
+delivery:
+  mobile_push:
+    transport: mobile_push
+    fallback: [telegram, smart_announce]
+    tracking:
+      confirm_receipt:
+        wait: 30
+  telegram:
+    transport: telegram
+    inclusion: fallback
+  smart_announce:
+    transport: generic
+    action: script.smart_announcement
+    inclusion: fallback
+```
+
+If the push is sent and the phone confirms it in time, nothing else is sent. If it fails, or isn't confirmed, Telegram is tried, then the announcement if Telegram fails too.
+
+Don't name `telegram` or `smart_announce` in the action's `delivery`: a delivery named there is always sent, whatever its `inclusion`, and the chain then skips it as already tried and goes on to the next one, so the person gets both.
+
+It works for each delivery, not each person:
+
+- A fallback goes to everyone its delivery reaches, not only the people the push didn't reach
+- Someone with no phone only gets the announcement when the push fails
+- Only Android phones confirm receipt. For iPhones, and other transports, the chain only moves on when the call itself fails
+
 ## Cameras and Voice
 
 **Q**: My mobile push notification has a camera snapshot, but tapping it just opens the Companion App. Is that how it's meant to work?
