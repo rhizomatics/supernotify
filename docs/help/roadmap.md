@@ -21,8 +21,9 @@ When the following versions fall out of the 6-month ago window for testing, here
 
 ### 2026.2 - DONE
 
-Remove Py3.13 compatibility - testing dropped with the 2026.10 release, code workarounds such as `RecipientNotifyEntity` left for a cooling off period
-Pillow >=12.1 - switch to get_flattened_data
+Remove Py3.13 compatibility - testing dropped with the 2026.10 release, code workarounds such as `RecipientNotifyEntity` left for a cooling off period. Pillow >=12.1 (`get_flattened_data`) is done.
+
+Still left for Py3.13: the Python 3.13 repair (`repairs.py`) and the Py3.13 compatibility import of `LLMTools` in `llm.py`
 
 ### 2026.8
 
@@ -72,6 +73,8 @@ UI-only alternatives to scenarios and deliveries, for people who never write YAM
 Supernotify owns the start, update, end and close of a Live Activity or Live Update, through four actions: `live_start`, `live_update`, `live_end` and `live_status`. Updates and ends go only to the devices the start reached, send no standard notification and aren't archived, and Supernotify closes any activity a caller leaves open. Deliveries, scenarios, other transports and a `live:` shortcut on the notify action are later phases.
 [RFC0005](../developer/rfcs/0005-supernotify-tracked-notifications.md)
 
+Related and still open: acknowledging a notification once and clearing it on every delivery that sent it ([#254](https://github.com/rhizomatics/supernotify/issues/254)).
+
 
 ### Rate Limiting
 
@@ -105,7 +108,7 @@ A scenario whose delivery and target configuration is generated for each notific
 
 ### Image Notes
 
-Since v2.19.0 a `snapshot_url` that gives no image falls back to the next URL in its list, then to snapping `camera_entity_id`. The camera's live view is taken at send time, not when the event happened. In an e-mail read later, the car or person may be gone, or something else may be in view, and nothing in the notification says the picture isn't of the event. Camera Auto Notify asks for the notification to say so ([#331](https://github.com/rhizomatics/supernotify/issues/331) follow-up):
+Since v2.19.0 a `snapshot_url` that gives no image falls back to the next URL in its list, then to snapping `camera_entity_id`. The camera's live view is taken at send time, not when the event happened. In an e-mail read later, the car or person may be gone, or something else may be in view, and nothing in the notification says the picture isn't of the event. Camera Auto Notify asks for the notification to say so ([#331](https://github.com/rhizomatics/supernotify/issues/331) follow-up), and waits on this: it holds back passing `event_time` until Image Notes is scheduled:
 
 - A note on the camera fallback, translated, such as "Camera view at 14:32, not the event". With an optional `media.event_time`, as epoch seconds or ISO, it could say "Camera view 6 minutes after the event" instead
 - An optional `note` on an item of a `snapshot_url` list, the caller's own text, already translated, used only when that item supplies the image
@@ -129,6 +132,8 @@ Let other integrations, and people's own scripts, give the action groups that ma
 
 ### Other Features
 
+- Create a Frigate event for a notification ([#349](https://github.com/rhizomatics/supernotify/issues/349))
+- Virtual PTZ ([#340](https://github.com/rhizomatics/supernotify/issues/340))
 - Transport overrides for scenarios
   - Selecting by transport rather than by name.
     - Patterns only work if deliveries follow a naming convention. A scenario can't say "every delivery using the email transport", so user-named deliveries like plain_email, html_email and alerts_to_sue are only caught by luck. One option is a key such as transport: email, or a transport:email prefix, resolved against Delivery.transport.name.
@@ -278,7 +283,8 @@ Second and further phases identified at [ConfigFlow](../developer/rfcs/0001-conf
 Storage model for deliveries, scenarios and transports, settled in [#166](https://github.com/rhizomatics/supernotify/issues/166):
 
 - YAML stays the primary storage, with UI edits round-tripped to the file as automations do. Once there are many deliveries or scenarios, one file is far easier to manage and compare than hundreds of clicks. Config entries for these would at most be ephemeral, not the store
-- Config subentries were prototyped and rejected as the store. The field typing from that prototype carries over to the form layer of the round-trip editor: a `SelectSelector` for transport, typed `enabled`/`priority`/`occupancy`/`selection`, and an `ObjectSelector` for transport-specific `data`/`options`/`conditions`, validated against `DELIVERY_SCHEMA` before writing back. @lollox80 has offered to build this against the file-writing mechanism once there is a branch or doc for it
+- Config subentries were prototyped and rejected as the store. The field typing from that prototype carries over to the form layer of the round-trip editor: a `SelectSelector` for transport, typed `enabled`/`priority`/`occupancy`/`selection`, and an `ObjectSelector` for transport-specific `data`/`options`/`conditions`, validated against `DELIVERY_SCHEMA` before writing back
+- The backend for deliveries shipped in v2.20.0 ([#337](https://github.com/rhizomatics/supernotify/issues/337), from @lollox80): the `supernotify/delivery/get`, `validate` and `save` websocket commands (`delivery_editor.py`), which read deliveries as written and save only those changed, back to the YAML file. What's left is the dashboard form that uses them
 - The UI covers the simpler cases, with guard rails and guidance, while the full YAML stays available for advanced use
 - Anything stored in a config entry must be raw strings re-validated at load time, since validated config holds `Template` objects that are not JSON-serializable. Handled for now by the `CONFIG_ENTRY_SCHEMA` / `FULL_CONFIG_SCHEMA` split
 - Update listeners from `entry.add_update_listener()` must be coroutine functions; a sync `@callback` fails at the first options save
@@ -364,9 +370,7 @@ Similar to above but for cases where delivery went ahead with errors, like mis-c
 
 ### Telemetry
 
-- HACS may get included in basic stats
-- Current downloads mix direct downloads and clones - https://rhizomatics.github.io/hacs-downloads/
-  - See also extracted core version support data - https://claude.ai/artifact/7aGj3qD4uJXa8g3MFvuvNx
+- Downloads, installs and clones are tracked on the [HQ site's Usage pages](https://hq.rhizomatics.org.uk/usage/)
 - No obvious way to find out which transport or features are used, other than HA stats on underlying transport usage, e.g. hardly anyone uses SMTP
 
 ## Security
@@ -413,16 +417,7 @@ The SMTP password of a transport's `connection` is kept as Home Assistant keeps 
 
 ### Packages
 
-Companion HACS components, with working term [Auto Notifier](../developer/rfcs/0003-auto_notifier.md), starting with an [MVP](../developer/rfcs/0003-auto_notifier.md#mvp) and sometime later a [Frigate Auto Notifier](../developer/rfcs/0006-frigate_auto_notifier.md).
-The Supernotify changes needed first are in [Auto Notifier Support](../developer/rfcs/appendices/0003a-auto_notifier_support.md) though expected to be refined after the MVP.
-
 [RFC0016 - AutoNotify](../developer/rfcs/0016-autonotify.md) is a separate Marketplace integration built on the Supernotify library, with no YAML, deliveries or scenarios, where presets, rules and groups are aimed first. A separate brand is preferred over a simple/advanced toggle in one integration: it's easier to find, shares the AutoNotify idea that nothing needs configuring, and doesn't carry Supernotify's reputation for complexity.
-
-### UI
-
-There must be a better way of sharing dashboards than manual copy and paste of YAML from the [dashboard recipe](../recipes/notification_dashboard.md)
-
-SignalK has nice idea of having recommended plugins, could be feature PR for HACS [DONE] Supernotify Cards now ships with a dashboard
 
 ### Notifying People in Home Assistant Core
 
@@ -545,6 +540,10 @@ Scenarios can mess with targets but its complicated in config and in code, and n
    - v2.9.0
    - [https://github.com/rhizomatics/supernotify/pull/188]
 - MQTT Publish action
+- Companion components from [Auto Notifier](../developer/rfcs/0003-auto_notifier.md), with the Supernotify changes in [Auto Notifier Support](../developer/rfcs/appendices/0003a-auto_notifier_support.md)
+   - The [MVP](../developer/rfcs/0003-auto_notifier.md#mvp) shipped as [Appliance AutoNotify](https://github.com/rhizomatics/appliance_autonotify) 1.0
+   - The [Frigate Auto Notifier](../developer/rfcs/0006-frigate_auto_notifier.md) shipped as [Camera Auto Notify](https://github.com/rhizomatics/camera_autonotify) 1.0
+- Sharing dashboards without copying YAML from the [dashboard recipe](../recipes/notification_dashboard.md), and a recommended companion: [Supernotify Cards](https://github.com/lollox80/supernotify-cards) ships with a dashboard
 - Scenario binary sensors show evaluated scenario state, refreshed on condition entity changes
    - [https://github.com/rhizomatics/supernotify/pull/171], from [#166](https://github.com/rhizomatics/supernotify/issues/166)
 
