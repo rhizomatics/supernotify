@@ -1,6 +1,10 @@
 # RFC 0008: Target Groups
 
-2026-10-06 · Jey Burrows · Status: Ready for Review
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-10-06 | Ready for Review |  |  |
+
+2026-10-06 · Jey Burrows
 
 ## Problem
 

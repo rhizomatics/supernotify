@@ -1,5 +1,9 @@
 # RFC 0014 - Presets
 
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Draft |  |  |
+
 >[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/355)
 
 A UI-first alternative to the `DELIVERY_CUSTOMIZE_SCHEMA` used by scenario, delivery and transport defaults, only with the delivery selection, media attachments and mobile action groups.

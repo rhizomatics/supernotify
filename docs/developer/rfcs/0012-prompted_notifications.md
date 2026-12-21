@@ -1,6 +1,10 @@
 # RFC 0012: Prompted Notifications
 
-2026-11-08 · Jey Burrows · Status: draft
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-11-08 | Draft |  |  |
+
+2026-11-08 · Jey Burrows
 
 Use the built-in Home Assistant GenAI integrations to generate notification content or delivery method from prompts.
 

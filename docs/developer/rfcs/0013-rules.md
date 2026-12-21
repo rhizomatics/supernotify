@@ -1,6 +1,10 @@
 # RFC 0013: Rules
 
-2026-11-08 · Jey Burrows · Status: draft
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-11-08 | Draft |  |  |
+
+2026-11-08 · Jey Burrows
 
 >[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/354)
 
