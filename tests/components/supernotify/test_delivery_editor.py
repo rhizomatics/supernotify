@@ -72,7 +72,7 @@ async def _setup(hass: HomeAssistant, tmp_path: Path, supernotify_yaml: str = SU
     return target
 
 
-async def _ws(client: Any, message_id: int, **msg: Any) -> dict[str, Any]:  # noqa: ANN401 - websocket test client
+async def _ws(client: Any, message_id: int, **msg: Any) -> dict[str, Any]:  # ruff: ignore[any-type] - websocket test client
     await client.send_json({"id": message_id, **msg})
     return await client.receive_json()  # type: ignore[no-any-return]
 

@@ -107,7 +107,7 @@ def test_device_info_equality() -> None:
     d3 = TrackedDeviceDetails(device_id="xyz", device_name="Other")
     assert d1 == d2
     assert d1 != d3
-    assert d1 != None  # noqa: RUF100, E711
+    assert d1 != None
 
 
 def test_build_mobile_app_cache_no_entity_registry(mock_hass: HomeAssistant) -> None:

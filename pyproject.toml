@@ -156,9 +156,9 @@ exclude = [
 extend-select = ["ANN", "PYI"]
 preview = true
 ignore=[
-    "BLE001", # Blind except
-    "SIM117",  # Multiple with statements
-    "PLW0108" # lay off the lambdas
+    "catch-exception-or-base-exception", # Blind except
+    "multiple-with-statements",  # Multiple with statements
+    "unnecessary-lambda" # lay off the lambdas
 ]
 
 [tool.ruff.lint.flake8-annotations]
@@ -167,26 +167,26 @@ allow-star-arg-any = true
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = []
 "**/{tests,docs}/*" = [
-    "ANN201",
-    "ANN204",
-    "ANN001",
-    "ARG002",
-    "ARG001",
-    "ANN202",
-    "PT004",
-    "ARG001",
-    "SIM115",
+    "missing-return-annotation-for-public-function",
+    "missing-return-annotation-for-special-method",
+    "unannotated-parameter",
+    "unused-method-parameter",
+    "unused-function-parameter",
+    "missing-return-annotation-for-private-function",
+    "pytest-missing-fixture-name-underscore",
+    "unused-function-parameter",
+    "open-file-without-context-manager",
 ]
 "conftest.py" = [
-    "ANN201",
-    "ANN204",
-    "ANN001",
-    "ARG002",
-    "ARG001",
-    "ANN202",
-    "PT004",
-    "ARG001",
-    "SIM115",
+    "missing-return-annotation-for-public-function",
+    "missing-return-annotation-for-special-method",
+    "unannotated-parameter",
+    "unused-method-parameter",
+    "unused-function-parameter",
+    "missing-return-annotation-for-private-function",
+    "pytest-missing-fixture-name-underscore",
+    "unused-function-parameter",
+    "open-file-without-context-manager",
 ]
 
 

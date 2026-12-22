@@ -60,7 +60,7 @@ PLATFORMS: list[Platform] = [
 
 # Deferred import: schema.py imports ARCHIVE_DIR/MEDIA_DIR/TEMPLATE_DIR back from this module, so it can
 # only be imported here once those (and DOMAIN) are already defined above.
-from .schema import SUPERNOTIFY_YAML_SCHEMA  # noqa: E402, RUF100, I001
+from .schema import SUPERNOTIFY_YAML_SCHEMA
 
 CONFIG_SCHEMA: vol.Schema = vol.Schema(
     {vol.Optional(DOMAIN, default=dict): SUPERNOTIFY_YAML_SCHEMA},

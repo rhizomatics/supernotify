@@ -402,7 +402,7 @@ class ArchiveDirectory(ArchiveDestination):
             for entry in raw_scan:
                 # the whole id, as base_filename() puts it after the time, not just some part of it
                 if entry.name.endswith(f"_{notification_id}.json"):
-                    async with aiofiles.open(entry.path, mode="r") as fh:
+                    async with aiofiles.open(entry.path) as fh:
                         entry_data: dict[str, Any] = json.loads(await fh.read())
                         return entry_data
         except Exception as exc:
@@ -521,7 +521,7 @@ def _names_for(engine: SupernotifyEngine, person_ids: list[str]) -> list[str]:
     return sorted(_display_name(people[p]) if p in people else p for p in person_ids)
 
 
-def _scenario_names(scenarios: Any) -> list[str]:  # noqa: ANN401 - as stored, which has varied
+def _scenario_names(scenarios: Any) -> list[str]:  # ruff: ignore[any-type] - as stored, which has varied
     """The scenario names of an archived notification: a list, or in older archive files a mapping by
     name, or a single name."""
     if not scenarios:

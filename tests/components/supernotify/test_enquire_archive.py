@@ -323,9 +323,9 @@ async def test_filename_period_covers_creation_time(hass: HomeAssistant, time_zo
 
 
 def _rewrite(path: pathlib.Path, **changes: Any) -> dict[str, Any]:
-    payload: dict[str, Any] = json.loads(path.read_text())
+    payload: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     payload.update(changes)
-    path.write_text(json.dumps(payload))
+    path.write_text(json.dumps(payload), encoding="utf-8")
     return payload
 
 

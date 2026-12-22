@@ -5,7 +5,7 @@ if TYPE_CHECKING:
     # provides, declared in the `homeassistant-repl` library. They are used at
     # run time, which is the point, hence the noqa.
 
-    from homeassistant_repl.plugin import MODE, sql  # noqa: TC004
+    from homeassistant_repl.plugin import MODE, sql  # ruff: ignore[runtime-import-in-type-checking-block]
     from homeassistant_repl.sql import SqlResult
 
 # use the `sn_events.query` and similar for other queries will show the sql

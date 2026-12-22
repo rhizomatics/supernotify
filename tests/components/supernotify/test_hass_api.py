@@ -969,7 +969,7 @@ async def test_build_conditions_unloads_checker_that_fails(hass: HomeAssistant) 
         unloaded.append(self)
         original_unload(self)
 
-    with patch.object(ConditionsChecker, "async_unload", tracking_unload), pytest.raises(Exception):  # noqa: B017
+    with patch.object(ConditionsChecker, "async_unload", tracking_unload), pytest.raises(Exception):  # ruff: ignore[assert-raises-exception-or-base-exception]
         await hass_api.build_conditions(
             cv.CONDITIONS_SCHEMA({"condition": "template", "value_template": "{{ no_such_variable > 1 }}"}),
             strict=True,

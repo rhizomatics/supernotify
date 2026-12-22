@@ -335,7 +335,7 @@ def mock_context(
     return context
 
 
-def test_image(format: str = "jpeg") -> TestImage:  # noqa: PT028
+def test_image(format: str = "jpeg") -> TestImage:
     path = IMAGE_PATH / f"example_image.{format}"
     return TestImage(io.FileIO(path, "rb").readall(), path, format, f"image/{format}")
 
