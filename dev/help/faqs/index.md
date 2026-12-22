@@ -59,6 +59,24 @@ It works for each delivery, not each person:
 - Someone with no phone only gets the announcement when the push fails
 - Only Android phones confirm receipt. For iPhones, and other transports, the chain only moves on when the call itself fails
 
+**Q**: I get a notification by mobile push and by an announcement, which is only there for someone without a phone. Can each person get it by just one delivery?
+
+**A**: Not by itself yet: Supernotify sends by every delivery that has a target for a person, not only the first. For now, switch the others off for the people who don't need them. Change your recipient in **Settings** > **Devices & services** > **Supernotify**, and under **Advanced - Delivery Overrides** set **Deliveries** to:
+
+```yaml
+smart_announce:
+  enabled: false
+telegram:
+  enabled: false
+```
+
+You then only get mobile push, and someone without a phone still gets the announcement. It works whether the notification names you as a target or not, and even when the action names `smart_announce` in its `delivery`. See [Disabling a Delivery for One Recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#disabling-a-delivery-for-one-recipient).
+
+- It's a fixed choice for each person, not the first delivery that works
+- It doesn't mix with a [fallback chain](#deliveries) to the same delivery. A delivery switched off for you isn't used as your fallback either, so it's one or the other: no repeats, or a fallback
+
+Choosing deliveries for each person, with a fallback for each person, is asked for in [#423](https://github.com/rhizomatics/supernotify/issues/423).
+
 ## Cameras and Voice
 
 **Q**: My mobile push notification has a camera snapshot, but tapping it just opens the Companion App. Is that how it's meant to work?
