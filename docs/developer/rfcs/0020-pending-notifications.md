@@ -14,7 +14,7 @@ A delivery receipt tells us that a device received a message. A person may still
 
 ## Proposal
 
-Opt in per call to `supernotify.notify`. Each successful live send can create one active record keyed by a caller-supplied ID. Use the delivery ULID as its revision for Companion buttons and archive correlation. Replacing a record resets read state and expiry. An active ID belongs to one audience, either the household or a configured person.
+Opt in per call to `supernotify.notify`. Each successful live send can create one active record, identified by the `notification_id` that Supernotify issues, and found by the caller's `tracker_id` and `tracker_device_id` where given. Use the delivery ULID as its revision for Companion buttons and archive correlation. Replacing a record resets read state and expiry. An active ID belongs to one audience, either the household or a configured person.
 
 | Operation | Result | Events |
 | --- | --- | --- |
@@ -33,6 +33,17 @@ The built-in conversation agent, optional AI action tool, Companion buttons and 
 ## Fork implementation
 
 This prototype for issue 401 lets Supernotify own the inbox alongside its existing routing engine. A standalone inbox send skips the initial transport. A recipient list creates independently addressable copies. Acknowledgment can be temporary, with an override, a per-message default or the existing global default. The inbox stores resolved copies for 30 days. The sidebar and physical indicators subscribe to a content-free event and query current state. An optional redelivery consumes its timer before sending and keeps the resulting send ID for recipient-scoped acknowledgments. External controllers retain responsibility for presentation.
+
+## Decisions
+
+Agreed so far in the discussion and on the prototype. Where the proposal above differs, these stand until it's revised.
+
+* 2026-12-19: `notification_id` is always issued by Supernotify, never provided to it. `tracker_id` and `tracker_device_id` are the IDs a caller provides, for pending notifications as well as Live Activities. With no tracker given, Supernotify returns the `notification_id` for later calls. ([discussion](https://github.com/rhizomatics/supernotify/discussions/417#discussioncomment-20546815))
+* 2026-12-21: A notification stays one notification for its whole lifecycle. Retries, redeliveries after a snooze and escalation steps are recorded on it as further delivery attempts, not as new notifications, since it's about reaching a person, not about each call to an integration. ([comment](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-7927422712))
+* 2026-12-21: Pending notifications and Live Activities share one holding area for in-flight notifications. Each passes to the archive once, when it's finished, so the archive stays immutable. Live Activities are then archived when they end, which replaces what [RFC0005](0005-supernotify-tracked-notifications.md) says about leaving them out: one entry at the end, still none for each update. ([comment](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-7927422712))
+* 2026-12-21: Escalation is left out of this RFC, except as future work that the data model should allow. ([comment](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-7927422712))
+* 2026-12-21: The work comes as separate PRs, in this order: pending state, actions and events; acknowledgment that clears other devices; Assist commands; reminders and redelivery; then the inbox screen, EchoMuse and speaker recognition, each separately. ([order](https://github.com/rhizomatics/supernotify/discussions/417#discussioncomment-20546020), [agreed](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-7927422712))
+* 2026-12-22: The holding area uses Home Assistant's Store for now, not SQLite through `aiosqlite`. Few notifications are likely to be in flight at once, and the Store is backed up with Home Assistant. ([comment](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-7945738134))
 
 ## Questions for review
 
