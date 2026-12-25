@@ -43,3 +43,5 @@ For example, if there's one specific automation you didn't want to have your `al
 4. Delivery definition
 5. Transport defaults
 6. Target notification action defaults, e.g. mail recipients ( this isn't applied inside Supernotify )
+
+The exception is `enabled`, where a scenario switching a delivery off wins over a recipient. If an active scenario has `enabled: false` for a delivery, nobody gets it, even a recipient with `enabled: true` for it. Only the action call can switch it back on - see [When Scenarios Disagree](../usage/notifying.md#when-scenarios-disagree).
