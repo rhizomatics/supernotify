@@ -9,4 +9,4 @@ The smallest possible setup no longer needs any YAML at all: go to **Settings â†
  # can all be set up from the Home Assistant Integrations screen
 ```
 
-YAML is still how [Deliveries](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/index.md), transports, scenarios, recipients and cameras are configured - see the [Maximal Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/examples/maximal/index.md) example for that.
+[Recipients](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#adding-or-changing-a-recipient) and [transports](https://supernotify.rhizomatics.org.uk/latest/transports/#customizing-transports) are set up in the integration too. YAML is still how extra [Deliveries](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/index.md), scenarios, cameras and action groups are configured - see [YAML](https://supernotify.rhizomatics.org.uk/latest/configuration/yaml/index.md), and the [Maximal Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/examples/maximal/index.md) example.

@@ -4,6 +4,10 @@ Source: https://supernotify.rhizomatics.org.uk/latest/configuration/examples/max
 
 More extensive example configuration, as used for testing Supernotify
 
+Note
+
+The `recipients` and `transports` here are only for testing. Both are now set up in the integration, not YAML - see [Adding or Changing a Recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#adding-or-changing-a-recipient) and [Customizing Transports](https://supernotify.rhizomatics.org.uk/latest/transports/#customizing-transports). Any found in YAML are imported into the integration, with a repair asking for them to be removed from the YAML.
+
 ```yaml
 supernotify:
   delivery:
