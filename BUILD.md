@@ -12,10 +12,6 @@
 A `mise.toml` is provided for these, and is where they come from - they aren't Python dependencies
 of the project, so CI and the pre-commit hooks use the same versions as `mise install` gives you.
 
-For documentation build:
-
-* pngquant
-
 ## Updating Dependencies
 
 ```bash
@@ -24,14 +20,14 @@ mise run refresh
 
 ## Preview Environment
 
-A Docker Home Assistant running this checkout's Supernotify, for UI testing and previews - see
+A Home Assistant running this checkout's Supernotify, for UI testing and previews - see
 [Preview Environment](docs/developer/preview.md).
 
 ```bash
-docker compose -f preview/compose.yaml up -d
+mise run preview-start
 ```
 
-`mise run clean` removes it.
+`mise run preview-stop` stops it, and `mise run preview-clean` deletes its Home Assistant state.
 
 ## Editing Releases
 

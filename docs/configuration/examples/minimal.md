@@ -15,5 +15,7 @@ all discovered automatically - see [Quick Start](../../quick_start/index.md).
 --8<-- "examples/minimal.yaml"
 ```
 
-YAML is still how [Deliveries](../deliveries.md), transports, scenarios, recipients and cameras
-are configured - see the [Maximal Configuration](maximal.md) example for that.
+[Recipients](../people.md#adding-or-changing-a-recipient) and
+[transports](../../transports/index.md#customizing-transports) are set up in the integration too. YAML is still how
+extra [Deliveries](../deliveries.md), scenarios, cameras and action groups are configured - see
+[YAML](../yaml.md), and the [Maximal Configuration](maximal.md) example.
