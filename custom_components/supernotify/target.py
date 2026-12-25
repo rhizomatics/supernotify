@@ -107,6 +107,8 @@ class Target:
     ) -> None:
         self.target_data: dict[str, Any] | None = None
         self.target_specific_data: dict[tuple[str, str], dict[str, Any]] | None = None
+        # target_data was attached to these targets in particular, so wins over a scenario's
+        self.target_data_is_specific: bool = False
         self.targets: dict[str, list[str]] = {}
 
         matched: list[str]
@@ -311,6 +313,7 @@ class Target:
             t.target_specific_data = {
                 k: v for k, v in self.target_specific_data.items() if k[0] in self.direct_categories
             }
+        t.target_data_is_specific = self.target_data_is_specific
         return t
 
     def extend(self, category: str, targets: list[str] | str) -> None:
@@ -326,6 +329,19 @@ class Target:
     def safe_copy(self) -> Target:
         t = Target(dict(self.targets), target_data=dict(self.target_data) if self.target_data else None)
         t.target_specific_data = dict(self.target_specific_data) if self.target_specific_data else None
+        t.target_data_is_specific = self.target_data_is_specific
+        return t
+
+    def with_specific_data(self, data: dict[str, Any]) -> Target:
+        """A copy with data attached to each of the targets, other than any person_ids, which
+        aren't delivered to so would end up as an envelope with nobody to send to"""
+        t = self.safe_copy()
+        t.target_specific_data = {
+            (category, value): data
+            for category, values in self.targets.items()
+            if category not in self.AUTO_INDIRECT_CATEGORIES
+            for value in values
+        }
         return t
 
     def resolve_selectors(self, hass_api: HomeAssistantAPI) -> Target:
@@ -484,6 +500,7 @@ class Target:
                 collected = {category: [target]}
             elif data != last_found and last_found is not None:
                 new_target: Target = Target(collected, target_data=last_found)
+                new_target.target_data_is_specific = True
                 results.append(new_target)
                 default -= new_target
                 last_found = data
@@ -492,6 +509,7 @@ class Target:
                 collected.setdefault(category, [])
                 collected[category].append(target)
         new_target = Target(collected, target_data=last_found)
+        new_target.target_data_is_specific = True
         results.append(new_target)
         default -= new_target
         if default.has_resolved_target():
@@ -528,6 +546,7 @@ class Target:
         """Create a new target by removing another from this one, ignoring target_data"""
         new = Target()
         new.target_data = self.target_data
+        new.target_data_is_specific = self.target_data_is_specific
         if self.target_specific_data:
             new.target_specific_data = {
                 k: v for k, v in self.target_specific_data.items() if k[1] not in other.targets.get(k[0], ())

@@ -1813,7 +1813,7 @@ class Notification(ArchivableObject):
                 # least priority - delivery derived data
                 envelope_data.update(delivery.data)
                 # next least priority - target derived data
-                if target.target_data:
+                if target.target_data and not target.target_data_is_specific:
                     envelope_data.update(target.target_data)
 
                 # scenario applied at cross-delivery level in apply_enabled_scenarios
@@ -1821,6 +1821,10 @@ class Notification(ArchivableObject):
                     customization: DeliveryCustomization | None = scenario.delivery_customization(delivery.name)
                     if customization and customization.data:
                         envelope_data.update(customization.data)
+
+                # a recipient's own data for the delivery wins over any scenario's
+                if target.target_data and target.target_data_is_specific:
+                    envelope_data.update(target.target_data)
 
                 # apply data from action call last to prioritize it
                 envelope_data.update(self.extra_data)  # action call data

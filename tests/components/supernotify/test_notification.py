@@ -1483,3 +1483,101 @@ async def test_priority_synonyms(given: str, priority: str) -> None:
     uut = Notification(ctx, "testing 123", action_data={ATTR_PRIORITY: given})
     await uut.initialize()
     assert uut.priority == priority
+
+
+async def _footers(
+    recipient_delivery: dict[str, Any],
+    scenario_delivery: dict[str, Any] | None = None,
+    call_data: dict[str, Any] | None = None,
+) -> dict[str, str | None]:
+    """The footer each address is sent, where the delivery has one of its own, and Alice may have hers"""
+    ctx = TestingContext(
+        deliveries={
+            "mail": {CONF_TRANSPORT: "email", CONF_ACTION: "notify.smtp", CONF_DATA: {"footer": "delivery"}},
+        },
+        scenarios={"night": {CONF_DELIVERY: {"mail": scenario_delivery}}} if scenario_delivery else {},
+        recipients=[
+            {CONF_PERSON: "person.alice", CONF_EMAIL: "alice@mctest.org", CONF_DELIVERY: {"mail": recipient_delivery}},
+            {CONF_PERSON: "person.bob", CONF_EMAIL: "bob@mctest.org"},
+        ],
+    )
+    await ctx.test_initialize()
+    action_data: dict[str, Any] = {ATTR_SCENARIOS_APPLY: "night"} if scenario_delivery else {}
+    if call_data:
+        action_data[CONF_DELIVERY] = {"mail": {CONF_DATA: call_data}}
+    uut = Notification(ctx, "testing 123", action_data=action_data)
+    await uut.initialize()
+    delivery = ctx.delivery("mail")
+    result: dict[str, str | None] = {}
+    for envelope in uut.generate_envelopes(delivery, uut.generate_targets(delivery)):
+        for email in envelope.target.email:
+            assert email not in result, "sent twice"
+            result[email] = envelope.data.get("footer")
+    return result
+
+
+async def test_recipient_data_applies_without_a_target_of_its_own() -> None:
+    assert await _footers({CONF_DATA: {"footer": "alice"}}) == {
+        "alice@mctest.org": "alice",
+        "bob@mctest.org": "delivery",
+    }
+
+
+async def test_recipient_data_applies_to_all_their_targets() -> None:
+    assert await _footers({CONF_DATA: {"footer": "alice"}, CONF_TARGET: "assistant@mctest.org"}) == {
+        "alice@mctest.org": "alice",
+        "assistant@mctest.org": "alice",
+        "bob@mctest.org": "delivery",
+    }
+
+
+async def test_recipient_data_wins_over_scenario_data() -> None:
+    assert await _footers({CONF_DATA: {"footer": "alice"}}, scenario_delivery={CONF_DATA: {"footer": "night"}}) == {
+        "alice@mctest.org": "alice",
+        "bob@mctest.org": "night",
+    }
+
+
+async def test_recipient_data_keeps_what_only_the_scenario_sets() -> None:
+    assert await _footers({CONF_DATA: {"other": "alice"}}, scenario_delivery={CONF_DATA: {"footer": "night"}}) == {
+        "alice@mctest.org": "night",
+        "bob@mctest.org": "night",
+    }
+
+
+async def test_action_data_wins_over_recipient_data() -> None:
+    assert await _footers(
+        {CONF_DATA: {"footer": "alice"}},
+        scenario_delivery={CONF_DATA: {"footer": "night"}},
+        call_data={"footer": "call"},
+    ) == {"alice@mctest.org": "call", "bob@mctest.org": "call"}
+
+
+async def test_scenario_data_with_a_target_still_wins_over_delivery_data() -> None:
+    assert await _footers({}, scenario_delivery={CONF_DATA: {"footer": "night"}, CONF_TARGET: "guard@mctest.org"}) == {
+        "alice@mctest.org": "night",
+        "bob@mctest.org": "night",
+        "guard@mctest.org": "night",
+    }
+
+
+async def test_recipient_data_adds_no_envelope_where_nothing_to_deliver_to() -> None:
+    """The recipient has data for the delivery, but no address it can use"""
+    ctx = TestingContext(
+        deliveries={"mail": {CONF_TRANSPORT: "email", CONF_ACTION: "notify.smtp"}},
+        recipients=[
+            {
+                CONF_PERSON: "person.alice",
+                CONF_PHONE_NUMBER: "+447911123456",
+                CONF_DELIVERY: {"mail": {CONF_DATA: {"footer": "alice"}}},
+            },
+            {CONF_PERSON: "person.bob", CONF_EMAIL: "bob@mctest.org"},
+        ],
+    )
+    await ctx.test_initialize()
+    uut = Notification(ctx, "testing 123")
+    await uut.initialize()
+
+    targets = uut.generate_targets(ctx.delivery("mail"))
+
+    assert [t.email for t in targets] == [["bob@mctest.org"]]

@@ -152,7 +152,7 @@ The application of this principle in the `mobile_push` case is:
     - Media and mobile actions are added in order, the call's own first, then presets, then rules, and exact duplicates are dropped
     - Rules are matched against the call as made, before any preset or rule is applied
     - Implicit recipients are used only when nothing else gives a target
-    - Scenarios apply last, with their own merge rules
+    - Scenarios apply last, with their own merge rules, except that a recipient's own `data` for a delivery wins over a scenario's
 
 16. Updating what was already sent is not a new notification
 
