@@ -70,7 +70,7 @@ UI-only alternatives to scenarios and deliveries, for people who never write YAM
 
 ### Live Notifications - DONE
 
-Supernotify owns the start, update, end and close of a Live Activity or Live Update, through four actions: `live_start`, `live_update`, `live_end` and `live_status`. Updates and ends go only to the devices the start reached, send no standard notification and aren't archived, and Supernotify closes any activity a caller leaves open. Deliveries, scenarios, other transports and a `live:` shortcut on the notify action are later phases.
+Supernotify owns the start, update, end and close of a Live Activity or Live Update, through four actions: `live_start`, `live_update`, `live_end` and `live_status`. Updates and ends go only to the devices the start reached, send no standard notification and aren't archived, and Supernotify closes any activity a caller leaves open. Its later phases are under [Notification Lifecycle](#notification-lifecycle).
 [RFC0005](../developer/rfcs/0005-supernotify-tracked-notifications.md)
 
 Related and still open: acknowledging a notification once and clearing it on every delivery that sent it ([#254](https://github.com/rhizomatics/supernotify/issues/254)).
@@ -79,9 +79,10 @@ Related and still open: acknowledging a notification once and clearing it on eve
 
 One lifecycle for everything Supernotify has sent and is still following up, worked through in [discussion #417](https://github.com/rhizomatics/supernotify/discussions/417) and [RFC0020 - Pending Notifications](../developer/rfcs/0020-pending-notifications.md) ([Principles 16 and 19](../developer/design_principles.md)).
 
-- **Holding area**: one Home Assistant Store for in-flight notifications, replacing the in-memory receipt waits of `tracking: confirm_receipt` and the `supernotify.live` Store of Live Activities. Each item is one notification with its delivery attempts, passed to the archive once when it's finished, so Live Activities get archived too. Existing live activities move over using the Store's versioning.
+- **Holding area**: one store for in-flight notifications, a Home Assistant Store unless SQLite meets the conditions in RFC0020, replacing the in-memory receipt waits of `tracking: confirm_receipt` and the `supernotify.live` Store of Live Activities. Each item is one notification with its delivery attempts, passed to the archive once when it's finished, so Live Activities get archived too. Existing live activities move over when it's released.
 - **Pending notifications**: messages that stay available until read, acknowledged, dismissed, resolved or expired, built on the holding area, in the order agreed in discussion #417: pending state, actions and events; acknowledgment that clears other devices ([#254](https://github.com/rhizomatics/supernotify/issues/254)); Assist commands; reminders and redelivery; then the inbox, EchoMuse and speaker recognition separately.
 - **Escalation**, later: sending again to other people or through stronger deliveries when nobody acknowledges in time, and stopping once someone does. It follows on from [#255](https://github.com/rhizomatics/supernotify/issues/255), the per-delivery fallback of [#256](https://github.com/rhizomatics/supernotify/issues/256) and receipt checks of [#341](https://github.com/rhizomatics/supernotify/issues/341), with acknowledgment as the trigger. Out of scope for RFC0020, but its data model should allow it.
+- **More for Live Activities**, lower priority, from the [later phases of RFC0005](../developer/rfcs/0005-supernotify-tracked-notifications.md#later-phases): a `live:` shortcut in `supernotify.notify`, `extra_data` on the live actions, configurable defaults for the stale timeout and grace period, other transports starting with persistent notifications, and a choice of deliveries and scenarios if there's demand.
 - **Possible, not planned**: writing in-flight items as JSON next to the archive, only to help a person debug very long-lived notifications. The holding area stays the working copy.
 
 
