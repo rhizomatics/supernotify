@@ -208,7 +208,7 @@ It's YAML, keyed by delivery name, with any of these for each:
 
 - `enabled`, `true` or `false`, switches the delivery on or off just for that recipient - leave it out to leave it as the delivery is set
 - `target` adds targets used only for that recipient on that delivery
-- `data` adds to the data the delivery sends for that recipient
+- `data` adds to the data the delivery sends for that recipient, for all of their targets. It wins over the same data from the delivery or a scenario, but not over the action call - see [Configuration Levels](https://supernotify.rhizomatics.org.uk/latest/configuration/levels/#priority-order-of-configuration-application)
 
 ```yaml
 html_email:
