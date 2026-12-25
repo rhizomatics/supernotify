@@ -308,6 +308,16 @@ def test_split_by_target_data_drops_leftover_that_is_only_person_ids() -> None:
     assert uut.split_by_target_data() == [Target(["switch.kitchen"], target_data={"fi": 123})]
 
 
+def test_with_specific_data_leaves_out_person_ids_and_the_original() -> None:
+    uut = Target(["person.joe_mctest", "me@mctest.org"])
+
+    specific = uut.with_specific_data({"fi": 123})
+
+    assert specific.target_specific_data == {("email", "me@mctest.org"): {"fi": 123}}
+    assert specific.person_ids == ["person.joe_mctest"]
+    assert uut.target_specific_data is None
+
+
 def test_as_dict_without_redact_leaves_values_untouched() -> None:
     uut = Target({"email": ["bob@kmail.com"], "phone": ["+447911123456"], "entity_id": ["switch.kitchen"]})
 

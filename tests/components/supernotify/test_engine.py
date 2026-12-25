@@ -323,10 +323,14 @@ async def test_recipient_delivery_target_override(mock_hass: HomeAssistant) -> N
     )
 
     assert len(dummy.service.calls) == 2
+    # the recipient with their own data for the delivery has it for all their targets, not only the added one
+    assert dummy.service.calls[0].data["emoji_id"] == 912393
     assert dummy.service.calls[0].data["_UNKNOWN_"] == ["xyz123"]
+    assert dummy.service.calls[0].data["email"] == ["me@tester.net"]
+    assert dummy.service.calls[0].data["mobile_app_id"] == ["mobile_app_new_iphone"]
+    assert "emoji_id" not in dummy.service.calls[1].data
     assert dummy.service.calls[1].data["_UNKNOWN_"] == ["abc789"]
-    assert dummy.service.calls[1].data["email"] == ["me@tester.net"]
-    assert dummy.service.calls[1].data["mobile_app_id"] == ["mobile_app_new_iphone"]
+    assert "email" not in dummy.service.calls[1].data
 
 
 async def test_uncategorized_target_raises_after_delivery_completes(mock_hass: HomeAssistant) -> None:

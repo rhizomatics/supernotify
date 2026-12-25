@@ -507,7 +507,7 @@ class Recipient:
             if personal_delivery.target and personal_delivery.target.has_targets():
                 recipient_target += personal_delivery.target
             if personal_delivery.data:
-                recipient_target += Target([], target_data=personal_delivery.data, target_specific_data=True)
+                recipient_target = recipient_target.with_specific_data(personal_delivery.data)
         return recipient_target
 
     def _all_devices(self) -> list[dict[str, Any]]:

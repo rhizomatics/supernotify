@@ -4,6 +4,15 @@
 
 [Camera Auto Notify](https://camera-autonotify.rhizomatics.org.uk/) automatic notifications from security cameras, so far supporting Frigate, OpenALPR and ANPR2MQTT. No blueprints, no automations, no YAML.
 
+# v2.22.1
+
+## 🐛 Bug fixes
+### Recipients
+- `data` set for a delivery in a recipient's **Delivery Overrides** is now used for everything the delivery sends that recipient. Before, it was ignored unless the override also had a `target`, and then only used for that target
+  - A recipient with `data` of their own is sent the notification separately, such as in their own e-mail, rather than with everyone else
+- A recipient's `data` for a delivery now wins over a scenario's, as [Configuration Levels](https://supernotify.rhizomatics.org.uk/latest/configuration/levels/) says. Before, the scenario's won
+  - If you have both, for the same delivery and the same key, check that the recipient's is the one you want. `data` in the action call still wins over both
+
 # v2.22.0
 
 ## 🚨 Breaking changes
