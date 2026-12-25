@@ -2,7 +2,9 @@
 
 | Raised | Status | Closed | Implementation |
 |---|---|---|---|
-| 2026-10-07 | Partially Implemented |  | v2.21.0, tested at home; later phases open |
+| 2026-10-07 | Withdrawn | 2026-12-25 | v2.21.0, tested at home |
+
+Superseded by [RFC0020 - Pending notifications](0020-pending-notifications.md), which gives every notification one lifecycle, Live Activities included. What was released in v2.21.0 stays; the later phases here won't be built from this RFC.
 
 2026-10-07 · Jey Burrows
 Revised 2026-10-12 after Appliance Auto Notify v0.7.0, [#254](https://github.com/rhizomatics/supernotify/issues/254) and [appliances_autonotify#4](https://github.com/rhizomatics/appliances_autonotify/issues/4).

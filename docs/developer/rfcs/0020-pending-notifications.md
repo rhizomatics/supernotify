@@ -44,6 +44,7 @@ Agreed so far in the discussion and on the prototype. Where the proposal above d
 * 2026-12-21: Escalation is left out of this RFC, except as future work that the data model should allow. ([comment](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-7927422712))
 * 2026-12-21: The work comes as separate PRs, in this order: pending state, actions and events; acknowledgment that clears other devices; Assist commands; reminders and redelivery; then the inbox screen, EchoMuse and speaker recognition, each separately. ([order](https://github.com/rhizomatics/supernotify/discussions/417#discussioncomment-20546020), [agreed](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-7927422712))
 * 2026-12-22: The holding area uses Home Assistant's Store for now, not SQLite through `aiosqlite`. Few notifications are likely to be in flight at once, and the Store is backed up with Home Assistant. ([comment](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-7945738134))
+* 2026-12-25: This RFC supersedes [RFC0005](0005-supernotify-tracked-notifications.md). Every notification ends up in the archive eventually, Live Activities included. The only exception is a live activity's interim updates, such as 5% and 10%, which aren't archived.
 
 ## Questions for review
 
