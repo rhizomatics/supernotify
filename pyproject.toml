@@ -244,7 +244,7 @@ addopts = [
     "--cov-report=html",
     "--cov-report=term-missing",
     "--cov=custom_components.supernotify",
-    "--cov-fail-under=80",
+    "--cov-fail-under=95",
     "--verbosity=2",
     "--allow-hosts=127.0.0.1,127.0.1.1,localhost,::1",
     # pytest-home-assistant installs respx, whose pytest plugin it asks to be switched off
