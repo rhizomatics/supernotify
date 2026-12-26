@@ -68,7 +68,8 @@ jobs:
           exit 0
         fi
         echo "Pruning: $PRUNE"
-        uv run mike delete $PRUNE
+        read -ra VERSIONS <<< "$PRUNE"
+        uv run mike delete "${VERSIONS[@]}"
         git push origin gh-pages
         echo "pruned=true" >> "$GITHUB_OUTPUT"
 
