@@ -222,7 +222,7 @@ include = ["tests/components/supernotify/ha_testing.py"]
 import-not-found = "ignore"
 
 [tool.codespell]
-ignore-words-list = "HASS,hass,wee,alot,NotIn,datas,dof,dur,farenheit,hist,iff,ines,ist,alle,comando,lightsensor,mut,nd,pres,referer,ser,serie,te,technik,ue,uint,visability,wan,wanna,withing,astroid"
+ignore-words-list = "HASS,hass,wee,alot,NotIn,datas,dof,dur,farenheit,hist,iff,ines,ist,alle,comando,lightsensor,mut,nd,pres,referer,ser,serie,te,technik,ue,uint,visability,wan,wanna,withing,astroid,arbitre"
 # Skip binary/data files, build artifacts, and non-English markdown (locale-named files and locale dirs)
 skip = "*.csv,*.json,./.*,./site,./htmlcov,./docs/developer/diagrams,README.??.md,./README.??-??.md,./docs/??/*.md,./docs/??-??/*.md"
 quiet-level = 2
