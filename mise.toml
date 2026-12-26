@@ -5,6 +5,7 @@ lockfile = true
 minimum_release_age = "7d"
 
 [tools]
+"github:jdx/arbitre" = "latest"
 "pypi:codespell" = "latest"
 "pypi:homeassistant-repl" = "latest"
 
