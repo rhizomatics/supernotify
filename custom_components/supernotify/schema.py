@@ -417,6 +417,8 @@ TRACKING_SCHEMA = vol.Schema({vol.Optional(CONF_CONFIRM_RECEIPT): vol.Any(None, 
 
 
 DELIVERY_SCHEMA = vol.All(
+    # a mapping before anything else, as the two after this assume one: a name with nothing under it is None
+    dict,
     _migrate_condition,
     cv.deprecated(key=CONF_SELECTION, replacement_key=CONF_INCLUSION),
     DELIVERY_CONFIG_SCHEMA.extend({
@@ -534,6 +536,8 @@ MEDIA_SCHEMA = vol.Any(MEDIA_ITEM_SCHEMA, [MEDIA_ITEM_SCHEMA])
 
 
 SCENARIO_SCHEMA = vol.All(
+    # a mapping before anything else, as the two after this assume one: a name with nothing under it is None
+    dict,
     _migrate_condition,
     cv.deprecated(key="delivery_selection"),
     vol.Schema({

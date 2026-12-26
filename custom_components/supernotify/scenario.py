@@ -2,13 +2,11 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Generator
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import CONF_ENABLED, STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import (
     Context,
-    HomeAssistant,
     callback,
 )
 from homeassistant.helpers import condition
@@ -35,10 +33,8 @@ if TYPE_CHECKING:
     from .hass_api import HomeAssistantAPI
     from .schema import ConditionsFunc
 
-from contextlib import contextmanager
 
 # type: ignore[attr-defined,unused-ignore]
-from homeassistant.components.trace import async_store_trace
 from homeassistant.components.trace.models import ActionTrace
 from homeassistant.const import ATTR_FRIENDLY_NAME, ATTR_NAME, CONF_ALIAS, CONF_CONDITIONS
 
@@ -506,26 +502,3 @@ class Scenario:
             if trace:
                 self.last_trace = trace
         return result if result is not None else False
-
-
-@contextmanager
-def trace_action(
-    hass: HomeAssistant,
-    item_id: str,
-    config: dict[str, Any],
-    context: Context | None = None,
-    stored_traces: int = 5,
-) -> Generator[ActionTrace]:
-    """Trace execution of a scenario."""
-    trace = ActionTrace(item_id, config, None, context or Context())
-    async_store_trace(hass, trace, stored_traces)
-
-    try:
-        yield trace
-    except Exception as ex:
-        if item_id:
-            trace.set_error(ex)
-        raise
-    finally:
-        if item_id:
-            trace.finished()

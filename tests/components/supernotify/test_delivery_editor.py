@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import date
+from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from homeassistant import config as conf_util
@@ -14,11 +16,16 @@ from conftest import DummyNotificationService
 from custom_components.supernotify import DOMAIN
 from custom_components.supernotify.delivery_editor import (
     BACKUP_KEEP,
+    ERR_NOT_EDITABLE,
+    DeliveryEditorError,
     TaggedScalar,
     analyse_block,
+    async_save,
     deliveries_from_json,
     has_inline_comment,
+    loaded_transports,
     to_json,
+    ui_deliveries,
     validate_deliveries,
     write_backup,
 )
@@ -162,6 +169,23 @@ def test_included_file_at_top_level() -> None:
         ("delivery: {a: {transport: generic}}\n", {"a": 1}, 1, "flow style"),
         ("delivery:\n  a: &x\n    transport: generic\n  b: *x\n", {"a": 2, "b": 4}, 1, "anchors"),
         ("delivery:\n  a:\n    transport: generic\n    data: !input foo\n", {"a": 2}, 1, "could not be read"),
+        # a kept tag takes a single value
+        ("delivery:\n  a:\n    transport: generic\n    data: !secret [a, b]\n", {"a": 2}, 1, "could not be read"),
+        ("delivery:\n  a:\n    transport: generic\n", {"a": 9}, 1, "changed since it was loaded"),
+        ("delivery:\n  a: {}\n", {"a": 2, "b": 2}, 1, "several deliveries on one line"),
+        (
+            "delivery:\n  a:\n    transport: generic\n   b:\n    transport: generic\n",
+            {"a": 2, "b": 4},
+            1,
+            "same indent",
+        ),
+        (
+            "delivery:\n  a:\n    transport: generic\n  stray\n  b:\n    transport: generic\n",
+            {"a": 2, "b": 5},
+            1,
+            "unexpected line 4",
+        ),
+        ("delivery:\n  a:\n    transport: generic\n  b:\n    transport: generic\n", {"a": 2, "z": 4}, 1, "matched"),
     ],
 )
 def test_not_editable(text: str, lines: dict[str, int], parent: int, reason: str) -> None:
@@ -190,6 +214,49 @@ def test_validate() -> None:
     assert set(errors) == {"no_transport", "not_loaded"}
     assert errors["no_transport"][0]["path"] == "transport"
     assert errors["not_loaded"] == [{"path": "transport", "message": "transport sms is not loaded"}]
+
+
+@pytest.mark.parametrize("config", [None, "some condition", ["generic"]])
+def test_validate_a_delivery_that_isnt_a_mapping(config: object) -> None:
+    """A name with nothing under it, or a value in place of its settings, is an error, not a crash"""
+    assert validate_deliveries({"chime": config}, ["generic"]) == {"chime": [{"path": "", "message": "expected dict"}]}
+
+
+def test_validate_names_and_shape() -> None:
+    assert validate_deliveries([], None) == {
+        "": [{"path": "", "message": "deliveries must be a mapping of name to delivery"}]
+    }
+    assert validate_deliveries({" ": {"transport": "generic"}}, None) == {
+        " ": [{"path": "", "message": "a delivery needs a name"}]
+    }
+    # kept tags in lists are validated by their names too
+    target = {"transport": "generic", "target": [TaggedScalar("!secret", "phone")]}
+    assert validate_deliveries({"ok": target}, ["generic"]) == {}
+
+
+class _Level(Enum):
+    HIGH = "high"
+
+
+def test_json_round_trip_of_lists_enums_and_dates() -> None:
+    raw = {"a": {"target": [TaggedScalar("!secret", "phone"), "x"], "priority": _Level.HIGH, "on": date(2026, 12, 26)}}
+    sent = to_json(raw)
+    assert sent == {"a": {"target": [{"!secret": "phone"}, "x"], "priority": "high", "on": "2026-12-26"}}
+    assert deliveries_from_json(cast("dict[str, Any]", sent))["a"]["target"] == [TaggedScalar("!secret", "phone"), "x"]
+
+
+async def test_nothing_loaded(hass: HomeAssistant) -> None:
+    assert loaded_transports(hass) is None
+    assert ui_deliveries(hass) == {}
+
+
+async def test_save_when_the_configuration_wont_load(hass: HomeAssistant, tmp_path: Path) -> None:
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "configuration.yaml").write_text("supernotify: [\n")
+    with pytest.raises(DeliveryEditorError) as raised:
+        await async_save(hass, {"plain": {"transport": "generic"}}, "any")
+    assert raised.value.code == ERR_NOT_EDITABLE
+    assert "could not be loaded" in str(raised.value)
 
 
 def test_backups_rotate_and_skip_unchanged(tmp_path: Path) -> None:

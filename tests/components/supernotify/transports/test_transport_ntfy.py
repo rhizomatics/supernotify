@@ -247,6 +247,19 @@ async def test_ntfy_priority_overrides_sn_mapping() -> None:
     assert e.calls[0].action_data["priority"] == 1
 
 
+@pytest.mark.parametrize("given", [0, 6, "urgent", None])
+async def test_ntfy_priority_unusable_falls_back_to_mapping(given: object) -> None:
+    """Out of 1-5, or not a number, so the SuperNotify priority's mapping is used."""
+    ctx = _ctx()
+    await ctx.test_initialize()
+    uut = ctx.transport(TRANSPORT_NTFY)
+
+    e = _envelope(ctx, data={"ntfy_device_id": "dev1", "ntfy_priority": given}, priority=PRIORITY_HIGH)
+    await uut.deliver(e)
+    assert e.calls[0].action_data
+    assert e.calls[0].action_data["priority"] == 4
+
+
 # ---------------------------------------------------------------------------
 # Optional fields
 # ---------------------------------------------------------------------------
@@ -342,6 +355,32 @@ async def test_actions_exactly_3_not_truncated() -> None:
 
     assert e.calls[0].action_data
     assert len(e.calls[0].action_data["actions"]) == 3
+
+
+async def test_malformed_actions_skipped() -> None:
+    """An action without its label, or one that isn't a mapping, is dropped; the rest are sent."""
+    ctx = _ctx()
+    await ctx.test_initialize()
+    uut = ctx.transport(TRANSPORT_NTFY)
+
+    good = {"action": "view", "label": "Open", "url": "https://example.com"}
+    e = _envelope(ctx, data={"ntfy_device_id": "dev1", "ntfy_actions": [{"action": "view"}, "open", good]})
+    await uut.deliver(e)
+
+    assert e.calls[0].action_data
+    assert e.calls[0].action_data["actions"] == [good]
+
+
+async def test_actions_not_a_list_ignored() -> None:
+    ctx = _ctx()
+    await ctx.test_initialize()
+    uut = ctx.transport(TRANSPORT_NTFY)
+
+    e = _envelope(ctx, data={"ntfy_device_id": "dev1", "ntfy_actions": {"action": "view", "label": "Open"}})
+    await uut.deliver(e)
+
+    assert e.calls[0].action_data
+    assert "actions" not in e.calls[0].action_data
 
 
 async def test_empty_actions_not_in_payload() -> None:
