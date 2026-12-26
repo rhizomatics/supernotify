@@ -151,7 +151,7 @@ jobs:
         TEMP_DIR=$(mktemp -d)
         cd "$TEMP_DIR"
         git clone --single-branch --branch badges "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" . 2>/dev/null
-        cp -r "$GITHUB_WORKSPACE/badges" .
+        cp -R "$GITHUB_WORKSPACE/badges" .
         git add badges
         if git commit -m "Update badges [skip ci]"; then
           git push origin badges --force
@@ -177,11 +177,11 @@ jobs:
             uv run mike deploy --update-aliases "$TAG" latest
             uv run mike set-default latest
             # mike only publishes these under the version directory, but crawlers and agents look for them at the site root
-            ROOT_FILES="llms.txt llms-full.txt sitemap.xml sitemap.xml.gz robots.txt"
+            ROOT_FILES=(llms.txt llms-full.txt sitemap.xml sitemap.xml.gz robots.txt)
             ROOT_DIR=$(mktemp -d)
             git worktree add "$ROOT_DIR" gh-pages
-            for f in $ROOT_FILES; do cp "$ROOT_DIR/$TAG/$f" "$ROOT_DIR/$f"; done
-            git -C "$ROOT_DIR" add $ROOT_FILES
+            for f in "${ROOT_FILES[@]}"; do cp "$ROOT_DIR/$TAG/$f" "$ROOT_DIR/$f"; done
+            git -C "$ROOT_DIR" add "${ROOT_FILES[@]}"
             git -C "$ROOT_DIR" commit -m "Publish root llms.txt and sitemap for $TAG" || echo "root files unchanged"
             git worktree remove --force "$ROOT_DIR"
           fi

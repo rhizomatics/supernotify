@@ -79,8 +79,6 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    # a failure here doesn't fail ci-ok for a row still waiting on its test harness
-    continue-on-error: ${{ matrix.experimental == true }}
     strategy:
       fail-fast: false
       matrix:
@@ -118,7 +116,8 @@ jobs:
         if: matrix.ha-override
         run: |
           uv pip uninstall pytest-homeassistant pytest-homeassistant-custom-component
-          if [ "${{ matrix.ha-test-package }}" = "pytest-homeassistant" ]; then
+          # pytest-homeassistant from 2026.11, the custom component's harness before that
+          if [ "$(printf '%s\n' 2026.11 "${{ matrix.ha-version }}" | sort -V | head -n 1)" = "2026.11" ]; then
             uv pip install --no-config "homeassistant==${{ matrix.ha-override }}" "pytest-homeassistant==${{ matrix.ha-override }}"
           else
             uv pip install --no-config "homeassistant==${{ matrix.ha-override }}" pytest-homeassistant-custom-component
