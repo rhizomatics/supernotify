@@ -12,6 +12,8 @@
   - A recipient with `data` of their own is sent the notification separately, such as in their own e-mail, rather than with everyone else
 - A recipient's `data` for a delivery now wins over a scenario's, as [Configuration Levels](https://supernotify.rhizomatics.org.uk/latest/configuration/levels/) says. Before, the scenario's won
   - If you have both, for the same delivery and the same key, check that the recipient's is the one you want. `data` in the action call still wins over both
+### Deliveries
+- A notification that a delivery couldn't send, but its `fallback` then did, is no longer recorded as an error ([#424](https://github.com/rhizomatics/supernotify/issues/424))
 
 ## 📝 Other changes
 - Ready for Home Assistant 2027.1
