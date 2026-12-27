@@ -175,7 +175,7 @@ class RecipientNotifyEntity(NotifyEntity):
         self._recipient.notify_entity = None
         await super().async_will_remove_from_hass()
 
-    async def async_send_message(self, message: str, title: str | None = None) -> None:
+    async def async_send_message(self, message: str, title: str | None = None, **kwargs: Any) -> None:
         """Send a message to this recipient."""
         await self._engine.async_send_message(
             message, title=title, target=self.entity_id, context=self._context, via_notify=self.entity_id

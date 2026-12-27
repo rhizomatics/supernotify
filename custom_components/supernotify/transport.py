@@ -10,7 +10,6 @@ from traceback import format_exception
 from typing import TYPE_CHECKING, Any, ClassVar
 from urllib.parse import urlparse
 
-from homeassistant.components.notify.const import ATTR_TARGET
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     ATTR_FRIENDLY_NAME,
@@ -36,6 +35,7 @@ from .const import (
     ATTR_ENABLED,
     ATTR_MEDIA_CROP,
     ATTR_MEDIA_SNAPSHOT_URL,
+    ATTR_TARGET,
     CONF_DELIVERY_DEFAULTS,
     INCLUSION_DEFAULT,
     INCLUSION_EXPLICIT,

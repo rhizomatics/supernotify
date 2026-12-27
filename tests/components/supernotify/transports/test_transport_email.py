@@ -9,7 +9,6 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from anyio import Path
-from homeassistant.components.notify.const import ATTR_MESSAGE, ATTR_TARGET
 from homeassistant.const import (
     CONF_ACTION,
     CONF_EMAIL,
@@ -26,6 +25,8 @@ from custom_components.supernotify.const import (
     ATTR_DATA,
     ATTR_DELIVERY,
     ATTR_MEDIA_SNAPSHOT_PATH,
+    ATTR_MESSAGE,
+    ATTR_TARGET,
     ATTR_TITLE,
     CONF_CONNECTION,
     CONF_DELIVERY_DEFAULTS,

@@ -449,3 +449,17 @@ async def test_discovered_mobile_device_with_no_notify_action_is_left_out(hass: 
     hass.services.async_remove("notify", "mobile_app_bobs_watch")
     bob.check_mobile_actions(ctx.hass_api)
     assert [i for (domain, i) in ir.async_get(hass).issues if domain == "supernotify" and "mobile_app" in i] == []
+
+
+async def test_recipient_notify_entity_ignores_unknown_arguments(mock_hass_api: HomeAssistantAPI) -> None:
+    """From 2027.1 Home Assistant may pass keyword arguments beyond message and title"""
+    recipient = Recipient({CONF_PERSON: "person.alice"})
+    engine = AsyncMock()
+    uut = RecipientNotifyEntity("entry123_recipient_alice", recipient, engine)
+
+    await uut.async_send_message("Dinner", title="Kitchen", later_argument="x")
+
+    engine.async_send_message.assert_awaited_once()
+    assert engine.async_send_message.await_args.args == ("Dinner",)
+    assert engine.async_send_message.await_args.kwargs["title"] == "Kitchen"
+    assert "later_argument" not in engine.async_send_message.await_args.kwargs

@@ -1,7 +1,7 @@
 # ty: ignore[import-not-found]
 from unittest.mock import ANY, Mock, call
 
-from homeassistant.components.notify.const import ATTR_DATA, ATTR_MESSAGE, ATTR_TARGET, ATTR_TITLE
+from custom_components.supernotify.const import ATTR_DATA, ATTR_MESSAGE, ATTR_TARGET, ATTR_TITLE
 
 try:
     from homeassistant.components.ntfy.notify import SERVICE_PUBLISH_SCHEMA  # type: ignore[unresolved-import,attr-defined]  # ty: ignore

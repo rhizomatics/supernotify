@@ -5,7 +5,6 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from homeassistant.components.notify import DOMAIN as NOTIFY_DOMAIN
-from homeassistant.components.notify.const import ATTR_DATA, ATTR_MESSAGE, ATTR_TARGET, ATTR_TITLE
 
 # ATTR_VARIABLES from script.const has import issues
 from homeassistant.const import ATTR_ENTITY_ID
@@ -18,10 +17,14 @@ from custom_components.supernotify.const import (
     ATTR_ACTION,
     ATTR_ACTION_URL,
     ATTR_ACTIONS,
+    ATTR_DATA,
     ATTR_IMAGE,
     ATTR_MEDIA,
     ATTR_MEDIA_SNAPSHOT_URL,
+    ATTR_MESSAGE,
     ATTR_PRIORITY,
+    ATTR_TARGET,
+    ATTR_TITLE,
     CONF_URI,
     PRIORITY_CRITICAL,
     PRIORITY_HIGH,

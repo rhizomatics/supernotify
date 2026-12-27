@@ -9,7 +9,6 @@ import time
 import typing
 from typing import Any, cast
 
-from homeassistant.components.notify.const import ATTR_MESSAGE, ATTR_TITLE
 from homeassistant.helpers.template import is_template_string
 from homeassistant.util.ulid import ulid_now
 from jinja2 import TemplateError
@@ -29,10 +28,12 @@ from .const import (
     ATTR_MEDIA_CROP,
     ATTR_MEDIA_SNAPSHOT_PATH,
     ATTR_MEDIA_SNAPSHOT_URL,
+    ATTR_MESSAGE,
     ATTR_MESSAGE_HTML,
     ATTR_PRIORITY,
     ATTR_SPOKEN_MESSAGE,
     ATTR_TIMESTAMP,
+    ATTR_TITLE,
     CONF_LEVEL,
     CONF_TITLE,
     CONF_URI,

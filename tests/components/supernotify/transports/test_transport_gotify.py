@@ -26,11 +26,11 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from homeassistant.components.notify.const import ATTR_DATA
 from homeassistant.const import CONF_ACTION
 from homeassistant.core import HomeAssistant
 
 from custom_components.supernotify.const import (
+    ATTR_DATA,
     ATTR_PRIORITY,
     CONF_TRANSPORT,
     PRIORITY_CRITICAL,

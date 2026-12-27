@@ -40,10 +40,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from homeassistant.components.notify.const import ATTR_DATA
-
 from custom_components.supernotify.common import boolify
-from custom_components.supernotify.const import TRANSPORT_GOTIFY
+from custom_components.supernotify.const import ATTR_DATA, TRANSPORT_GOTIFY
 from custom_components.supernotify.model import (
     DebugTrace,
     TransportConfig,
