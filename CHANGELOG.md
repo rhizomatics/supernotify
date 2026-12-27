@@ -13,6 +13,11 @@
 - A recipient's `data` for a delivery now wins over a scenario's, as [Configuration Levels](https://supernotify.rhizomatics.org.uk/latest/configuration/levels/) says. Before, the scenario's won
   - If you have both, for the same delivery and the same key, check that the recipient's is the one you want. `data` in the action call still wins over both
 
+## 📝 Other changes
+- Ready for Home Assistant 2027.1
+  - No warnings in Home Assistant's log about deprecated constants of the notify and text-to-speech integrations
+  - Supernotify's notify entities accept the extra arguments Home Assistant may pass in future. They aren't used yet
+
 # v2.22.0
 
 ## 🚨 Breaking changes

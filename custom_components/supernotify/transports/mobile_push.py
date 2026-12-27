@@ -69,7 +69,6 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final
 
 from aiohttp import ClientResponse, ClientSession, ClientTimeout
 from bs4 import BeautifulSoup
-from homeassistant.components.notify.const import ATTR_DATA
 from homeassistant.const import CONF_DEVICES, STATE_OFF
 from homeassistant.helpers.typing import ConfigType
 
@@ -77,6 +76,7 @@ from custom_components.supernotify import const
 from custom_components.supernotify.const import (
     ATTR_ACTION_URL,
     ATTR_ACTION_URL_TITLE,
+    ATTR_DATA,
     ATTR_DEFAULT,
     ATTR_IMAGE,
     ATTR_MEDIA_CAMERA_ENTITY_ID,

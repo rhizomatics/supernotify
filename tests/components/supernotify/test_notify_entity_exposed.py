@@ -94,6 +94,18 @@ async def test_delivery_notify_entity_selects_delivery(hass: HomeAssistant) -> N
     assert engine.last_notification.applied_scenario_names == []
 
 
+async def test_notify_entity_ignores_unknown_arguments(hass: HomeAssistant) -> None:
+    """From 2027.1 Home Assistant may pass keyword arguments beyond message and title"""
+    engine, calls = await _setup(hass, chat={"notify_entity": "family_chat"})
+    entity = hass.data["entity_components"]["notify"].get_entity("notify.family_chat")
+    assert entity is not None
+
+    await entity.async_send_message("Dinner", title="Kitchen", later_argument="x")
+
+    assert [(c.data["message"], c.data["title"]) for c in calls] == [("Dinner", "Kitchen")]
+    assert engine.last_notification is not None
+
+
 async def test_no_notify_entity_unless_configured(hass: HomeAssistant) -> None:
     await _setup(hass, scenarios={"rain": {"delivery": {"chat": None}}})
 

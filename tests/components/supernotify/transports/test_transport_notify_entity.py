@@ -1,9 +1,10 @@
-from homeassistant.components.notify.const import ATTR_MESSAGE, ATTR_TITLE
 from homeassistant.const import ATTR_ENTITY_ID, CONF_ACTION, CONF_NAME, CONF_OPTIONS
 from homeassistant.core import HomeAssistant
 from pytest_unordered import unordered
 
 from custom_components.supernotify.const import (
+    ATTR_MESSAGE,
+    ATTR_TITLE,
     CONF_DATA,
     CONF_DELIVERY,
     CONF_INCLUSION,

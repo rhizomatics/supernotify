@@ -90,8 +90,8 @@ class ExposedNotifyEntity(NotifyEntity):
     """A scenario or delivery exposed as its own `notify.<notify_entity>` entity.
 
     Sending to it is a plain notification, to the default recipients, with only the scenario
-    applied, or the delivery selected, as `data` gives. Per HA's notify entity service schema,
-    only message/title are ever passed in here.
+    applied, or the delivery selected, as `data` gives. Only message/title are used: from 2027.1
+    HA may pass other keyword arguments too, which are ignored.
     """
 
     _attr_supported_features = NotifyEntityFeature.TITLE
@@ -105,7 +105,7 @@ class ExposedNotifyEntity(NotifyEntity):
         self._engine = engine
         self._data = data
 
-    async def async_send_message(self, message: str, title: str | None = None) -> None:
+    async def async_send_message(self, message: str, title: str | None = None, **kwargs: Any) -> None:
         await self._engine.async_send_message(
             message, title=title, context=self._context, data=dict(self._data), via_notify=self.entity_id
         )
