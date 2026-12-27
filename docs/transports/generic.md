@@ -18,6 +18,8 @@ tags:
   - notify
   - custom
   - notify_events
+icon: material/toolbox-outline
+description: Calling any Home Assistant action, script or REST command as a notification
 ---
 # Generic Transport Adaptor
 

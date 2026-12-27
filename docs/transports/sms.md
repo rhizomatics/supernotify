@@ -5,6 +5,7 @@ tags:
   - aws
   - sns
 description: Text Messaging with SMS using Supernotify for Home Assistant
+icon: material/message-text-outline
 ---
 # SMS (Text Messaging) Transport Adaptor
 

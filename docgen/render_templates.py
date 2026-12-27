@@ -72,6 +72,9 @@ async def create_examples() -> None:
 
     index_page = f"{output_root}/index.md"
     with mkdocs_gen_files.open(index_page, "w") as df:
+        df.write(
+            "---\nicon: material/email-open-outline\ndescription: How the default HTML email looks at each priority\n---\n\n"
+        )
         df.write("# HTML Email Renders\n\n")
         df.write(
             "Examples of the `default.html.j2` email template, rendered by `docgen/render_templates.py`"

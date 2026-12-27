@@ -3,7 +3,8 @@ tags:
   - transport
   - alexa
   - voice_assistant
-
+icon: material/bullhorn-outline
+description: Speaking or announcing on Echo devices, with Home Assistant's built-in Alexa Devices integration
 ---
 # Alexa Devices Transport Adaptor
 

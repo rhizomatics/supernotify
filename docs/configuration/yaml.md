@@ -2,6 +2,8 @@
 tags:
   - configuration
   - yaml
+icon: material/code-braces
+description: What is still configured in YAML, where it goes, and reloading it
 ---
 # YAML
 

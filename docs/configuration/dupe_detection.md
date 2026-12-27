@@ -1,3 +1,8 @@
+---
+icon: material/content-duplicate
+description: Policies for suppressing repeats of the same message, and how long they last
+---
+
 # Duplicate Detection
 
 Three duplicate detection policies are available:

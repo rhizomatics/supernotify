@@ -4,6 +4,7 @@ tags:
   - scenario
   - delivery
 description: Interactive data-flow diagram of a Supernotify notification, from action call to Home Assistant action
+icon: material/transit-connection-variant
 ---
 # Notification Flow Diagram
 

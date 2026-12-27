@@ -2,6 +2,8 @@
 tags:
   - condition
   - template
+icon: material/filter-outline
+description: Using Home Assistant conditions on scenarios, deliveries and transports, and the variables they can test
 ---
 # Conditions
 

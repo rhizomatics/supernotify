@@ -3,6 +3,7 @@ tags:
   - developer
   - classes
 description: Recipients and Scenario classes in Supernotify for Home Assistant
+icon: material/account-group-outline
 ---
 # Recipients and Scenario Classes
 

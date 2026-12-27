@@ -2,6 +2,8 @@
 tags:
   - transport
   - mqtt
+icon: material/transit-connection-variant
+description: Publishing to any MQTT topic, with the payload written in YAML
 ---
 # MQTT Transport Adaptor
 

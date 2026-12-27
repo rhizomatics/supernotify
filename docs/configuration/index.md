@@ -1,6 +1,7 @@
 ---
 tags:
   - configuration
+description: Setting up deliveries, recipients, scenarios and everything else, in the UI or YAML
 ---
 # Configuration
 
@@ -14,7 +15,7 @@ If using email attachments,  e.g. from camera snapshot or a `snapshot_url`, some
 
 ## Index
 
-{{ pagetree(siblings) }}
+{{ child_pills }}
 
 ## More
 

@@ -6,6 +6,7 @@ tags:
   - target
   - notification
 description: How to send notifications using Supernotify from automations or the Home Assistant app
+icon: material/send-outline
 ---
 
 ## Sending Notifications

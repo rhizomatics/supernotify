@@ -1,7 +1,10 @@
+---
 title: Development Reference
+icon: material/book-open-variant
+description: Generated class and schema documentation, and quality audits
 ---
 # Development Reference
 
-Test coverage and Home Assistant integration quality audits.
+Class and schema documentation, and Home Assistant integration quality audits.
 
-{{ pagetree(siblings) }}
+{{ child_pills }}

@@ -12,6 +12,8 @@ tags:
   - frigate
   - onvif
   - jpeg
+icon: material/image-multiple-outline
+description: Setting up camera snapshots, image attachments and video for notifications
 ---
 # Images, Streaming and Cameras
 

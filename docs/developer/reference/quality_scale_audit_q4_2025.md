@@ -1,3 +1,8 @@
+---
+icon: material/clipboard-check-outline
+description: The last audit by hand against the Home Assistant quality scale, from December 2025
+---
+
 # Quality Scale Audit Report - Q4 2025
 
 **Date:** 2025-12-19

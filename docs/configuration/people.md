@@ -6,6 +6,8 @@ tags:
   - people
   - recipients
   - occupancy
+icon: material/account-group-outline
+description: Recipients, their phones, email addresses and other targets, and who is home
 ---
 # People
 

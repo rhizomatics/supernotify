@@ -1,3 +1,8 @@
+---
+icon: material/target
+description: Addressing a notification, by entity, email, phone number, person or anything else, all mixed together
+---
+
 # Targets
 
 Home Assistant notifications use *target* for any address used in a notification - that could be an e-mail address, a phone number for SMS, a Slack/Discord/Telegram ID, a smart speaker or any of the new-style Notify Entities.

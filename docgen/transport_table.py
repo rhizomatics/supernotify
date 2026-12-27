@@ -41,6 +41,9 @@ def transport_doc() -> None:
     mkdocs_gen_files.set_edit_path(doc_filename, "../docgen/transport_table.py")
 
     with mkdocs_gen_files.open(doc_filename, "w") as df:
+        df.write(
+            "---\nicon: material/table-cog\ndescription: What each transport includes, supports and accepts as targets\n---\n\n"
+        )
         df.write("# Transport Configuration\n\n")
         df.write("See the [Options Reference](../reference/options.md) for a description of each option.\n\n")
 
