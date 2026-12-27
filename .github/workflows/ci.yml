@@ -85,15 +85,16 @@ jobs:
         # oldest supported (hacs.json), the last before pytest-homeassistant, and the locked newest.
         # Releases before 2026.11 are tested with pytest-homeassistant-custom-component - see
         # tests/components/supernotify/ha_testing.py
+        python-version: ["3.14"]
+        ha-version: ["2026.8", "2026.10", "2026.12"]
+        # On main, deploy.yml runs the locked release's tests, for the badges and docs, so they aren't run here too
+        exclude:
+          - ha-version: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '2026.12' || 'none' }}
         include:
-          - python-version: "3.14"
-            ha-version: "2026.8"
+          - ha-version: "2026.8"
             ha-override: "2026.8.*"
-          - python-version: "3.14"
-            ha-version: "2026.10"
+          - ha-version: "2026.10"
             ha-override: "2026.10.*"
-          - python-version: "3.14"
-            ha-version: "2026.12"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
