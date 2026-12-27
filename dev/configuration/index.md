@@ -12,8 +12,6 @@ If using email attachments, e.g. from camera snapshot or a `snapshot_url`, some 
 
 ## Index
 
-{{ pagetree(siblings) }}
-
 ## More
 
 In addition to this reference documentation, see also the sample configuration snippets in the [recipes](https://supernotify.rhizomatics.org.uk/recipes/).

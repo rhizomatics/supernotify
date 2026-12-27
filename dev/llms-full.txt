@@ -729,8 +729,6 @@ Source: https://supernotify.rhizomatics.org.uk/latest/usage/
 
 In addition to this reference documentation, see also the sample usage snippets in the [recipes](https://supernotify.rhizomatics.org.uk/recipes/).
 
-{{ pagetree(siblings) }}
-
 # Actions
 
 Source: https://supernotify.rhizomatics.org.uk/latest/usage/actions/
@@ -2226,8 +2224,6 @@ This page onwards covers configuration - [Deliveries](https://supernotify.rhizom
 If using email attachments, e.g. from camera snapshot or a `snapshot_url`, some extra config needed, detailed in [Multimedia Basic Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#basic-configuration)
 
 ## Index
-
-{{ pagetree(siblings) }}
 
 ## More
 
@@ -4689,8 +4685,6 @@ The smallest possible setup no longer needs any YAML at all: go to **Settings â†
 Source: https://supernotify.rhizomatics.org.uk/latest/transports/
 
 These are the notification transport adaptors built into Supernotify:
-
-{{ pagetree(siblings) }}
 
 ## Customizing Transports
 

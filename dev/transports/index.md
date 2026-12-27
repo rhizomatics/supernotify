@@ -4,8 +4,6 @@ Source: https://supernotify.rhizomatics.org.uk/latest/transports/
 
 These are the notification transport adaptors built into Supernotify:
 
-{{ pagetree(siblings) }}
-
 ## Customizing Transports
 
 Transports are set up in the integration, not YAML. Go to *Settings → Devices & services → Supernotify*, where every transport in use is listed already, to change it, or switch it off with **Enabled**. **Add transport** sets up one that needs configuring before it can be used, such as [generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md) with its action, or [chime](https://supernotify.rhizomatics.org.uk/latest/transports/chime/index.md) with its aliases - it lists those not in use yet whose Home Assistant integration is installed.
