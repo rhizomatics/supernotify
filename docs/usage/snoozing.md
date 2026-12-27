@@ -2,6 +2,8 @@
 tags:
   - actionable_notifications
   - snoozing
+icon: material/sleep
+description: Silencing notifications for a set time or until further notice, from a phone or an action
 ---
 # Snoozing
 

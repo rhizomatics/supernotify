@@ -130,6 +130,9 @@ def schema_doc() -> None:
             continue
 
     with mkdocs_gen_files.open("developer/reference/schemas/index.md", "w") as df:
+        df.write(
+            "---\nicon: material/code-json\ndescription: Schemas for the configuration and the notify action data, to read or validate against\n---\n\n"
+        )
         df.write("# JSON Schema for Supernotify\n")
         df.write("""These are auto-generated from the Home Assistant
          [voluptuous](https://github.com/alecthomas/voluptuous) schema definitions

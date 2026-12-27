@@ -2,6 +2,8 @@
 tags:
   - transport
   - html5
+icon: material/web
+description: Web push notifications to a browser, with urgency set from the priority
 ---
 # HTML5 Browser Push Transport Adaptor
 

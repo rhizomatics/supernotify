@@ -3,6 +3,8 @@ tags:
   - delivery
   - condition
   - configuration
+icon: material/truck-delivery-outline
+description: Setting up a delivery, the preset ways of using a transport that notifications choose from
 ---
 # Deliveries
 

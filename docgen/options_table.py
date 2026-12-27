@@ -46,6 +46,9 @@ def options_doc() -> None:
     mock_context = Mock(custom_template_path=Path())
 
     with mkdocs_gen_files.open(doc_filename, "w") as df:
+        df.write(
+            "---\nicon: material/tune-variant\ndescription: Every option a transport or delivery can be given\n---\n\n"
+        )
         df.write("# Options Reference\n\n")
         df.write(
             "Every `options:` key accepted by a delivery or transport, generated from the "

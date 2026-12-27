@@ -3,6 +3,7 @@ tags:
   - developer
   - classes
 description: Notification class descriptions in Supernotify for Home Assistant
+icon: material/bell-outline
 ---
 # Notification Classes
 

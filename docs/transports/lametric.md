@@ -3,6 +3,8 @@ tags:
   - transport
   - lametric
   - IoT
+icon: material/clock-digital
+description: Messages and bar charts on a LaMetric TIME smart display
 ---
 # LaMetric TIME Transport Adaptor
 

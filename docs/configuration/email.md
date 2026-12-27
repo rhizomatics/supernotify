@@ -5,6 +5,8 @@ tags:
   - google mail
   - aws ses
   - action
+icon: material/email-outline
+description: Email deliveries, their targets and templates
 ---
 # e-Mail Notifications
 

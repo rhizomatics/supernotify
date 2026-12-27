@@ -4,6 +4,8 @@ tags:
   - email
   - smtp
   - html_email
+icon: material/email-outline
+description: Plain or HTML template emails, with images attached or embedded
 ---
 # Email Transport Adaptor
 

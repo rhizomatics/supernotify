@@ -4,6 +4,8 @@ tags:
   - lovelace
   - ui
   - widgets
+icon: material/view-dashboard-outline
+description: A dashboard to use, configure and debug notifications, made with Supernotify Cards
 ---
 
 # Dashboard

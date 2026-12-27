@@ -2,6 +2,8 @@
 tags:
   - transport
   - notify_entity
+icon: material/home-assistant
+description: Home Assistant's own notify entities, singly or by area, floor, label or group
 ---
 # Notify Entity Transport Adaptor
 

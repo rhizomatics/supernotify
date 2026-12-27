@@ -2,6 +2,8 @@
 tags:
   - transport
   - gotify
+icon: material/server
+description: Push notifications through your own Gotify server, with priority, images and links
 ---
 # Gotify Transport Adaptor
 

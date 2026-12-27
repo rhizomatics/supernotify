@@ -2,6 +2,8 @@
 tags:
   - transport
   - telegram
+icon: material/send-circle-outline
+description: Telegram messages through a bot, with images, buttons and priority
 ---
 # Telegram Transport Adaptor
 

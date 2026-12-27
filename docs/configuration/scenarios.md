@@ -3,6 +3,7 @@ tags:
   - scenario
   - condition
 description: Introduction to Scenarios in Supernotify for Home Assistant
+icon: material/script-text-outline
 ---
 # Scenarios
 

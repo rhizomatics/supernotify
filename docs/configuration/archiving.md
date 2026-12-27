@@ -6,6 +6,7 @@ tags:
   - debugging
   - housekeeping
 description: Archive notifications in Supernotify, including for debugging notification rules or formatting
+icon: material/archive-outline
 ---
 # Notification Archiving
 

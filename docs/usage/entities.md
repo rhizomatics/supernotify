@@ -7,6 +7,7 @@ tags:
   - transport
   - administration
 description: The entities Supernotify adds to Home Assistant, what each does, and when they update
+icon: material/shape-outline
 ---
 # Entities
 

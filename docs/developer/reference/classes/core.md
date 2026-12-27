@@ -3,6 +3,7 @@ tags:
   - developer
   - classes
 description: Class descriptions for classes in Supernotify for Home Assistant
+icon: material/cube-outline
 ---
 # Core Classes
 

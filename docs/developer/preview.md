@@ -4,6 +4,7 @@ tags:
   - preview
   - ha-repl
 description: A Home Assistant running the checkout's Supernotify, for UI testing and previews
+icon: material/flask-outline
 ---
 # Preview Environment
 

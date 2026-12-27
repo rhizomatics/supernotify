@@ -1,3 +1,8 @@
+---
+icon: material/compass-outline
+description: The principles Supernotify is designed by
+---
+
 # Design Principles
 
 The principles Supernotify is designed by. They build on the [Rhizomatics HQ policies](https://hq.rhizomatics.org.uk/policies/)

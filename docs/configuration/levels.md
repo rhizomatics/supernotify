@@ -2,6 +2,8 @@
 tags:
   - configuration
   - yaml
+icon: material/layers-outline
+description: Where a setting can go, from transport to a single notification, and which one wins
 ---
 # Configuration Levels
 

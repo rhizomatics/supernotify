@@ -12,6 +12,7 @@ tags:
   - ollama
   - chat
 description: Let Home Assistant Assist, and AI agents connected through its MCP server, send, snooze and explain notifications
+icon: material/microphone-message
 ---
 # Assist and AI Agents
 

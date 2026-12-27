@@ -7,7 +7,8 @@ tags:
   - text-to-speech
   - voice_assistant
   - android
-
+icon: material/speaker-message
+description: Speaking on any speaker or Android phone, with any Home Assistant text-to-speech integration
 ---
 # TTS Transport Adaptor
 

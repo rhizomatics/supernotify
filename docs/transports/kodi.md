@@ -2,6 +2,8 @@
 tags:
   - transport
   - kodi
+icon: material/television-play
+description: Notifications shown on screen by Kodi media centres
 ---
 # Kodi Transport Adaptor
 

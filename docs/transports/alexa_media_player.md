@@ -3,6 +3,8 @@ tags:
   - transport
   - alexa
   - voice_assistant
+icon: material/account-voice
+description: Speaking or announcing on Echo devices, with the Alexa Media Player integration from the Marketplace
 ---
 # Alexa Media Player Transport Adaptor
 

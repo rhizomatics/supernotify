@@ -6,6 +6,7 @@ tags:
   - service
   - administration
 description: Actions ( aka services ) exposed by Supernotify for administration, debugging or plain curiosity
+icon: material/play-box-outline
 ---
 # Actions
 
