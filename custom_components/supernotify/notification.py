@@ -8,7 +8,6 @@ from traceback import format_exception
 from typing import TYPE_CHECKING, Any, cast
 
 import homeassistant.util.dt as dt_util
-from homeassistant.components.notify.const import ATTR_DATA
 from homeassistant.const import ATTR_DEVICE_ID, ATTR_ENTITY_ID, CONF_EXCLUDE, CONF_URL
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.trace import trace_id_get
@@ -23,6 +22,7 @@ from .compat import humanize, vol
 from .const import (
     ATTR_ACTION_GROUPS,
     ATTR_ACTIONS,
+    ATTR_DATA,
     ATTR_DEBUG,
     ATTR_DELIVERY,
     ATTR_DELIVERY_SELECTION,

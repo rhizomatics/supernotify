@@ -3,12 +3,12 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from homeassistant.components.notify.const import ATTR_DATA, ATTR_MESSAGE
-from homeassistant.components.tts.const import ATTR_CACHE, ATTR_LANGUAGE, ATTR_OPTIONS
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers.typing import ConfigType
 
 from custom_components.supernotify.const import (
+    ATTR_DATA,
+    ATTR_MESSAGE,
     ATTR_MOBILE_APP_ID,
     MANUFACTURER_APPLE,
     RE_MEDIA_PLAYER_ENTITY_ID,
@@ -43,6 +43,10 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 RE_MOBILE_APP = r"(notify\.)?mobile_app_[a-z0-9_]+"
+# fields of tts.speak, whose own constants are deprecated from 2027.1 and replacements only there from 2026.11
+ATTR_CACHE = "cache"
+ATTR_LANGUAGE = "language"
+ATTR_OPTIONS = "options"
 ATTR_MEDIA_PLAYER_ENTITY_ID = "media_player_entity_id"  # mypy flags up import from tts
 OPTION_TTS_ENTITY_ID = "tts_entity_id"
 # used when no `tts_entity_id` is configured, if present, else the first tts entity found

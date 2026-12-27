@@ -4,10 +4,10 @@ import logging
 import unicodedata
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.components.notify.const import ATTR_DATA, ATTR_TARGET
-
 from custom_components.supernotify.const import (
+    ATTR_DATA,
     ATTR_PHONE,
+    ATTR_TARGET,
     TRANSPORT_SMS,
 )
 from custom_components.supernotify.model import (

@@ -20,7 +20,6 @@ from typing import TYPE_CHECKING, Any, ClassVar, TypedDict
 import aiofiles
 import aiofiles.os
 from anyio import Path
-from homeassistant.components.notify.const import ATTR_DATA, ATTR_MESSAGE, ATTR_TARGET, ATTR_TITLE
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     CONF_HOST,
@@ -43,12 +42,16 @@ from custom_components.supernotify.compat import vol
 from custom_components.supernotify.const import (
     ATTR_ACTION_URL,
     ATTR_ACTION_URL_TITLE,
+    ATTR_DATA,
     ATTR_EMAIL,
     ATTR_MEDIA,
     ATTR_MEDIA_CAMERA_ENTITY_ID,
     ATTR_MEDIA_CROP,
     ATTR_MEDIA_DESC,
     ATTR_MEDIA_SNAPSHOT_URL,
+    ATTR_MESSAGE,
+    ATTR_TARGET,
+    ATTR_TITLE,
     CONF_CONNECTION,
     CONF_DELIVERY_DEFAULTS,
     CONF_ENCRYPTION,

@@ -20,12 +20,11 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.components.notify.const import ATTR_DATA, ATTR_MESSAGE
 from homeassistant.const import ATTR_ICON, STATE_OFF, STATE_UNAVAILABLE
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import slugify
 
-from custom_components.supernotify.const import TRANSPORT_WEBOSTV
+from custom_components.supernotify.const import ATTR_DATA, ATTR_MESSAGE, TRANSPORT_WEBOSTV
 from custom_components.supernotify.model import DebugTrace, SuppressionReason, TransportFeature
 from custom_components.supernotify.target import TargetEntityCategory
 from custom_components.supernotify.transport import Transport

@@ -5,7 +5,6 @@ from abc import abstractmethod
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
-from homeassistant.components.notify.const import ATTR_MESSAGE, ATTR_TITLE
 from homeassistant.const import (  # ATTR_VARIABLES from script.const has import issues
     ATTR_DEVICE_ID,
     ATTR_ENTITY_ID,
@@ -19,7 +18,9 @@ from homeassistant.helpers import config_validation as cv
 from custom_components.supernotify.compat import humanize, vol
 from custom_components.supernotify.const import (
     ATTR_MEDIA,
+    ATTR_MESSAGE,
     ATTR_PRIORITY,
+    ATTR_TITLE,
     CONF_DATA,
     CONF_DURATION,
     CONF_INCLUSION,

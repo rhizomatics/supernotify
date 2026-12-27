@@ -4,11 +4,12 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.group.const import DOMAIN as HA_GROUP_DOMAIN
-from homeassistant.components.notify.const import ATTR_MESSAGE, ATTR_TITLE
 from homeassistant.const import ATTR_ENTITY_ID, CONF_TARGET
 from homeassistant.helpers.typing import ConfigType
 
 from custom_components.supernotify.const import (
+    ATTR_MESSAGE,
+    ATTR_TITLE,
     CONF_INCLUSION,
     CONF_TARGET_USAGE,
     INCLUSION_EXPLICIT,
