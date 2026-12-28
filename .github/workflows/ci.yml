@@ -3,6 +3,19 @@ name: CI
 on:
   pull_request:
     branches: ["main"]
+    # Skipped when a pull request changes only these. deploy.yml still runs, and has the spelling check and the tests
+    # that read the docs
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+      - "LICENSE"
+      - ".agents/**"
+      - ".claude/**"
+      - ".devcontainer/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/workflows/admin-*.yml"
+      - ".pre-commit-config.yaml"
+      - "prelint.json"
   # deploy.yml runs this on main before publishing, and the release workflow on the tag before building
   workflow_call:
 
