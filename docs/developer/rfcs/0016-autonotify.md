@@ -51,6 +51,9 @@ Early version that offers only the existing Supernotify configflow enabled featu
 
 ### 2 - Rules and Groups
 
+!!! note
+    Rules are replaced by scenario helpers, from a separate integration, in [RFC0022](./0022-scenario-helpers.md). That leaves presets and groups here.
+
 Extend with Rules. Treat auto notify as primary vehicle for these, also available in Supernotify due to sharing.
 
 ## Alternatives

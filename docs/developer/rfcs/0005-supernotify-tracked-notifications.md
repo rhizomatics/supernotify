@@ -29,7 +29,7 @@ It aims to:
 
 ### Out of scope
 
-The first version is deliberately small, and needs no YAML. It leaves room for the simplifications already planned, such as [Presets, Rules and Groups](../../help/roadmap.md#presets-rules-and-groups).
+The first version is deliberately small, and needs no YAML. It leaves room for the simplifications already planned, such as [Presets and Groups](../../help/roadmap.md#presets-and-groups).
 
 - **Deliveries and scenarios.** Live actions do not use delivery selection or scenarios. Anyone who wants them can keep using `supernotify.notify` with mobile push data, which works for live activities today.
 - **Choice of transport.** Mobile push is the only realistic transport for now. Persistent notifications and others are a later phase.
