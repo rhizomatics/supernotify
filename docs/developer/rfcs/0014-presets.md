@@ -6,7 +6,7 @@
 
 >[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/355)
 
-[RFC0022 - Scenario Helpers](./0022-scenario-helpers.md) proposes replacing this with scenarios. Not decided.
+[RFC0022 - Scenario Helpers](./0022-scenario-helpers.md) replaces the rules mentioned here. Presets stay as they are, and a scenario can use one.
 
 A UI-first alternative to the `DELIVERY_CUSTOMIZE_SCHEMA` used by scenario, delivery and transport defaults, only with the delivery selection, media attachments and mobile action groups.
 

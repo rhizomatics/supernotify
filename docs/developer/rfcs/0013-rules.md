@@ -2,13 +2,13 @@
 
 | Raised | Status | Closed | Implementation |
 |---|---|---|---|
-| 2026-11-08 | Draft |  |  |
+| 2026-11-08 | Withdrawn | 2026-12-28 | Replaced by [RFC0022](./0022-scenario-helpers.md) |
 
 2026-11-08 · Jey Burrows
 
 >[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/354)
 
-[RFC0022 - Scenario Helpers](./0022-scenario-helpers.md) proposes covering part of this with scenarios instead. Not decided.
+Replaced by [RFC0022 - Scenario Helpers](./0022-scenario-helpers.md): conditions, scripts and AI Tasks belong to a separate integration, which can change any action.
 
 Provide a UI-first alternative to scenarios, that offer the core most useful functionality without the full flexibility of scenarios where that's beyond UI ability.
 
