@@ -168,6 +168,7 @@ Let other integrations, and people's own scripts, give the action groups that ma
 - Chime Aliases should be targets in their own right, so a target list could call chime:doorbells.
   - Partly there: an alias entry with a `target` always chimes it, and an `alexa_devices` entry without one falls back to the delivery's discovered devices when the notification has none. Still to do is naming an alias as a target, e.g. `chime:doorbells`, and domain-only entries for entity domains (`switch`, `media_player`) still only tune targets already on the notification, since all entities of the domain would be far too broad.
   - Chime aliases are to become Supernotify notify entities, so they can have labels and areas like any entity, and be a target wherever a notify entity can. A `send_message` to one reaches Supernotify, which runs the chime and drops the message. This is also how AutoNotify ([RFC0016](../developer/rfcs/0016-autonotify.md)) offers chimes, without the Chime transport
+  - They need to be created in the UI. Retiring YAML scenarios depends on it, see [RFC0022](../developer/rfcs/0022-scenario-helpers.md#chimes)
 
 ### Email
 

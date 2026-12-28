@@ -39,14 +39,14 @@ A scenario has a name and two questions:
 | | Christmas | Motion | High risk |
 |---|---|---|---|
 | **When?** | 1 December to 7 January | Empty: only when a call names it | The message says "high risk" |
-| **What changes?** | Chime, if it's being used: preset "Christmas chimes" | Mobile push, on: preset "Motion sound" | Priority critical, and a tidier message |
+| **What changes?** | Instead of *Visitor chime*, use *Sleigh bells* | Mobile push, on: preset "Motion sound" | Priority critical, and a tidier message |
 
 *When?* is Home Assistant's own condition editor. *What changes?* has three parts, all optional:
 
 | Part | Fields |
 |---|---|
-| **The notification**, whatever it's sent by | *Use these presets*, priority, message, title, action groups, camera, *Don't send it at all* |
-| **A transport**, as many as needed | Which transport, *Use it*, presets for it, and settings of its own, such as a chime tune |
+| **The notification**, whatever it's sent by | *Use these presets*, priority, message, title, *Also send to*, *Instead of … use …*, action groups, camera, *Don't send it at all* |
+| **A transport**, as many as needed | Which transport, *Use it*, and a preset for it. Its other settings are in the preset |
 | **Any other action** | That action's own form. Nothing to do with Supernotify |
 
 *Use it* is one more setting of the transport, with three choices:
@@ -57,8 +57,8 @@ A scenario has a name and two questions:
 | **On** | Send by it as well |
 | **Off** | Don't send by it |
 
-The default is always shown, never implied by something left out, so *Christmas* changes the chime when there is one and never
-adds one ([Principle 14](../design_principles.md)). *Off for all others* turns off every transport not listed.
+The default is always shown, never implied by something left out, so a preset for quiet phones at bedtime never sends to
+a phone that wasn't being sent to ([Principle 14](../design_principles.md)). *Off for all others* turns off every transport not listed.
 
 Each scenario has a sensor, for whether it applies now, and a switch. `apply_scenarios` names one in a call, as it does now.
 
@@ -68,10 +68,61 @@ Notifications pick transports, and presets customize them. There are no custom o
 that sets e-mail to HTML with a template does what a second e-mail delivery does now.
 
 - **Existing YAML deliveries keep working**, for those who have them, but scenario helpers and presets don't offer them
-- **A change to a transport also applies to YAML deliveries that use it** (suggested), so that people can move a piece at a time
-- **Several deliveries on one transport become several presets.** A house may have a chime for people, one for the doorbell and
-  one for vehicles. "Chime" alone can't tell them apart, so changing only one needs an answer, see
-  [Open questions](#open-questions)
+- **A change to a transport also applies to YAML deliveries that use it**, its default preset included, so that people can move a
+  piece at a time
+- **Several deliveries on one transport become presets**, except for chimes, below
+
+### Presets and defaults
+
+A transport works with defaults found automatically. Beyond those, a preset is the only configuration it has, and one can be
+marked as the **default preset** for its transport, used whenever that transport is. So:
+
+- The *Delivery Defaults* now on a transport's own form move to its default preset, leaving whether the transport is used and
+  how it connects. Existing ones have to be carried over
+- With no default preset, a transport works as it does unconfigured
+- A default preset doesn't switch its transport on or off. That stays with the transport
+
+### Chimes
+
+This depends on chimes moving out of YAML. The [roadmap](../../help/roadmap.md#chime) has chime aliases becoming notify
+entities, and there has to be a way to create them in the UI, each with its sounds and what plays them: a doorbell,
+Santa's sleigh bells, a gong, *dive-dive-dive*.
+
+A chime is then something to send to, and is picked like any other notify entity. That's how a scenario changes one chime
+and not the others:
+
+- *Also send to* adds a chime, such as the sheep chime when the message mentions sheep
+- *Instead of … use …* swaps one, and does nothing if it isn't being sent to. It could swap any notify entity
+
+Two details matter:
+
+- **Swaps come last, and once.** One scenario may add the visitor chime, and *Christmas* then has to swap it. A swap's result
+  is never swapped again
+- **Adding a chime mustn't stop anything else.** Recipients are used by default only when nothing gives a target
+  ([Principle 15](../design_principles.md)), so a chime added by a scenario must not count as one, or phones would go quiet
+
+A swap changes every use of that chime, so a chime named for its purpose, *Visitor chime*, is easier to change than *Gong*.
+
+### Limits
+
+To keep both the code and the forms manageable (suggested):
+
+- **Presets don't contain presets**, as [RFC0014](./0014-presets.md) says already, and scenarios don't set off scenarios
+- **One default preset for each transport**, and it's only about that transport
+- **One other preset for a transport in any one notification.** If several are asked for, one is used and the rest are recorded as
+  not used. The call's own choice comes first, then the scenario with the highest rank
+- **Two layers at most**, the default preset and the one chosen. A field in the chosen preset replaces the whole of that field
+- **A transport is used once in a notification.** RFC0014 would let a preset add one twice, such as HTML and plain mail to
+  different people. That would stay with YAML deliveries
+
+For YAML deliveries, where a change to a transport applies too:
+
+- **The default preset takes the place of the transport's defaults**, so a delivery's own settings still win over it
+- **A chosen preset can change only what a scenario can now**: `target`, `data`, and on or off
+- **YAML scenarios are applied first, then the helpers**
+
+So, from the weakest: automatic defaults, default preset, YAML delivery if there is one, chosen preset, the recipient's own
+overrides, the call. That's [the order now](../../configuration/levels.md), with presets fitted in.
 
 ## How it works
 
@@ -81,6 +132,7 @@ As the notification arrives, Supernotify asks once which scenarios apply, giving
 
 - **What's common to the notification** is applied first, before transports are selected
 - **Each transport's *Use it*** then takes part in that selection
+- **Swaps** are made once everything to send to is known
 - **Each transport's other changes** are applied if it was selected
 
 That order is Supernotify's business, and doesn't show in the form. Asking only once means every scenario is checked against
@@ -115,7 +167,7 @@ Any action can be put inside the helper's wrapper, so two more places are possib
 
 - *Don't send it at all* wins over everything
 - For a transport, *Off* wins over *On*, as `false` wins now, and *On* wins over *If it's already being used*
-- Action groups from several scenarios are combined
+- Action groups, and what's in *Also send to*, are combined from several scenarios
 - If two set the same field, such as priority, a rank decides. It's only needed for that
 - A transport's own priority or message wins over the notification's, for that transport
 - A preset used by a scenario counts as that scenario's own changes. Fields filled in on the scenario win over its presets
@@ -132,17 +184,19 @@ separately branded integration built on it, about discovery and defaults ([RFC00
 - **Presets and the description of the forms belong to the engine**, so any integration built on it can offer them
 - **A scenario's change is to "a notification"**, not to Supernotify by name, so it isn't lost by moving to the simpler
   integration, or when both are installed
-- **No YAML deliveries in scenarios or presets**, as the simpler integration won't have them
+- **No YAML deliveries or chime transport in scenarios or presets**, as the simpler integration won't have them
 - **The simpler integration has presets and doesn't need scenarios.** It would find the helper if it's there, as Supernotify does
 
 ## Moving from YAML
 
-Deliveries come first: each custom one that a scenario uses becomes a transport with a preset. Then, for the scenario:
+Deliveries come first: each custom one that a scenario uses becomes a transport with a preset, or a chime. Then, for the scenario:
 
 | In a YAML scenario | As a helper |
 |---|---|
 | A delivery with `enabled: true`, or no `enabled` | Its transport *On*, with the preset, and any other changes |
-| `enabled: false` | Its transport *Off*. If only one of several deliveries on that transport was off, see [Open questions](#open-questions) |
+| `enabled: false` | Its transport *Off*. That's all of the transport, so turning off one of several deliveries has no equivalent |
+| A chime delivery | *Also send to* that chime |
+| A different `chime_tune` | *Instead of … use …* |
 | Empty `enabled:` | Its transport *If it's already being used*, with the changes |
 | `.*` off, and some named deliveries on | Those transports *On*, and *Off for all others* |
 | `.*` off, alone | *Don't send it at all* |
@@ -150,8 +204,17 @@ Deliveries come first: each custom one that a scenario uses becomes a transport 
 | `message_template` and `title_template`, such as for [Alexa whispering](../../recipes/alexa_whisper.md) | The message for that transport, or a preset. Now several scenarios' templates apply in turn, each to the last one's result, and with a rank only one would |
 | `notify_entity` | No equivalent |
 
-An earlier estimate, that all of one real set of 26 scenarios could move without a YAML box, was made with deliveries by name.
-It has to be redone for transports and presets, as most of the 26 name custom deliveries, several of them chimes.
+One real set of 26 scenarios, checked on paper:
+
+| Needs | Count | Running total |
+|---|---|---|
+| Nothing changed, only the sensor | 3 | 3 |
+| Changes to the notification, and transports on or off | 11 | 14 |
+| A preset as well | 3 | 17 |
+| Chimes as notify entities | 9 | 26 |
+
+None needs a YAML box, though many conditions are still templates. One loses its own notify entity, and two use a second,
+backup announcement that may need a transport twice. A third of them wait for chimes.
 
 YAML and helper scenarios work side by side while people move. YAML scenarios are deprecated only once transports, presets and
 scenario helpers are all released, and there's a way to copy existing ones over.
@@ -167,7 +230,7 @@ Simplified versions of the four hardest scenarios, made with those forms, all re
 - A phone added, with its own sound
 - A phone added at low priority with an icon, and the chime left out
 
-Changing the message and priority, and stopping a notification, worked too. Not tried: transports with presets, turning off all
+Changing the message and priority, and stopping a notification, worked too. Not tried: transports with presets, swapping a chime, turning off all
 others, a message for one transport, camera, volume, rank, and Supernotify Cards.
 
 Problems found:
@@ -178,7 +241,7 @@ Problems found:
 - **Supernotify's full notify form doesn't suit this.** It was tried first: it's long, and fills in *Delivery* and
   `dry_run` unasked, so a change of priority would have fixed the deliveries too. Hence the short forms
 - **A form can't change with the transport picked.** The list control used has the same fields for every entry, so a chime tune
-  is offered for e-mail too. It's why transport settings may be better kept in presets, see [Open questions](#open-questions)
+  is offered for e-mail too. It's one reason a transport's settings are only in presets, whose form can fit the transport
 - **Conditions must be stored as typed**, since Home Assistant's condition selector gives back parsed templates, which can't be saved
 
 ## Effect on existing decisions
@@ -204,13 +267,15 @@ switch, and cards use those rather than names. To be agreed with @lollox80 befor
 
 ## Phasing
 
-1. **Presets that customize transports**, in Supernotify, as [RFC0014](./0014-presets.md). Now needed first, as scenarios rely on
-   them in place of deliveries. Useful without the new integration, and wanted for AutoNotify too
-2. **Scenario helpers**: the helper with its sensor and switch, changes to the notification and to transports together, the
+1. **Presets that customize transports**, with a default for each, in Supernotify, as [RFC0014](./0014-presets.md). Now needed
+   first, as scenarios rely on them in place of deliveries. Useful without the new integration, and wanted for AutoNotify too
+2. **Chimes as notify entities**, created in the UI. Also useful alone, and wanted for AutoNotify. It can go alongside 1 or
+   3, but YAML scenarios can't be retired without it. It needs an RFC of its own
+3. **Scenario helpers**: the helper with its sensor and switch, changes to the notification and to transports together, the
    `enquire` actions, and the trace
-3. **Copy YAML scenarios over**, then deprecate them
-4. **Changing the final call**, for advanced use, with an FAQ entry
-5. **Prompts and scripts**: an AI Task or script answering *When?* or *What changes?*, with a time limit, and only for the
+4. **Copy YAML scenarios over**, then deprecate them
+5. **Changing the final call**, for advanced use, with an FAQ entry
+6. **Prompts and scripts**: an AI Task or script answering *When?* or *What changes?*, with a time limit, and only for the
    fields the scenario allows. RFC0013 had a basic AI rule as its first phase, so this puts that later
 
 ## Alternatives
@@ -228,12 +293,9 @@ switch, and cards use those rather than names. To be agreed with @lollox80 befor
 
 ## Open questions
 
-1. **How does a change reach only one of several uses of a transport?** *Christmas* is for the person chime, not the doorbell.
-   Suggested: a transport entry can say *only when this preset is used*. The alternative is to swap one tune for another,
-   as [RFC0014](./0014-presets.md#possible-enhancements) considers, which only helps chimes
-2. **Are a transport's own settings filled in on the scenario, or only in a preset?** Suggested: only in a preset to begin with. A
-   scenario's entry is then short and the same for every transport: which one, *Use it*, and presets. The preset's form, inside
-   Supernotify, can fit its transport. The price is two steps for a one-off change
+1. **Are the [limits](#limits) right?** The one most likely to be missed is a transport used twice in a notification
+2. **What happens to the parts of *Delivery Defaults* that aren't about how something is sent?** Its conditions, when it's included, and
+   how its targets are used have no place in a preset. Suggested: they stay on the transport, under *Advanced*
 3. **When does the call win over a scenario?** Now, a delivery named in the call survives a scenario's `false`, and `data`
    in the call wins over a scenario's. *High risk* has to override the call's message and priority, or it does nothing.
    Suggested: a scenario wins for message and priority, the call wins for transports it names and `data` it gives, and *Don't
@@ -258,3 +320,9 @@ switch, and cards use those rather than names. To be agreed with @lollox80 befor
   customize them, in place of custom and default deliveries
 - 2026-12-28: Wrapping `supernotify.notify` isn't recommended, but can happen, since any action can be wrapped
 - 2026-12-28: Changing a transport's final call is kept, as an edge case for advanced use, documented in the FAQ
+- 2026-12-28: Chimes are to be notify entities created in the UI, in place of YAML chime aliases, and scenarios pick them as such.
+  Retiring YAML scenarios depends on it
+- 2026-12-28: A preset is the only configuration a transport has beyond its automatic defaults, and one can be marked as the
+  transport's default. A scenario's own form has no transport settings
+- 2026-12-28: A change to a transport, its default preset included, also applies to YAML deliveries that use it. How far these can
+  be combined and nested is to be limited, to keep the code and the forms manageable

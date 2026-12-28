@@ -289,3 +289,7 @@ Where a scenario is shown as, or converted to, a preset, `enabled: true` or no `
   transports. For example, a preset sets e-mail to HTML and applies a template. See
   [RFC0022](./0022-scenario-helpers.md#transports-and-presets-not-deliveries)
 - 2026-12-28: Presets stay independent of scenarios, and useful without them
+- 2026-12-28: One preset can be marked as the default for a transport, and takes the place of the transport's *Delivery Defaults*. It's one
+  that somebody made and marked, so there are still no generated presets. See
+  [RFC0022](./0022-scenario-helpers.md#presets-and-defaults), which also suggests [limits](./0022-scenario-helpers.md#limits) on
+  combining presets, not yet decided
