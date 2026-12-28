@@ -8,6 +8,8 @@
 
 >[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/354)
 
+[RFC0022 - Scenario Helpers](./0022-scenario-helpers.md) proposes covering part of this with scenarios instead. Not decided.
+
 Provide a UI-first alternative to scenarios, that offer the core most useful functionality without the full flexibility of scenarios where that's beyond UI ability.
 
 Allow the output of scenarios (delivery selection, delivery options, action groups, media) to be set from fixed text, templates, or delegated to a script or AI task. There will be distinct subtype of rules, with UI tailored for each. Scripts can also be provided by script Blueprints.

@@ -68,6 +68,8 @@ UI-only alternatives to scenarios and deliveries, for people who never write YAM
 - **Rules**: conditions that apply presets, or hand the outcome to a script or AI Task. Rules are matched against the call as made, in one pass, before any of their outputs are applied, so a preset that changes priority can't change which rules match.
 - **Combining them**: whole entries, never merged inside them ([Principle 15](../developer/design_principles.md)). Anything finer stays with Scenarios and Deliveries in YAML.
 
+An alternative, proposed and not decided, is to make scenarios themselves in the UI, as Home Assistant helpers, in place of rules and presets. [RFC0022 - Scenario Helpers](../developer/rfcs/0022-scenario-helpers.md)
+
 ### Live Notifications - DONE
 
 Supernotify owns the start, update, end and close of a Live Activity or Live Update, through four actions: `live_start`, `live_update`, `live_end` and `live_status`. Updates and ends go only to the devices the start reached, send no standard notification and aren't archived, and Supernotify closes any activity a caller leaves open. Its later phases are under [Notification Lifecycle](#notification-lifecycle).
