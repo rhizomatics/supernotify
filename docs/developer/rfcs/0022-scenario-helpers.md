@@ -84,7 +84,7 @@ marked as the **default preset** for its transport, used whenever that transport
 
 ### Chimes
 
-This depends on chimes moving out of YAML. The [roadmap](../../help/roadmap.md#chime) has chime aliases becoming notify
+This depends on chimes moving out of YAML, in [RFC0023](./0023-chimes.md). The [roadmap](../../help/roadmap.md#chime) has chime aliases becoming notify
 entities, and there has to be a way to create them in the UI, each with its sounds and what plays them: a doorbell,
 Santa's sleigh bells, a gong, *dive-dive-dive*.
 
@@ -270,7 +270,7 @@ switch, and cards use those rather than names. To be agreed with @lollox80 befor
 1. **Presets that customize transports**, with a default for each, in Supernotify, as [RFC0014](./0014-presets.md). Now needed
    first, as scenarios rely on them in place of deliveries. Useful without the new integration, and wanted for AutoNotify too
 2. **Chimes as notify entities**, created in the UI. Also useful alone, and wanted for AutoNotify. It can go alongside 1 or
-   3, but YAML scenarios can't be retired without it. It needs an RFC of its own
+   3, but YAML scenarios can't be retired without it. See [RFC0023](./0023-chimes.md)
 3. **Scenario helpers**: the helper with its sensor and switch, changes to the notification and to transports together, the
    `enquire` actions, and the trace
 4. **Copy YAML scenarios over**, then deprecate them
