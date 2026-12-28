@@ -91,6 +91,16 @@ jobs:
       run: |
         sudo apt-get install -y libturbojpeg0
         uv sync
+    # ci.yml, which has these too, is skipped when a pull request changes only the docs
+    - name: Codespell
+      if: github.event_name == 'pull_request'
+      run: codespell
+    - name: Tests that read the docs
+      if: github.event_name == 'pull_request'
+      run: >-
+        uv run pytest --no-cov
+        tests/components/supernotify/test_docs_examples.py
+        tests/components/supernotify/test_recipient_devices.py::test_pc_in_use_from_last_active_time
     - name: Verify docs build
       # PRs only verify the docs build, the publish job deploys them for everything else
       if: ${{ github.event_name == 'pull_request' }}
