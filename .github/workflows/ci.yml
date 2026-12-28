@@ -16,6 +16,52 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # What a pull request can affect, so it runs only the jobs that matter. Lint always runs; on main and for a release,
+  # so does everything else.
+  #   code   everything, and what any file not listed here gets
+  #   docs   only the tests of the examples in the docs
+  #   none   no tests: nothing they read has changed
+  changes:
+    runs-on: ubuntu-slim
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # a pull request's merge commit, and the main it merges into
+          fetch-depth: 2
+      - name: Decide what to run
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          scope=none
+          if [ "$EVENT" != pull_request ]; then
+            scope=code
+          else
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            echo "$files"
+            while IFS= read -r file; do
+              case "$file" in
+                # read by test_recipient_devices.py
+                docs/transports/generic.md) scope=code ;;
+                # proposals, whose examples aren't tested
+                docs/developer/rfcs/*) ;;
+                # the examples in these are tested, by test_docs_examples.py
+                docs/* | README.md) [ "$scope" = code ] || scope=docs ;;
+                AGENTS.md | BUILD.md | CHANGELOG.md | LICENSE | README.*.md | SECURITY.md) ;;
+                .agents/* | .claude/* | .devcontainer/* | .pre-commit-config.yaml | prelint.json) ;;
+                .github/workflows/ci.yml) scope=code ;;
+                .github/* | preview/*) ;;
+                docgen/* | docs_hooks/* | properdocs.yml) ;;
+                *) scope=code ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "Scope: $scope"
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+
   lint:
     runs-on: ubuntu-latest
     strategy:
@@ -47,6 +93,8 @@ jobs:
         run: codespell
 
   typecheck:
+    needs: changes
+    if: needs.changes.outputs.scope == 'code'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -75,7 +123,30 @@ jobs:
       - name: ty
         run: ty check
 
+  docs-examples:
+    needs: changes
+    # part of the test job otherwise
+    if: needs.changes.outputs.scope == 'docs'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get install -y libturbojpeg0
+          uv sync --dev
+
+      - name: Test the examples in the docs
+        run: uv run pytest --no-cov tests/components/supernotify/test_docs_examples.py
+
   test:
+    needs: changes
+    if: needs.changes.outputs.scope == 'code'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -155,12 +226,15 @@ jobs:
   # editing the required status checks.
   ci-ok:
     if: always()
-    needs: [lint, typecheck, test]
+    needs: [changes, lint, typecheck, docs-examples, test]
     runs-on: ubuntu-latest
     steps:
       - name: All CI jobs passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          ALWAYS: ${{ needs.changes.result }} ${{ needs.lint.result }}
+          # skipped when the pull request can't affect them
+          IF_CHANGED: ${{ needs.typecheck.result }} ${{ needs.docs-examples.result }} ${{ needs.test.result }}
         run: |
-          echo "Results: $RESULTS"
-          for r in $RESULTS; do [[ $r == success ]] || exit 1; done
+          echo "Results: $ALWAYS, $IF_CHANGED"
+          for r in $ALWAYS; do [[ $r == success ]] || exit 1; done
+          for r in $IF_CHANGED; do [[ $r == success || $r == skipped ]] || exit 1; done
