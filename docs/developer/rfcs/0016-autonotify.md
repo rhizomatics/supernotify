@@ -39,7 +39,7 @@ What it doesn't do that still needs Supernotify:
 
 - Generic Transport (the 'Transport Factory')
 - Chime Transport
-  - Replaced by a Chime Notify Entity builder, which does job of current chime alias
+  - Replaced by a Chime Notify Entity builder, which does job of current chime alias, see [RFC0023](./0023-chimes.md)
 - All of the currently non-migrated YAML including Scenarios, Deliveries, Camera
 - Drops, or at least doesn't expose, everything currently deprecated in Supernotify
 
