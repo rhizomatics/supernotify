@@ -29,6 +29,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: HACS validation
+        uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa
+        env:
+          # a pull request's commit, as its branch may have been deleted by the time this runs
+          REPOSITORY_REF: ${{ github.event.pull_request.head.sha || github.ref_name }}
+        with:
+          category: integration
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Hassfest validation
+        uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235
+
   lint:
     runs-on: ubuntu-latest
     strategy:
@@ -168,7 +191,7 @@ jobs:
   # editing the required status checks.
   ci-ok:
     if: always()
-    needs: [lint, typecheck, test]
+    needs: [hacs, hassfest, lint, typecheck, test]
     runs-on: ubuntu-latest
     steps:
       - name: All CI jobs passed

@@ -50,11 +50,9 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   build:
+    # a pull request only checks the docs build, the publish job deploys them for everything else
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    concurrency:
-      # PRs don't publish, so they get a per-PR group and a newer push supersedes an older run
-      group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'gh-pages-deploy' }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     # read-only: this job runs PR code, so nothing here can write - see the publish job
     permissions:
       contents: read
@@ -70,47 +68,32 @@ jobs:
       with:
         persist-credentials: false
         fetch-depth: 0
-        ref: ${{ inputs.tag_name || github.ref }}
-    # HACS can't load a pull request's merge ref ("Not Found"), so it validates main, tags and the schedule only (rhizomatics/hq#30)
-    - name: HACS Action
-      if: github.event_name != 'pull_request'
-      uses: "hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa"
-      with:
-        category: "integration"
-    - name: HACS Hassfest
-      uses: "home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235"
     # mise.toml and mise.lock are the one source of the tools - ruff, ty, prek, uv and Python
     - name: Install tools
-      if: github.event_name == 'pull_request'
       uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       # the versions in mise.lock, as used locally, rather than whatever is latest today
       env:
         MISE_LOCKED: 1
     - name: Install dependencies
-      if: github.event_name == 'pull_request'
       run: |
         sudo apt-get install -y libturbojpeg0
         uv sync
     # ci.yml, which has these too, is skipped when a pull request changes only the docs
     - name: Codespell
-      if: github.event_name == 'pull_request'
       run: codespell
     - name: Tests that read the docs
-      if: github.event_name == 'pull_request'
       run: >-
         uv run pytest --no-cov
         tests/components/supernotify/test_docs_examples.py
         tests/components/supernotify/test_recipient_devices.py::test_pc_in_use_from_last_active_time
     - name: Verify docs build
-      # PRs only verify the docs build, the publish job deploys them for everything else
-      if: ${{ github.event_name == 'pull_request' }}
       run: |
         uv sync --group docs
         uv run properdocs build
 
   publish:
     # badges and docs, never for a PR, so the only job with a writable token runs no PR code
-    needs: [ci, build]
+    needs: ci
     if: ${{ always() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     concurrency:
@@ -166,7 +149,7 @@ jobs:
         fi
     - name: Deploy docs
       # only once CI has passed (skipped for a release, see above), unlike the badges, which also show a failure
-      if: ${{ needs.build.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
+      if: ${{ needs.ci.result == 'success' || needs.ci.result == 'skipped' }}
       run: |
         git config --global user.name "github-actions[bot]"
         git config --global user.email "github-actions[bot]@users.noreply.github.com"
