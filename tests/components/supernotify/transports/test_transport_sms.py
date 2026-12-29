@@ -1,5 +1,6 @@
 import string
 
+import pytest
 from homeassistant.const import CONF_ACTION
 from homeassistant.core import HomeAssistant
 
@@ -58,6 +59,44 @@ async def test_deliver() -> None:
         target=None,
         return_response=False,
     )
+
+
+@pytest.mark.parametrize(
+    ("given", "sent"),
+    [
+        (["+44 20 7946 0958"], ["+442079460958"]),
+        (["+1 (555) 555-0123"], ["+15555550123"]),
+        (["+33.1.99.00.12.34"], ["+33199001234"]),
+        (["+44 (0)20 7946 0958"], ["+442079460958"]),
+        (["+44(0)2079460958"], ["+442079460958"]),
+        (["020 7946 0958"], ["02079460958"]),
+        (["(020) 7946 0958"], ["02079460958"]),
+        (["72345"], ["72345"]),
+        (["my-group 1"], ["my-group 1"]),
+        (
+            ["+44 20 7946 0958", "72345", "+442079460958", "+44 (0)20 7946-0958", "+447979123456"],
+            ["+442079460958", "72345", "+447979123456"],
+        ),
+    ],
+)
+async def test_deliver_numbers_without_spacing_and_once_each(given: list[str], sent: list[str]) -> None:
+    ctx = TestingContext(
+        deliveries={"smsify": {CONF_TRANSPORT: TRANSPORT_SMS, CONF_ACTION: "notify.smsify"}},
+        viable_transport_types=[SMSTransport],
+    )
+    await ctx.test_initialize()
+    uut = ctx.transport(TRANSPORT_SMS)
+    target = Target([f"phone:{number}" for number in given])
+
+    assert await uut.deliver(
+        Envelope(
+            Delivery("smsify", ctx.delivery_config("smsify"), uut),
+            Notification(ctx, message="hello there"),
+            target=target,
+        )
+    )
+    assert ctx.hass.services.async_call.call_args.kwargs["service_data"]["target"] == sent  # type:ignore
+    assert target.phone == given
 
 
 async def test_empty_deliver() -> None:

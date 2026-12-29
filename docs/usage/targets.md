@@ -92,7 +92,7 @@ It's quick, and fine for most notifications, but Supernotify is making the decis
 
 ### Phone Numbers
 
-A phone number is recognized with or without its country code, from 8 to 15 digits, with any spaces, hyphens or brackets, such as `+44 20 7946 0958` or `(555) 555-0123`. It's passed on to the SMS service as written, so check which format the service needs.
+A phone number is recognized with or without its country code, from 8 to 15 digits, with any spaces, hyphens or brackets, such as `+44 20 7946 0958` or `(555) 555-0123`. The [SMS](../transports/sms.md#phone-numbers) transport takes those out before sending, but never adds a country code, so include it if the SMS service needs one.
 
 Put quotes around a phone number in YAML. Without them, YAML reads `+4493932323200` as a number, and the `+` is lost.
 

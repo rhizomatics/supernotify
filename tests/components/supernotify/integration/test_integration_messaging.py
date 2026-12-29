@@ -77,8 +77,8 @@ async def test_sms_to_recipient_keeps_currency_and_brackets(hass: HomeAssistant)
         house.cleanup()
 
 
-@pytest.mark.parametrize("number", ["+44 20 7946 0958", "72345"])
-async def test_sms_to_recipient_as_their_number_is_written(hass: HomeAssistant, number: str) -> None:
+@pytest.mark.parametrize(("number", "sent"), [("+44 20 7946 0958", "+442079460958"), ("72345", "72345")])
+async def test_sms_to_recipient_however_their_number_is_written(hass: HomeAssistant, number: str, sent: str) -> None:
     """Including one that wouldn't be recognized as a phone number if it was a target on its own"""
     house = await messaging_house(hass, CONFIG.replace("+447979123456", number))
     try:
@@ -87,7 +87,7 @@ async def test_sms_to_recipient_as_their_number_is_written(hass: HomeAssistant, 
             target: person.bob
         """)
         (sms,) = calls(house, "notify", "smsify")
-        assert sms.data["target"] == [number]
+        assert sms.data["target"] == [sent]
     finally:
         house.cleanup()
 

@@ -12,8 +12,10 @@
   - The same goes for any target given with its category, such as `phone:72345` for a short code
 ### Targets
 - Phone numbers are recognized with the spaces, hyphens or brackets each country uses, and up to 15 digits. Before, many were ignored as unknown targets
-  - They're passed on to the SMS service as written, so check which format it needs
 - A phone number without quotes in YAML no longer stops the notification with an error. Quotes are still best, since YAML drops the `+` without them. The examples in [Targets](https://supernotify.rhizomatics.org.uk/latest/usage/targets/#phone-numbers) are corrected
+### SMS
+- Phone numbers are sent to the SMS service without spaces, hyphens, dots or brackets, so `+44 (0)20 7946 0958` goes as `+442079460958`, the format that services such as Amazon SNS need. A country code is never added, and anything else, like a short code, goes as written
+- A number written two ways in the same delivery is sent only one text
 ### Snoozing
 - A snooze lasts as long as asked when the clocks change during it. Before, an hour's snooze could end after 15 minutes in spring, or last 2 hours in autumn
 - A `SILENCE` or `NORMAL` mobile action for a name ending in a number, such as a delivery called `email_2`, is now for that name. Before, it silenced or resumed `email`
