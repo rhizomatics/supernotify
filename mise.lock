@@ -50,50 +50,50 @@ url_api = "https://api.github.com/repos/jdx/arbitre/releases/assets/903431530"
 provenance = "github-attestations"
 
 [[tools.prek]]
-version = "0.6.1"
+version = "0.6.2"
 backend = "aqua:j178/prek"
 specifiers = ["latest"]
 
 [tools.prek."platforms.linux-arm64"]
-checksum = "sha256:482ae200b8da48dc75ce96cc139b70e67e3a0f8e3112c6e242cc0681906497ec"
-url = "https://github.com/j178/prek/releases/download/v0.6.1/prek-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/j178/prek/releases/assets/844591718"
+checksum = "sha256:1e26cae7fefd0055291923dd0b2492dad502696a7acc29d64bc9110218f61712"
+url = "https://github.com/j178/prek/releases/download/v0.6.2/prek-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/j178/prek/releases/assets/914211379"
 provenance = "github-attestations"
 
 [tools.prek."platforms.linux-arm64-musl"]
-checksum = "sha256:fd0c04a65fbfa32ad9be76de1ec8c22959dd7f1e2aab36718bfdd21ce5c50cc8"
-url = "https://github.com/j178/prek/releases/download/v0.6.1/prek-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/j178/prek/releases/assets/844591727"
+checksum = "sha256:3081cc84fdd3e6b774564c866deaf9ac181efb07f72cd507df81e3b607a649d6"
+url = "https://github.com/j178/prek/releases/download/v0.6.2/prek-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/j178/prek/releases/assets/914211383"
 provenance = "github-attestations"
 
 [tools.prek."platforms.linux-x64"]
-checksum = "sha256:4b227c3b6c6d0cba663971b1e0ad5a9c10eae0cc40bf5690778201e08be5c9b5"
-url = "https://github.com/j178/prek/releases/download/v0.6.1/prek-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/j178/prek/releases/assets/844591903"
+checksum = "sha256:fb79ab5581e7aec52bb13c5e00903c71f8e2e7502af9d4b0a5428229cd735e00"
+url = "https://github.com/j178/prek/releases/download/v0.6.2/prek-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/j178/prek/releases/assets/914211540"
 provenance = "github-attestations"
 
 [tools.prek."platforms.linux-x64-musl"]
-checksum = "sha256:438cfd5f6d9eb0e9159c62132e45bd988d352858ee60a0dc2d5edb47729d512e"
-url = "https://github.com/j178/prek/releases/download/v0.6.1/prek-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/j178/prek/releases/assets/844591934"
+checksum = "sha256:5153e6944cf40e8df272b0cdc0e738d0c2af8fd00ab0182f1b8e497c15d0db8d"
+url = "https://github.com/j178/prek/releases/download/v0.6.2/prek-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/j178/prek/releases/assets/914211553"
 provenance = "github-attestations"
 
 [tools.prek."platforms.macos-arm64"]
-checksum = "sha256:eb5fbb30a3e66f0c574dc2aa2459151809a47c5263f9979f20a9a991036441e8"
-url = "https://github.com/j178/prek/releases/download/v0.6.1/prek-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/j178/prek/releases/assets/844591673"
+checksum = "sha256:81e19d8896b08786084373f37a85181df9972c7f0cc8ed4efd1f7034e3f64bc5"
+url = "https://github.com/j178/prek/releases/download/v0.6.2/prek-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/j178/prek/releases/assets/914211329"
 provenance = "github-attestations"
 
 [tools.prek."platforms.macos-x64"]
-checksum = "sha256:c33d0ed219970ee3eb1bd0c3ff62743bf60bec29018addaaabb97a4bc02b1dfa"
-url = "https://github.com/j178/prek/releases/download/v0.6.1/prek-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/j178/prek/releases/assets/844591841"
+checksum = "sha256:b1bcbbd6266271e8054e0675ad66d7065a218b2a8aa27e3d47196c16afdda264"
+url = "https://github.com/j178/prek/releases/download/v0.6.2/prek-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/j178/prek/releases/assets/914211477"
 provenance = "github-attestations"
 
 [tools.prek."platforms.windows-x64"]
-checksum = "sha256:7dffc5584ae903ea91263cc9c4f79cd74a0bc1b7e568fad863991773a2f35aaf"
-url = "https://github.com/j178/prek/releases/download/v0.6.1/prek-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/j178/prek/releases/assets/844591871"
+checksum = "sha256:6e3af1e13c9388a3de8fa1caf5bc2a23dbe4a3f8aa8089c2a492ab21d1a47a1f"
+url = "https://github.com/j178/prek/releases/download/v0.6.2/prek-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/j178/prek/releases/assets/914211511"
 provenance = "github-attestations"
 
 [[tools."pypi:codespell"]]
@@ -103,10 +103,10 @@ specifiers = ["latest"]
 uv = { path = ".mise/locks/pypi-codespell/2.4.3", digest = "sha256:ea860f71d91d7c3a620f3e62254e8683b248a6e1eec548d45ecbcdf755d6da10" }
 
 [[tools."pypi:homeassistant-repl"]]
-version = "1.4.0"
+version = "1.5.1"
 backend = "pypi:homeassistant-repl"
 specifiers = ["latest"]
-uv = { path = ".mise/locks/pypi-homeassistant-repl/1.4.0", digest = "sha256:e59bd97077b82e68fa8072a3646791ddc23f17d55a31c2183567645b7643998e" }
+uv = { path = ".mise/locks/pypi-homeassistant-repl/1.5.1", digest = "sha256:616a721ee733d64a7aca4586ca4fe7001a0e0f99ce873dddb06e870cf1e75f2a" }
 
 [[tools.python]]
 version = "3.14.11"
@@ -337,34 +337,34 @@ url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898258082"
 provenance = "github-attestations"
 
 [[tools.vscode-cli]]
-version = "1.150.0"
+version = "1.151.1"
 backend = "aqua:microsoft/vscode/code"
 specifiers = ["latest"]
 
 [tools.vscode-cli."platforms.linux-arm64"]
-checksum = "sha256:228d8b65fdac557ee42a4a60aad72afc63f7c4bf3cd66d5c4cb67beb43a4c4d8"
-url = "https://update.code.visualstudio.com/1.150.0/cli-linux-arm64/stable"
+checksum = "sha256:a027b2539b19f4d4c1f63a18a0837e4b1b86011abbcbee1ee0a1779042c5dc2b"
+url = "https://update.code.visualstudio.com/1.151.1/cli-linux-arm64/stable"
 
 [tools.vscode-cli."platforms.linux-arm64-musl"]
-checksum = "sha256:228d8b65fdac557ee42a4a60aad72afc63f7c4bf3cd66d5c4cb67beb43a4c4d8"
-url = "https://update.code.visualstudio.com/1.150.0/cli-linux-arm64/stable"
+checksum = "sha256:a027b2539b19f4d4c1f63a18a0837e4b1b86011abbcbee1ee0a1779042c5dc2b"
+url = "https://update.code.visualstudio.com/1.151.1/cli-linux-arm64/stable"
 
 [tools.vscode-cli."platforms.linux-x64"]
-checksum = "blake3:161540397d63d25f62d4f9ecb1b615f12f4453b67d258c18e29e46b62bc101a7"
-url = "https://update.code.visualstudio.com/1.150.0/cli-linux-x64/stable"
+checksum = "blake3:bf724a2b3342278922be900d341ccb986865c94d16c15c9203811fa333f386f3"
+url = "https://update.code.visualstudio.com/1.151.1/cli-linux-x64/stable"
 
 [tools.vscode-cli."platforms.linux-x64-musl"]
-checksum = "sha256:dcb04de173e3ab7579265b13c9b946d017404585e4e10ed3d46ad248b2c764c6"
-url = "https://update.code.visualstudio.com/1.150.0/cli-linux-x64/stable"
+checksum = "sha256:9075cc1ba549e4695562ffadf3ec2fe0ad5551bd8618b6034cb726666f43a724"
+url = "https://update.code.visualstudio.com/1.151.1/cli-linux-x64/stable"
 
 [tools.vscode-cli."platforms.macos-arm64"]
-checksum = "sha256:1290383946882227e25a9b943d2a1ad1c888a7685138edc1bfa0098455d1358d"
-url = "https://update.code.visualstudio.com/1.150.0/cli-darwin-arm64/stable"
+checksum = "sha256:d0bf3e62cc9a1169bd8d28dc5f7609f091ba9e6827bddde4a95260dae2cc2cc2"
+url = "https://update.code.visualstudio.com/1.151.1/cli-darwin-arm64/stable"
 
 [tools.vscode-cli."platforms.macos-x64"]
-checksum = "sha256:6b6051db88ae581b4218056f3bb8935d884596b9ae4a4f40af5f52032b1f5f0a"
-url = "https://update.code.visualstudio.com/1.150.0/cli-darwin-x64/stable"
+checksum = "sha256:9d0aa549f76ccd936b8d845fd28f262479feb6fa020de022a4ff5d1b6532a68a"
+url = "https://update.code.visualstudio.com/1.151.1/cli-darwin-x64/stable"
 
 [tools.vscode-cli."platforms.windows-x64"]
-checksum = "sha256:36b30dec5cc2d592040d6d303a38edfc48ad95137ffc6cfd2e5e0bc56a654aa9"
-url = "https://update.code.visualstudio.com/1.150.0/cli-win32-x64/stable"
+checksum = "sha256:97ccaac95f2aaafc9379e2495badb82c95492204b0b8697999288b6c07208434"
+url = "https://update.code.visualstudio.com/1.151.1/cli-win32-x64/stable"
