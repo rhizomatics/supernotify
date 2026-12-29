@@ -29,6 +29,22 @@ mise run preview-start
 
 `mise run preview-stop` stops it, and `mise run preview-clean` deletes its Home Assistant state.
 
+## End-to-end Check
+
+[e2e/](e2e/) installs Supernotify in the official Home Assistant image, with two pretend phones, and uses it as a household
+would, with YAML from the docs: pictures, scenarios, an alert, critical alerts, restarts and the archive.
+
+```bash
+e2e/run.sh                  # this checkout
+VERSION=2.22.2 e2e/run.sh   # a published release
+```
+
+It needs Docker and uv, and ports 8123 and 9999 free. `HA_VERSION` picks the Home Assistant release, by default the latest.
+
+It runs on pull requests that change the code, and by hand for a published release from **Actions → End-to-end check**. It
+only reports: a failure doesn't block a merge or a release. When behaviour is changed on purpose, change the check in the
+same pull request. What it expects comes from the docs, not from what the code happens to do.
+
 ## Editing Releases
 
 GitHub CLI can move a published release back to draft:
