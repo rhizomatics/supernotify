@@ -69,7 +69,7 @@ class TargetEntityCategory:
 
 
 def _blank(target: object) -> bool:
-    return isinstance(target, str) and not target.strip()
+    return target is None or (isinstance(target, str) and not target.strip())
 
 
 class Target:
@@ -122,7 +122,8 @@ class Target:
             # simplified and legacy way of assuming list of entities that can be discriminated by validator
             # a blank entry, as the UI or a template can leave behind, isn't a target, and would
             # otherwise count as an explicit one and stop the default recipients being used
-            targets = [t for t in target if not _blank(t)]
+            # and an unquoted phone number in YAML is a number, not text
+            targets = [str(t) for t in target if not _blank(t)]
             # "<category>:<value>" entries scope a custom target without needing the full
             # mapping form - only recognised here, in the flat list/scalar form, so the mapping
             # form (`target: {category: value}`) stays available verbatim for any value that
@@ -131,7 +132,7 @@ class Target:
             # directly - those are dynamic and only addressable via the mapping form.
             unprefixed: list[str] = []
             for t in targets:
-                prefix, sep, rest = t.partition(":") if isinstance(t, str) else ("", "", "")
+                prefix, sep, rest = t.partition(":")
                 if sep and rest and prefix in TARGET_CATEGORY_VALUES:
                     self.targets.setdefault(prefix, [])
                     if rest not in self.targets[prefix]:
@@ -156,7 +157,7 @@ class Target:
                 if not targets:
                     continue
                 if category in self.AUTO_CATEGORIES:
-                    matched = self._filter_by_category(category, targets)
+                    matched = self._filter_by_category(category, [str(t) for t in targets])
                     if matched:
                         self.targets.setdefault(category, [])
                         self.targets[category].extend([t for t in matched if t not in self.targets[category]])
@@ -177,6 +178,19 @@ class Target:
                     self.target_specific_data[category, t] = target_data
         if target_data and not target_specific_data:
             self.target_data = target_data
+
+    @classmethod
+    def _of_known(cls, targets: dict[str, list[str]], target_data: dict[str, Any] | None = None) -> Target:
+        """A target from the categories of another one, kept as they are
+
+        They were checked if they needed to be when first given, and one given with its category, such as a
+        recipient's `phone_number`, needn't look like what would be recognized without it.
+        """
+        t = cls(target_data=target_data)
+        for category, values in targets.items():
+            if known := [v for v in values if not _blank(v)]:
+                t.targets[category] = known
+        return t
 
     def _filter_by_category(self, category: str, candidates: list[str]) -> list[str]:
         matched: list[str] = []
@@ -305,7 +319,7 @@ class Target:
         return self.DIRECT_CATEGORIES + [cat for cat in self.targets if cat not in self.CATEGORIES]
 
     def direct(self) -> Target:
-        t = Target(
+        t = Target._of_known(
             {cat: targets for cat, targets in self.targets.items() if cat in self.direct_categories},
             target_data=self.target_data,
         )
@@ -327,7 +341,7 @@ class Target:
             self.targets[category] = [t for t in self.targets[category] if t not in targets]
 
     def safe_copy(self) -> Target:
-        t = Target(dict(self.targets), target_data=dict(self.target_data) if self.target_data else None)
+        t = Target._of_known(self.targets, target_data=dict(self.target_data) if self.target_data else None)
         t.target_specific_data = dict(self.target_specific_data) if self.target_specific_data else None
         t.target_data_is_specific = self.target_data_is_specific
         return t
@@ -382,7 +396,7 @@ class Target:
         if unknown:
             # a typo in an area or label would otherwise silently resolve to nothing
             _LOGGER.warning("SUPERNOTIFY Unknown target selectors %s", ", ".join(unknown))
-        resolved = Target(targets, target_data=self.target_data)
+        resolved = Target._of_known(targets, target_data=self.target_data)
         if inherited or self.target_specific_data:
             # data attached to the entity itself wins over data inherited from a selector
             resolved.target_specific_data = inherited | {
@@ -470,7 +484,9 @@ class Target:
                 chosen.extend(m for m in matched if m not in chosen)
             return chosen
 
-        filtered_target = Target({k: selected(k, v) for k, v in self.targets.items()}, target_data=self.target_data)
+        filtered_target = Target._of_known(
+            {k: selected(k, v) for k, v in self.targets.items()}, target_data=self.target_data
+        )
         if self.target_specific_data:
             # data inherited from a group first, so data explicitly attached to a member always wins
             specific_data: dict[tuple[str, str], dict[str, Any]] = {}
@@ -499,7 +515,7 @@ class Target:
                 last_found = data
                 collected = {category: [target]}
             elif data != last_found and last_found is not None:
-                new_target: Target = Target(collected, target_data=last_found)
+                new_target: Target = Target._of_known(collected, target_data=last_found)
                 new_target.target_data_is_specific = True
                 results.append(new_target)
                 default -= new_target
@@ -508,7 +524,7 @@ class Target:
             else:
                 collected.setdefault(category, [])
                 collected[category].append(target)
-        new_target = Target(collected, target_data=last_found)
+        new_target = Target._of_known(collected, target_data=last_found)
         new_target.target_data_is_specific = True
         results.append(new_target)
         default -= new_target
