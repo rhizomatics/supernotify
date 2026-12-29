@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime as dt
 import logging
 from enum import StrEnum, auto
 from typing import TYPE_CHECKING, Any
@@ -65,8 +66,6 @@ from .options import (
 from .static_config import TRANSPORT_NAMES
 
 if TYPE_CHECKING:
-    import datetime as dt
-
     from homeassistant.helpers.typing import ConfigType
 
     from custom_components.supernotify.transport import Transport
@@ -82,6 +81,10 @@ class DeliveryProvenance(StrEnum):
     DEFAULT_STANDARD = auto()
     EXTRA_STANDARD = auto()
     CONFIG = auto()
+
+
+# release of v2.11.0, when transports such as generic stopped being included by default
+INCLUSION_CHANGED_AT = dt.datetime(2026, 9, 30, 9, 0, tzinfo=dt.UTC)
 
 
 class Delivery(DeliveryConfig):
@@ -227,6 +230,9 @@ class Delivery(DeliveryConfig):
                 self.name,
                 self.transport.name,
             )
+            if context.hass_api.installed_since(INCLUSION_CHANGED_AT):
+                # never had the old default to lose
+                return
             context.hass_api.raise_issue(
                 issue_id,
                 issue_key="delivery_lost_implicit_inclusion",

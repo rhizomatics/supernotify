@@ -297,9 +297,13 @@ class SupernotifyEngine:
                     if notification.no_delivery_reason:
                         reason = f"{reason} ({notification.no_delivery_reason})"
                     # a dupe, or what the configuration says should happen, isn't a problem
-                    problem: bool = not codes or not all(
-                        code == SuppressionReason.DUPE or code.is_rule for code in codes
-                    )
+                    unexpected: list[SuppressionReason] = [
+                        code for code in codes if code != SuppressionReason.DUPE and not code.is_rule
+                    ]
+                    if len(unexpected) < len(codes) and not notification.missed:
+                        # nor is a delivery nobody asked for having no target, when others did
+                        unexpected = [code for code in unexpected if code != SuppressionReason.NO_TARGET]
+                    problem: bool = not codes or bool(unexpected)
                 else:
                     problem = True
                     reason = "No delivery envelopes generated"

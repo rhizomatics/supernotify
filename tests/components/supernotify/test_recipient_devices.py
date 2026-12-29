@@ -41,7 +41,10 @@ def _recipient(name: str, **data: Any) -> ConfigSubentryData:
 
 
 async def _entry(
-    hass: HomeAssistant, *recipients: ConfigSubentryData, config: dict[str, Any] | None = None
+    hass: HomeAssistant,
+    *recipients: ConfigSubentryData,
+    config: dict[str, Any] | None = None,
+    created_at: dt.datetime | None = None,
 ) -> MockConfigEntry:
     for name in ("bob", "alice"):
         if hass.states.get(f"person.{name}") is None:
@@ -53,6 +56,8 @@ async def _entry(
         options={},
         subentries_data=list(recipients) or [_recipient("bob"), _recipient("alice")],
     )
+    if created_at:
+        entry.__dict__["created_at"] = created_at
     entry.add_to_hass(hass)
     assert await async_setup_component(hass, DOMAIN, {DOMAIN: config or {}})
     await hass.async_block_till_done()
@@ -817,11 +822,20 @@ async def test_add_device_with_its_delivery(hass: HomeAssistant) -> None:
     assert sent == ["bobs_desktop"]
 
 
+async def test_no_repair_for_inclusion_on_new_install(hass: HomeAssistant) -> None:
+    await _entry(
+        hass, config={"delivery": {"desk_pc": PC_DELIVERY}}, created_at=dt.datetime(2026, 11, 1, tzinfo=dt.UTC)
+    )
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "delivery_desk_pc_lost_implicit_inclusion") is None
+
+
 async def test_no_repair_for_inclusion_of_delivery_for_device(hass: HomeAssistant) -> None:
     """It's included for the device, so there's nothing for the user to do"""
     pc = _pc(hass)
     _record_pushes(hass, "bobs_desktop")
-    entry = await _entry(hass, config={"delivery": {"desk_pc": PC_DELIVERY}})
+    # installed before v2.11.0 changed the default
+    before = dt.datetime(2026, 9, 1, tzinfo=dt.UTC)
+    entry = await _entry(hass, config={"delivery": {"desk_pc": PC_DELIVERY}}, created_at=before)
     issues = ir.async_get(hass)
     assert issues.async_get_issue(DOMAIN, "delivery_desk_pc_lost_implicit_inclusion") is not None
     await _change(hass, entry, "bob", "add_device", {"device_id": pc.id, "delivery": "desk_pc"})

@@ -24,9 +24,14 @@
 ### Voice
 - URLs in brackets or quotes, such as `(http://example.org)`, are now left out of what's spoken, as other URLs are
 - A message with a malformed URL, such as `http://[id`, no longer fails to be spoken
+### Logging
+- A repeated message that's suppressed as a duplicate no longer logs a warning, `No deliveries made ... DUPE,NO_TARGET`, when another delivery that's included by default had nobody to send to. The same goes for one that's snoozed, or held back by any other rule. This was meant to be fixed in v2.20.0, but still happened on most installs with a phone
+### Deliveries
+- The *Delivery No Longer Included By Default* repair is only raised if Supernotify was installed before v2.11.0, which changed that. Before, a new install had one for each new delivery, such as those in the [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/) examples
 
 ## 📚 Documentation
 - *Telegram*: the examples with a `telegram_chat_id` in a delivery's `target` now have it in quotes, as it's refused without them
+- *Rain Alert*: the recipe says what happens when it's already raining as Home Assistant starts
 
 # v2.22.1
 

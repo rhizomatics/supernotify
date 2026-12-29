@@ -995,6 +995,11 @@ class HomeAssistantAPI:
                 results[attr] = config_entry.data.get(attr) or value
         return results
 
+    def installed_since(self, when: dt.datetime) -> bool:
+        """Whether Supernotify was first added to this Home Assistant after a time, such as a release's"""
+        entries = self._hass.config_entries.async_entries(DOMAIN)
+        return bool(entries) and all(entry.created_at > when for entry in entries)
+
     def is_own_config_entry(self, config_entry_id: str) -> bool:
         """Whether this is Supernotify's own config entry"""
         config_entry = self._hass.config_entries.async_get_entry(config_entry_id)
