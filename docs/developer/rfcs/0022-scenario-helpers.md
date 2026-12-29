@@ -46,7 +46,7 @@ A scenario has a name and two questions:
 | Part | Fields |
 |---|---|
 | **The notification**, whatever it's sent by | *Use these presets*, priority, message, title, *Also send to*, *Instead of … use …*, action groups, camera, *Don't send it at all* |
-| **A transport**, as many as needed | Which transport, *Use it*, and a preset for it. Its other settings are in the preset |
+| **A transport**, as many as needed | Which transport, or one use of it such as *E-mail: HTML*, *Use it*, and a preset for it. Its other settings are in the preset |
 | **Any other action** | That action's own form. Nothing to do with Supernotify |
 
 *Use it* is one more setting of the transport, with three choices:
@@ -103,17 +103,34 @@ Two details matter:
 
 A swap changes every use of that chime, so a chime named for its purpose, *Visitor chime*, is easier to change than *Gong*.
 
+### Using a transport more than once
+
+One notification can use a transport in several ways, each with its own preset:
+
+- **HTML mail for whoever is trying it out**, and regular mail for everybody else in the house
+- **Generic**, where each preset calls a different action, so has nothing to do with the others
+
+So a scenario can pick a transport, meaning every use of it, or one use, such as *Generic: garden lights*. Turning off the one leaves
+the rest alone.
+
+The rule for telling them apart (suggested): **nobody gets the same notification twice by one transport.**
+
+- A preset with its own recipients is used for them, and the transport's usual settings for everyone else. That covers HTML mail
+- Two presets for the same person or device don't make two messages. The one with the higher [rank](#rank) is used, so a preset for
+  a motion sound replaces the usual one and doesn't send a second push
+- Generic presets that call different actions are always separate. Generic has no default preset, as it does nothing without one
+
+Choosing a preset on a recipient, in place of the YAML under their *Delivery Overrides*, would be another way to do the first.
+
 ### Limits
 
 To keep both the code and the forms manageable (suggested):
 
 - **Presets don't contain presets**, as [RFC0014](./0014-presets.md) says already, and scenarios don't set off scenarios
 - **One default preset for each transport**, and it's only about that transport
-- **One other preset for a transport in any one notification.** If several are asked for, one is used and the rest are recorded as
-  not used. The call's own choice comes first, then the scenario with the highest rank
+- **One other preset for each person or device a transport sends to.** If several apply, one is used and the rest are recorded as not
+  used
 - **Two layers at most**, the default preset and the one chosen. A field in the chosen preset replaces the whole of that field
-- **A transport is used once in a notification.** RFC0014 would let a preset add one twice, such as HTML and plain mail to
-  different people. That would stay with YAML deliveries
 
 For YAML deliveries, where a change to a transport applies too:
 
@@ -122,7 +139,8 @@ For YAML deliveries, where a change to a transport applies too:
 - **YAML scenarios are applied first, then the helpers**
 
 So, from the weakest: automatic defaults, default preset, YAML delivery if there is one, chosen preset, the recipient's own
-overrides, the call. That's [the order now](../../configuration/levels.md), with presets fitted in.
+overrides, the call. That's [the order now](../../configuration/levels.md), with presets fitted in. A scenario's [rank](#rank) can
+change where its own choices come.
 
 ## How it works
 
@@ -142,8 +160,8 @@ Supernotify describes its forms in a file that the helper looks for, as Home Ass
 The fields are shared with presets and `supernotify.notify`, so that priority, for example, is defined once. This interface
 stays private between the two until it has proved itself.
 
-If the helper is missing, slow or fails, the notification goes out unchanged, and the problem is logged. Which scenarios
-applied, and what each changed, goes in the archive and debug trace, as
+If the helper is missing, slow or fails, the notification still goes out, and the problem is logged, see
+[By default or by exception](#by-default-or-by-exception). Which scenarios applied, and what each changed, goes in the archive and debug trace, as
 [Principle 17](../design_principles.md) requires.
 
 A scenario can decide that a transport isn't used, or that nothing is sent at all. Either is recorded as stopped by that
@@ -163,16 +181,65 @@ Any action can be put inside the helper's wrapper, so two more places are possib
   [FAQ](../../help/faqs.md) and not in the main guide. Most final calls don't wait for a result, so it can be fire and forget,
   except with a `fallback`, where errors must be passed back
 
-### When scenarios disagree
+### By default or by exception
 
-- *Don't send it at all* wins over everything
-- For a transport, *Off* wins over *On*, as `false` wins now, and *On* wins over *If it's already being used*
-- Action groups, and what's in *Also send to*, are combined from several scenarios
-- If two set the same field, such as priority, a rank decides. It's only needed for that
-- A transport's own priority or message wins over the notification's, for that transport
-- A preset used by a scenario counts as that scenario's own changes. Fields filled in on the scenario win over its presets
+Houses work in one of two ways, set now by *Default inclusion*, and scenarios have to suit both:
 
-What a call asks for itself needs a decision, see [Open questions](#open-questions).
+| | Nothing asked for | Scenarios mostly | If no scenario applies |
+|---|---|---|---|
+| **By default** | Sent by the usual transports | Turn transports off, or change them | It's sent as usual |
+| **By exception** | Not sent | Turn transports on | It isn't sent, and that's right |
+
+By exception, a transport is only ever on because a scenario or the call says so. That makes two things matter more:
+
+- **A failure mustn't look like silence.** If the helper is missing, slow or broken, no scenario turns anything on, and sending the
+  notification "unchanged" would send nothing, an intruder alert included. So critical notifications need a fallback: with no
+  answer, they're sent as if by default, and a repair is raised. Others follow the house's usual way, so by exception aren't sent
+- **Blocking critical on purpose still works.** Some people have noisy critical notifications that they don't want. A scenario that turns
+  one off is an answer, not a failure, so it's respected. Only when there's no answer could a blocked one get through.
+  Suggested: a setting for what's sent without an answer, *critical* (the default), *everything* or *nothing*. Snoozing is
+  Supernotify's own, so holds either way
+- **Not being sent has to be explained.** The archive says whether no scenario applied, a scenario turned it off, or there was
+  no answer
+
+### Rank
+
+A ranking scheme settles what happens when scenarios disagree with each other, or with the call. It covers turning transports on
+and off as well as values. Suggested, with three levels to pick from and no numbers:
+
+| Rank | Beats | For example |
+|---|---|---|
+| **Suggest** | Only the defaults | "Usually, announce it" |
+| **Normal** (default) | Suggest | Most scenarios. The call still wins where it asks for something itself |
+| **Insist** | Everything, the call included, unless the call is `fixed` | *High risk* setting the priority. *Red alert* turning on every transport |
+
+- **Each thing is settled separately**: the priority, each use of a transport, its preset. A scenario can win on one and lose on
+  another
+- **On and off are ranked too.** Now, off always wins, and there's
+  [no way for a scenario to say otherwise](../../usage/notifying.md#when-scenarios-disagree). With this, *Red alert* insisting on phones
+  beats *Quiet* turning them off
+- ***Don't send it at all*** is turning everything off, so it's ranked in the same way, and *Insist* on a transport beats a
+  *Normal* one
+- **At the same rank**, off beats on, as now, on beats *if it's already being used*, and the higher priority wins. For anything
+  else the first by name is used, and a repair suggests changing a rank
+- **Messages are the exception.** Every call has one, so a scenario that changes it always wins over the call, and rank only
+  matters between scenarios
+- **Lists are combined**, not ranked: action groups, and what's in *Also send to*
+- **A preset has no rank.** It takes that of the scenario or call using it, and fields filled in on the scenario win over its presets
+- **A transport's own priority or message** wins over the notification's, for that transport
+
+This has to fit with what's there already, and isn't settled. `fixed` is used in two places now:
+
+| Setting | Where | Means | With ranks (suggested) |
+|---|---|---|---|
+| `delivery_selection: fixed` | The call | Use only what the call names. No scenario or recipient adds or removes any | Stays, and beats *Insist* for which transports are used |
+| `target_usage: fixed` | A delivery or transport | Send only to its own targets, whatever the call says | Stays, as a transport setting. Scenarios don't change it |
+
+So `fixed` is a way to say "leave this alone", and rank decides between everything that isn't. A scenario could be given its own
+`fixed` in place of *Insist*, but the word would then have a third meaning.
+
+[RFC0008](./0008-target_groups.md) considered numbers from 1 to 100 for targets, with 60 for the call. The three levels could
+be stored as numbers on that scale, so that one scheme does for both.
 
 ### Keeping other products possible
 
@@ -213,8 +280,8 @@ One real set of 26 scenarios, checked on paper:
 | A preset as well | 3 | 17 |
 | Chimes as notify entities | 9 | 26 |
 
-None needs a YAML box, though many conditions are still templates. One loses its own notify entity, and two use a second,
-backup announcement that may need a transport twice. A third of them wait for chimes.
+None needs a YAML box, though many conditions are still templates. One loses its own notify entity. A third of them wait for
+chimes. This house works by exception, so nearly all of them turn transports on.
 
 YAML and helper scenarios work side by side while people move. YAML scenarios are deprecated only once transports, presets and
 scenario helpers are all released, and there's a way to copy existing ones over.
@@ -293,17 +360,16 @@ switch, and cards use those rather than names. To be agreed with @lollox80 befor
 
 ## Open questions
 
-1. **Are the [limits](#limits) right?** The one most likely to be missed is a transport used twice in a notification
-2. **What happens to the parts of *Delivery Defaults* that aren't about how something is sent?** Its conditions, when it's included, and
+1. **How do [ranks](#rank) fit with `fixed`**, and are three enough?
+2. **Without an answer from the helper, is critical the right default** for what's still sent by exception?
+3. **Is *nobody gets it twice by one transport* the right [rule](#using-a-transport-more-than-once)?** It means one person can't get both
+   HTML and plain mail to compare, unless they have two addresses
+4. **What happens to the parts of *Delivery Defaults* that aren't about how something is sent?** Its conditions, when it's included, and
    how its targets are used have no place in a preset. Suggested: they stay on the transport, under *Advanced*
-3. **When does the call win over a scenario?** Now, a delivery named in the call survives a scenario's `false`, and `data`
-   in the call wins over a scenario's. *High risk* has to override the call's message and priority, or it does nothing.
-   Suggested: a scenario wins for message and priority, the call wins for transports it names and `data` it gives, and *Don't
-   send it at all* always wins. The test let scenarios win for deliveries too
-4. **Is losing partial wildcards and a scenario's own notify entity acceptable?**
-5. **What about `require_scenarios` and `constrain_scenarios`?** They should cover helpers as well, but this hasn't been worked out
-6. **Should message templates from several scenarios still be combined?** For example, whispering and a sound effect together
-7. **What are the helper integration and its domain called?** "Scenario" is only settled as the word for each helper
+5. **Is losing partial wildcards and a scenario's own notify entity acceptable?**
+6. **What about `require_scenarios` and `constrain_scenarios`?** They should cover helpers as well, but this hasn't been worked out
+7. **Should message templates from several scenarios still be combined?** For example, whispering and a sound effect together
+8. **What are the helper integration and its domain called?** "Scenario" is only settled as the word for each helper
 
 ## Decisions
 
@@ -326,3 +392,9 @@ switch, and cards use those rather than names. To be agreed with @lollox80 befor
   transport's default. A scenario's own form has no transport settings
 - 2026-12-28: A change to a transport, its default preset included, also applies to YAML deliveries that use it. How far these can
   be combined and nested is to be limited, to keep the code and the forms manageable
+- 2026-12-29: A notification can use a transport more than once, such as HTML mail for one person and regular mail for the rest, or
+  several unrelated uses of Generic
+- 2026-12-29: A ranking scheme decides between scenarios and the call, and covers scenarios turning transports on and off. It has to suit
+  houses that notify by default, and those that notify only when a scenario says so
+- 2026-12-29: Critical notifications need a fallback for when scenarios can't be asked, without getting in the way of people who
+  block noisy critical ones on purpose
