@@ -8984,6 +8984,8 @@ alert:
 
 `mobile_push` is the standard delivery Supernotify makes when there are phones with the Home Assistant app, so there's nothing more to configure for it.
 
+If it's already raining when Home Assistant starts, the alert can call its notifier before Supernotify has loaded. Home Assistant then logs `Failed to call notify.its_raining_again, retrying at next notification interval`, and the first reminder comes after the `repeat` time, an hour in this example. Set a shorter `repeat` if that matters.
+
 ### Why the `.*` is needed
 
 A scenario doesn't replace the usual choice of deliveries, it adds to it and adjusts it. The alert names no deliveries, so without the last two lines the notification goes to every delivery that is included by default - email, chimes, Alexa or whatever else is set up - and the scenario only changes how the `mobile_push` one looks.
