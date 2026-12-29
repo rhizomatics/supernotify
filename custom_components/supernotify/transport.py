@@ -8,7 +8,6 @@ import unicodedata
 from abc import abstractmethod
 from traceback import format_exception
 from typing import TYPE_CHECKING, Any, ClassVar
-from urllib.parse import urlparse
 
 from homeassistant.const import (
     ATTR_ENTITY_ID,
@@ -92,6 +91,8 @@ if TYPE_CHECKING:
 # strips angle brackets, so SSML has to be passed through untouched or the assistant
 # ends up speaking the tag names out loud.
 RE_MARKUP_TAG = re.compile(r"(</?[A-Za-z][\w.:-]*(?:\s[^<>]*?)?/?>)")
+# a URL, with any brackets or quotes before it
+RE_URL_WORD = re.compile(r"[\W_]*[a-z][a-z0-9+.-]*://\S", re.IGNORECASE)
 RE_MARKUP_TAG_NAME = re.compile(r"</?([A-Za-z][\w.:-]*)")
 SSML_TAG_NAMES = frozenset({
     "alexa:name",
@@ -587,7 +588,7 @@ class Transport:
 
     @staticmethod
     def _strip_urls(text: str) -> str:
-        return " ".join(word for word in text.split() if not (urlparse(word).scheme and urlparse(word).netloc))
+        return " ".join(word for word in text.split() if not RE_URL_WORD.match(word))
 
     @classmethod
     def _simplify_text(cls, text: str, strip_urls: bool = False) -> str:
