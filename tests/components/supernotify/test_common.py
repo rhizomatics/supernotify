@@ -255,6 +255,12 @@ def test_dupe_check_evicts_oldest_when_full(delivery: Delivery) -> None:
     assert send(uut, Envelope(delivery, Notification(Mock(), "third"))) is True
 
 
+def test_dupe_check_size_zero_remembers_nothing(delivery: Delivery) -> None:
+    uut = DupeChecker({"size": 0})
+    assert send(uut, Envelope(delivery, Notification(Mock(), "first"))) is False
+    assert send(uut, Envelope(delivery, Notification(Mock(), "first"))) is False
+
+
 class TestBoolify:
     def test_true_bool(self):
         assert boolify(True, default=False) is True
