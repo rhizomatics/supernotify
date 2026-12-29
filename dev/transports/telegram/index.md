@@ -42,7 +42,7 @@ delivery:
   telegram_home:
     transport: telegram
     target:
-      telegram_chat_id: 123456789
+      telegram_chat_id: "123456789"
 ```
 
 Security channel with camera snapshot
@@ -52,7 +52,7 @@ delivery:
   telegram_security:
     transport: telegram
     target:
-      telegram_chat_id: -987654321
+      telegram_chat_id: "-987654321"
     data:
       telegram_parse_mode: "HTML"
 ```
@@ -65,7 +65,7 @@ delivery:
     transport: telegram
     inclusion: scenario
     target:
-      telegram_chat_id: 123456789
+      telegram_chat_id: "123456789"
     data:
       telegram_inline_keyboard:
         - - text: "✅ Acknowledge"

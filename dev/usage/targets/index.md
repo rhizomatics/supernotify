@@ -85,6 +85,14 @@ Simple targeting is a single value, or a big mixed list, that Supernotify sorts 
 
 It's quick, and fine for most notifications, but Supernotify is making the decisions. A target goes to every delivery that can use it, and a value with no recognizable format and no prefix is ignored. When that isn't what you want, use [Precise Targeting](#precise-targeting).
 
+### Phone Numbers
+
+A phone number is recognized with or without its country code, from 8 to 15 digits, with any spaces, hyphens or brackets, such as `+44 20 7946 0958` or `(555) 555-0123`. The [SMS](https://supernotify.rhizomatics.org.uk/latest/transports/sms/#phone-numbers) transport takes those out before sending, but never adds a country code, so include it if the SMS service needs one.
+
+Put quotes around a phone number in YAML. Without them, YAML reads `+4493932323200` as a number, and the `+` is lost.
+
+For anything else, like a short code, use the prefix below, for example `phone:72345`. The `phone_number` of a *Recipient* is always used, whatever its format.
+
 ### Category Prefixes
 
 A *Target Category* name is prefixed onto the target, for example `topic:my_topic_name` or `discord_channel:@userid`. This can be used anywhere a target is requested and wouldn't get auto-detected:
@@ -193,8 +201,8 @@ scenarios:
       delivery:
         sms:
           target:
-            - +4493932323200
-            - +4403049939390
+            - "+4493932323200"
+            - "+44 20 7946 0958"
         alexa_devices:
           target:
             - group.all_alexas

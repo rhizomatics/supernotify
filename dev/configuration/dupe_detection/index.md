@@ -31,11 +31,11 @@ Only what was actually sent is remembered. If a delivery fails, sending it again
 
 Duplicate detection is set in the integration's options, from **Configure** on the integration in **Settings → Devices & Services**.
 
-| Option        | Default                                            | Description                                                                |
-| ------------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
-| `ttl`         | 120                                                | Seconds before the same message can be sent again without being suppressed |
-| `size`        | 100                                                | How many recently sent messages are remembered, the oldest forgotten first |
-| `dupe_policy` | `dupe_policy_message_title_same_or_lower_priority` | One of the policies above                                                  |
+| Option        | Default                                            | Description                                                                                                            |
+| ------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `ttl`         | 120                                                | Seconds before the same message can be sent again without being suppressed                                             |
+| `size`        | 100                                                | How many recently sent messages are remembered, the oldest forgotten first. With 0, none are, so nothing is suppressed |
+| `dupe_policy` | `dupe_policy_message_title_same_or_lower_priority` | One of the policies above                                                                                              |
 
 A `dupe_check:` section in the top-level `supernotify:` YAML is ignored, with a repair raised to say so. A `dupe_check:` in the old `notify: - platform: supernotify` YAML is only used to fill in the options once, when migrating from Supernotify v1.
 

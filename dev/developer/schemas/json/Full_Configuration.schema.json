@@ -86,7 +86,14 @@
                   "phone": {
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "integer"
+                        }
+                      ]
                     }
                   },
                   "mobile_app_id": {
@@ -436,7 +443,14 @@
                   "phone": {
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "integer"
+                        }
+                      ]
                     }
                   },
                   "mobile_app_id": {
@@ -560,7 +574,14 @@
                         "phone": {
                           "type": "array",
                           "items": {
-                            "type": "string"
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "integer"
+                              }
+                            ]
                           }
                         },
                         "mobile_app_id": {
@@ -909,7 +930,14 @@
                             "phone": {
                               "type": "array",
                               "items": {
-                                "type": "string"
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
+                                  }
+                                ]
                               }
                             },
                             "mobile_app_id": {
@@ -1085,7 +1113,14 @@
                       "phone": {
                         "type": "array",
                         "items": {
-                          "type": "string"
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "integer"
+                            }
+                          ]
                         }
                       },
                       "mobile_app_id": {

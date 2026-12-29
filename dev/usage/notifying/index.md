@@ -60,7 +60,7 @@ Mixed Targets
         target:
             - person.john_mcdoe
             - jane@mcdoe.co.bn
-            - +4398708123987
+            - "+4398708123987"
             - notify.kitchen_alexa
             - discord_channel:9585
             - topic:security/basement/alert
