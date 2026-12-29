@@ -1397,7 +1397,7 @@ Mixed Targets
         target:
             - person.john_mcdoe
             - jane@mcdoe.co.bn
-            - +4398708123987
+            - "+4398708123987"
             - notify.kitchen_alexa
             - discord_channel:9585
             - topic:security/basement/alert
@@ -1847,6 +1847,10 @@ Buttons sent by a [Generic](https://supernotify.rhizomatics.org.uk/latest/transp
 
 `SUPERNOTIFY_<COMMAND>_<RecipientType>_<TargetType>`
 
+All but `NONCRITICAL` and `EVERYTHING` are followed by a name, such as `SUPERNOTIFY_SILENCE_EVERYONE_DELIVERY_email`.
+
+A `SNOOZE` can end with a number of minutes, such as `SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_email_30`. A number at the end of the name is taken as the minutes too, so to snooze a delivery called `email_2` add the minutes, as in `..._DELIVERY_email_2_30`. `SILENCE` and `NORMAL` take no minutes, so for them it's always part of the name.
+
 #### Example action
 
 ```yaml
@@ -1947,6 +1951,14 @@ The exclusion is applied after areas, floors, labels and groups are resolved to 
 Simple targeting is a single value, or a big mixed list, that Supernotify sorts out itself. Anything in an *Auto* category is recognized from its format, and everything else gets a category prefix.
 
 It's quick, and fine for most notifications, but Supernotify is making the decisions. A target goes to every delivery that can use it, and a value with no recognizable format and no prefix is ignored. When that isn't what you want, use [Precise Targeting](#precise-targeting).
+
+### Phone Numbers
+
+A phone number is recognized with or without its country code, from 8 to 15 digits, with any spaces, hyphens or brackets, such as `+44 20 7946 0958` or `(555) 555-0123`. The [SMS](https://supernotify.rhizomatics.org.uk/latest/transports/sms/#phone-numbers) transport takes those out before sending, but never adds a country code, so include it if the SMS service needs one.
+
+Put quotes around a phone number in YAML. Without them, YAML reads `+4493932323200` as a number, and the `+` is lost.
+
+For anything else, like a short code, use the prefix below, for example `phone:72345`. The `phone_number` of a *Recipient* is always used, whatever its format.
 
 ### Category Prefixes
 
@@ -2056,8 +2068,8 @@ scenarios:
       delivery:
         sms:
           target:
-            - +4493932323200
-            - +4403049939390
+            - "+4493932323200"
+            - "+44 20 7946 0958"
         alexa_devices:
           target:
             - group.all_alexas
@@ -3117,11 +3129,11 @@ Only what was actually sent is remembered. If a delivery fails, sending it again
 
 Duplicate detection is set in the integration's options, from **Configure** on the integration in **Settings → Devices & Services**.
 
-| Option        | Default                                            | Description                                                                |
-| ------------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
-| `ttl`         | 120                                                | Seconds before the same message can be sent again without being suppressed |
-| `size`        | 100                                                | How many recently sent messages are remembered, the oldest forgotten first |
-| `dupe_policy` | `dupe_policy_message_title_same_or_lower_priority` | One of the policies above                                                  |
+| Option        | Default                                            | Description                                                                                                            |
+| ------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `ttl`         | 120                                                | Seconds before the same message can be sent again without being suppressed                                             |
+| `size`        | 100                                                | How many recently sent messages are remembered, the oldest forgotten first. With 0, none are, so nothing is suppressed |
+| `dupe_policy` | `dupe_policy_message_title_same_or_lower_priority` | One of the policies above                                                                                              |
 
 A `dupe_check:` section in the top-level `supernotify:` YAML is ignored, with a repair raised to say so. A `dupe_check:` in the old `notify: - platform: supernotify` YAML is only used to fill in the options once, when migrating from Supernotify v1.
 
@@ -7234,6 +7246,12 @@ Tip
 
 SMS is also available without having a 4G modem by using the Home Assistant [AWS SNS Integration](https://www.home-assistant.io/integrations/aws/#sns-notify-usage/) and setting up SNS with [SMS destinations](https://docs.aws.amazon.com/sns/latest/dg/sns-mobile-phone-number-as-subscriber.html).
 
+## Phone Numbers
+
+A phone number can be written with spaces, hyphens, dots or brackets. The SMS service is sent it without them, and without a `(0)` after the country code, so `+44 (0)20 7946 0958` goes as `+442079460958`. The same number written two ways in one delivery is sent only one text.
+
+No country code is added, so include it, with the `+`, for services that need one, such as Amazon SNS and Twilio. Anything that isn't recognized as a phone number, like a short code, goes as written.
+
 ## Example
 
 Example Notification
@@ -7294,7 +7312,7 @@ delivery:
   telegram_home:
     transport: telegram
     target:
-      telegram_chat_id: 123456789
+      telegram_chat_id: "123456789"
 ```
 
 Security channel with camera snapshot
@@ -7304,7 +7322,7 @@ delivery:
   telegram_security:
     transport: telegram
     target:
-      telegram_chat_id: -987654321
+      telegram_chat_id: "-987654321"
     data:
       telegram_parse_mode: "HTML"
 ```
@@ -7317,7 +7335,7 @@ delivery:
     transport: telegram
     inclusion: scenario
     target:
-      telegram_chat_id: 123456789
+      telegram_chat_id: "123456789"
     data:
       telegram_inline_keyboard:
         - - text: "✅ Acknowledge"
@@ -8965,6 +8983,8 @@ alert:
 ```
 
 `mobile_push` is the standard delivery Supernotify makes when there are phones with the Home Assistant app, so there's nothing more to configure for it.
+
+If it's already raining when Home Assistant starts, the alert can call its notifier before Supernotify has loaded. Home Assistant then logs `Failed to call notify.its_raining_again, retrying at next notification interval`, and the first reminder comes after the `repeat` time, an hour in this example. Set a shorter `repeat` if that matters.
 
 ### Why the `.*` is needed
 
