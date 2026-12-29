@@ -193,8 +193,12 @@ Houses work in one of two ways, set now by *Default inclusion*, and scenarios ha
 By exception, a transport is only ever on because a scenario or the call says so. That makes two things matter more:
 
 - **A failure mustn't look like silence.** If the helper is missing, slow or broken, no scenario turns anything on, and sending the
-  notification "unchanged" would send nothing, an intruder alert included. Suggested: when Supernotify can't get an answer, that
-  notification is sent as if by default, with a repair raised
+  notification "unchanged" would send nothing, an intruder alert included. So critical notifications need a fallback: with no
+  answer, they're sent as if by default, and a repair is raised. Others follow the house's usual way, so by exception aren't sent
+- **Blocking critical on purpose still works.** Some people have noisy critical notifications that they don't want. A scenario that turns
+  one off is an answer, not a failure, so it's respected. Only when there's no answer could a blocked one get through.
+  Suggested: a setting for what's sent without an answer, *critical* (the default), *everything* or *nothing*. Snoozing is
+  Supernotify's own, so holds either way
 - **Not being sent has to be explained.** The archive says whether no scenario applied, a scenario turned it off, or there was
   no answer
 
@@ -207,7 +211,7 @@ and off as well as values. Suggested, with three levels to pick from and no numb
 |---|---|---|
 | **Suggest** | Only the defaults | "Usually, announce it" |
 | **Normal** (default) | Suggest | Most scenarios. The call still wins where it asks for something itself |
-| **Insist** | Everything, the call included | *High risk* setting the priority. *Red alert* turning on every transport |
+| **Insist** | Everything, the call included, unless the call is `fixed` | *High risk* setting the priority. *Red alert* turning on every transport |
 
 - **Each thing is settled separately**: the priority, each use of a transport, its preset. A scenario can win on one and lose on
   another
@@ -223,6 +227,16 @@ and off as well as values. Suggested, with three levels to pick from and no numb
 - **Lists are combined**, not ranked: action groups, and what's in *Also send to*
 - **A preset has no rank.** It takes that of the scenario or call using it, and fields filled in on the scenario win over its presets
 - **A transport's own priority or message** wins over the notification's, for that transport
+
+This has to fit with what's there already, and isn't settled. `fixed` is used in two places now:
+
+| Setting | Where | Means | With ranks (suggested) |
+|---|---|---|---|
+| `delivery_selection: fixed` | The call | Use only what the call names. No scenario or recipient adds or removes any | Stays, and beats *Insist* for which transports are used |
+| `target_usage: fixed` | A delivery or transport | Send only to its own targets, whatever the call says | Stays, as a transport setting. Scenarios don't change it |
+
+So `fixed` is a way to say "leave this alone", and rank decides between everything that isn't. A scenario could be given its own
+`fixed` in place of *Insist*, but the word would then have a third meaning.
 
 [RFC0008](./0008-target_groups.md) considered numbers from 1 to 100 for targets, with 60 for the call. The three levels could
 be stored as numbers on that scale, so that one scheme does for both.
@@ -346,9 +360,8 @@ switch, and cards use those rather than names. To be agreed with @lollox80 befor
 
 ## Open questions
 
-1. **Are three [ranks](#rank) enough**, or are numbers needed?
-2. **When there's no answer from the helper, is sending as if by default right** for a house that works by exception? The alternatives
-   are only doing so for high and critical priority, or a chosen preset for when it fails
+1. **How do [ranks](#rank) fit with `fixed`**, and are three enough?
+2. **Without an answer from the helper, is critical the right default** for what's still sent by exception?
 3. **Is *nobody gets it twice by one transport* the right [rule](#using-a-transport-more-than-once)?** It means one person can't get both
    HTML and plain mail to compare, unless they have two addresses
 4. **What happens to the parts of *Delivery Defaults* that aren't about how something is sent?** Its conditions, when it's included, and
@@ -383,3 +396,5 @@ switch, and cards use those rather than names. To be agreed with @lollox80 befor
   several unrelated uses of Generic
 - 2026-12-29: A ranking scheme decides between scenarios and the call, and covers scenarios turning transports on and off. It has to suit
   houses that notify by default, and those that notify only when a scenario says so
+- 2026-12-29: Critical notifications need a fallback for when scenarios can't be asked, without getting in the way of people who
+  block noisy critical ones on purpose
