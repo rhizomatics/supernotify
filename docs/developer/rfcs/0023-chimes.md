@@ -76,7 +76,7 @@ So *Doorbell* can be a sound on every Echo and a wireless bell as well. It appea
 | Use | Example | What's needed |
 |---|---|---|
 | **Instead of a message** | A gong when the washing's done, and nothing said | Send to the chime alone |
-| **To draw attention to one** | The doorbell, *then* "someone's at the front door" | The chime sounds first, see [Chime, then speak](#chime-then-speak) |
+| **To draw attention to one** | The doorbell, and "someone's at the front door" | Send to both. Which is heard first isn't controlled, see [Sound, then speech](#sound-then-speech) |
 | **To make a noise** | An intruder: sirens, bells and Echos, with phones and e-mail too | Everything at once, and nothing held back |
 
 ### Using one
@@ -110,16 +110,16 @@ Recipients are used by default only when nothing else gives a target. For chimes
 The first differs from a YAML delivery's notify entity now. To add a chime to the usual recipients from a call, list them both. The group
 for the default recipients, planned in [RFC0008](./0008-target_groups.md#auto-generated), would make that easy.
 
-### Chime, then speak
+### Sound, then speech
 
-Everything in a notification is sent at the same time now, so a doorbell and an announcement can overlap, or come in either
-order. To draw attention, the chime has to come first. Suggested:
+Everything in a notification is sent at the same time, so a chime and an announcement can overlap, or come in either order.
+Chimes won't try to control that: the devices are too different, and most don't say when a sound has ended.
 
-- **Chimes start first**, all together
-- **Only spoken deliveries wait**, such as Alexa announcements and text to speech. Phones, e-mail and the rest go at once
-- **They wait for a short pause**, not for the sound to end, since most devices don't say when it has. It could be set on the
-  chime, as a gong takes longer than a ping
-- **A siren's duration isn't waited for**, so making a noise doesn't delay the announcement by more than the pause
+Where the order matters, the sound goes inside the spoken message, using the voice assistant's own markup (SSML). The assistant then
+gets the timing exactly right. That's a matter for the spoken transports and not for chimes, and works now for Alexa, with a
+message template as in the [Alexa Whispering](../../recipes/alexa_whisper.md) and
+[Seasonal Greetings](../../recipes/seasonal_greetings.md) recipes. In time the template can be in a preset for the transport
+([RFC0014](./0014-presets.md)). It only covers sounds the assistant itself can play, so not a wireless bell.
 
 ### Repeats and snoozing
 
@@ -155,9 +155,8 @@ The Chime transport stays for YAML deliveries. It isn't offered in presets or sc
 ## Phasing
 
 1. **Create chimes in the UI**, and use them as targets, never suppressed as duplicates, and snoozed by name
-2. **Chime, then speak**
-3. **Copy YAML aliases over**
-4. **Scenario helpers** adding and swapping them, as part of [RFC0022](./0022-scenario-helpers.md)
+2. **Copy YAML aliases over**
+3. **Scenario helpers** adding and swapping them, as part of [RFC0022](./0022-scenario-helpers.md)
 
 Later, if wanted:
 
@@ -169,6 +168,8 @@ Later, if wanted:
 
 ## Alternatives
 
+- **Holding back speech until a chime has sounded**, by a pause or an estimate. Tricky to get right across devices, and markup does it
+  exactly. Turned down
 - **A chime as a sound only**, with the call saying where. Fewer chimes in a big house, but the call needs two things that have to
   match, as aliases do now, and the entity can't do anything alone. Turned down
 - **A chime for each device and sound**, such as *Doorbell in the kitchen*. Simple to build, but far too many entities, and no one name
@@ -184,13 +185,11 @@ Later, if wanted:
 
 ## Open questions
 
-1. **Is a pause the right way to put the chime before the speech?** And how long, if the chime doesn't say? Suggested: 2 seconds, to
-   be tried on real devices
-2. **Is a longer list of subentries acceptable?** Ten chimes make ten more on a page that's
+1. **Is a longer list of subentries acceptable?** Ten chimes make ten more on a page that's
    [already long](../../help/roadmap.md#managing-many-subentries)
-3. **Can the Alexa sound list be read from Home Assistant?** It's in that integration's action description, which isn't meant as an
+2. **Can the Alexa sound list be read from Home Assistant?** It's in that integration's action description, which isn't meant as an
    interface. The alternative is our own copy, which goes out of date
-4. **What about sounds Amazon drops** when too many are sent, as in
+3. **What about sounds Amazon drops** when too many are sent, as in
    [#379](https://github.com/rhizomatics/supernotify/issues/379)? Chimes that play on every Echo make it more likely, and never
    suppressing repeats does too
 
@@ -202,3 +201,5 @@ Later, if wanted:
   different results
 - 2026-12-29: Chimes have three uses: instead of a message, to draw attention to one, and to make a noise in an emergency
 - 2026-12-29: Chimes aren't suppressed as duplicates by default. There's no right answer for everyone, and an irritating one can be snoozed
+- 2026-12-29: Chimes aren't timed against speech, as it's too tricky to be worth it. A sound that has to come before the words goes in
+  the voice assistant's markup, so isn't a chime at all
