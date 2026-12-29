@@ -167,7 +167,7 @@ allow-star-arg-any = true
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = []
-"**/{tests,docs}/*" = [
+"**/{tests,docs,e2e}/*" = [
     "missing-return-annotation-for-public-function",
     "missing-return-annotation-for-special-method",
     "unannotated-parameter",
