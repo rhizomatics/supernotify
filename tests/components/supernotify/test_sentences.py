@@ -236,6 +236,21 @@ async def test_snooze_until_must_be_a_time(hass: HomeAssistant, spoken: str) -> 
     assert engine.context.snoozer.snoozes == {}
 
 
+async def test_snooze_when_the_clocks_change(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """The clocks go forward from 1am to 2am during both"""
+    await hass.config.async_set_time_zone("Europe/London")
+    freezer.move_to(dt.datetime(2026, 3, 29, 0, 45, tzinfo=dt.UTC))
+    engine, _calls = await _setup(hass)
+
+    response = await async_respond(engine, "snooze_minutes", {"minutes": "60"}, Context())
+    assert response == "Snoozed all notifications until 2:45am"
+
+    response = await async_respond(engine, "snooze_until", {"time": "6am"}, Context())
+    assert response == "Snoozed all notifications until 6:00am"
+    [snooze] = engine.context.snoozer.snoozes.values()
+    assert snooze.snooze_until == dt.datetime(2026, 3, 29, 5, 0, tzinfo=dt.UTC)
+
+
 async def test_snooze_until_time_for_tag(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     freezer.move_to(dt_util.as_utc(dt.datetime(2026, 9, 24, 22, 0, tzinfo=dt_util.get_default_time_zone())))
     hass.states.async_set("camera.driveway", "idle", {"friendly_name": "Driveway mainStream"})
