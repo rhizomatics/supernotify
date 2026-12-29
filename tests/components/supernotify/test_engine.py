@@ -1,6 +1,6 @@
 import logging
 from typing import Any, cast
-from unittest.mock import ANY, AsyncMock, Mock
+from unittest.mock import ANY, AsyncMock, Mock, patch
 
 import pytest
 from homeassistant.components.notify.const import DOMAIN as NOTIFY_DOMAIN
@@ -861,3 +861,41 @@ async def test_shutdown_unloads_delivery_conditions(hass: HomeAssistant) -> None
 
     assert checker._unloaded
     assert uut.context.delivery_registry.deliveries["testablity"].conditions is None
+
+
+@pytest.mark.parametrize(
+    ("reasons", "missed", "level"),
+    [
+        ([SuppressionReason.DUPE], 0, logging.INFO),
+        # such as the standard notify entity delivery, when the repeat was only for phones
+        ([SuppressionReason.DUPE, SuppressionReason.NO_TARGET], 0, logging.INFO),
+        ([SuppressionReason.SNOOZED, SuppressionReason.NO_TARGET], 0, logging.INFO),
+        # the delivery without a target was asked for
+        ([SuppressionReason.DUPE, SuppressionReason.NO_TARGET], 1, logging.WARNING),
+        # nobody to notify at all
+        ([SuppressionReason.NO_TARGET], 0, logging.WARNING),
+        ([SuppressionReason.DUPE, SuppressionReason.UNKNOWN], 0, logging.WARNING),
+        ([], 0, logging.WARNING),
+    ],
+)
+async def test_nothing_sent_is_a_warning_only_if_unexpected(
+    mock_hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    reasons: list[SuppressionReason],
+    missed: int,
+    level: int,
+) -> None:
+    uut = SupernotifyEngine(mock_hass)
+    await uut.initialize()
+
+    async def deliver(self: Notification) -> bool:
+        self._skip_reasons = list(reasons)
+        self.missed = missed
+        return False
+
+    with (
+        patch.object(Notification, "deliver", deliver),
+        caplog.at_level(logging.INFO, logger="custom_components.supernotify.engine"),
+    ):
+        await uut.async_send_message("door open")
+    assert [logged for logged, _ in _no_delivery_logs(caplog)] == [level]

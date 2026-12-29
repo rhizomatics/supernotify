@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
 import json
 import logging
 import os
@@ -392,7 +393,9 @@ class TestingContext(Context):
             # test after a specific transport's non-viability uses a real `hass` fixture with
             # MockConfigEntry instead (see test_transport_auto_configure.py), which bypasses
             # this mock hass path entirely
-            self.hass.config_entries.async_entries = lambda domain, **_kwargs: [Mock(data={})]
+            # created before v2.11.0, so an old install, see Delivery.check_lost_implicit_inclusion()
+            entry = Mock(data={}, created_at=dt.datetime(2026, 1, 1, tzinfo=dt.UTC))
+            self.hass.config_entries.async_entries = lambda domain, **_kwargs: [entry]
             self.hass.loop_thread_id = 0
             self.hass.loop.time.return_value = 0.0
 
