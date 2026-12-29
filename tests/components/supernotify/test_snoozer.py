@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
+from zoneinfo import ZoneInfo
 
+import pytest
 from homeassistant.core import Event
+from homeassistant.util import dt as dt_util
 
 from custom_components.supernotify.const import (
     ATTR_ACTION,
@@ -22,6 +25,7 @@ from custom_components.supernotify.snoozer import STORAGE_KEY, STORAGE_VERSION, 
 from custom_components.supernotify.transports.email import EmailTransport
 
 if TYPE_CHECKING:
+    from freezegun.api import FrozenDateTimeFactory
     from homeassistant.core import HomeAssistant
 
     from custom_components.supernotify.context import Context
@@ -393,3 +397,33 @@ def test_priority_snooze_by_synonym_is_the_same_snooze() -> None:
 
     uut.register_snooze(CommandType.NORMAL, QualifiedTargetType.PRIORITY, "minimum", RecipientType.EVERYONE, None, None)
     assert uut.snoozes == {}
+
+
+@pytest.mark.parametrize("clocks_change", [datetime(2026, 3, 29, 1, tzinfo=UTC), datetime(2026, 10, 25, 1, tzinfo=UTC)])
+def test_snooze_keeps_its_length_when_the_clocks_change(
+    clocks_change: datetime, freezer: FrozenDateTimeFactory
+) -> None:
+    usual_time_zone = dt_util.get_default_time_zone()
+    dt_util.set_default_time_zone(ZoneInfo("Europe/London"))
+    try:
+        freezer.move_to(clocks_change - timedelta(minutes=15))
+        uut = Snooze(GlobalTargetType.EVERYTHING, RecipientType.EVERYONE, snooze_for=timedelta(minutes=60))
+        freezer.tick(timedelta(minutes=59))
+        assert uut.active()
+        freezer.tick(timedelta(minutes=2))
+        assert not uut.active()
+    finally:
+        dt_util.set_default_time_zone(usual_time_zone)
+
+
+def test_silence_and_resume_a_delivery_with_a_number_at_the_end_of_its_name() -> None:
+    uut = Snoozer()
+    uut.handle_command_event(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SILENCE_EVERYONE_DELIVERY_email"}))
+    uut.handle_command_event(
+        Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_SILENCE_EVERYONE_DELIVERY_email_2"})
+    )
+    assert [s.target for s in uut.snoozes.values()] == ["email", "email_2"]
+    assert all(s.snooze_until is None for s in uut.snoozes.values())
+
+    uut.handle_command_event(Event("mobile_action", data={ATTR_ACTION: "SUPERNOTIFY_NORMAL_EVERYONE_DELIVERY_email_2"}))
+    assert [s.target for s in uut.snoozes.values()] == ["email"]

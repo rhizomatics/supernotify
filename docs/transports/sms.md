@@ -39,6 +39,12 @@ A `data` mapping inside the notification's `data` is passed on to the SMS integr
     SMS is also available without having a 4G modem by using the Home Assistant [AWS SNS Integration](https://www.home-assistant.io/integrations/aws/#sns-notify-usage/) and setting up
     SNS with [SMS destinations](https://docs.aws.amazon.com/sns/latest/dg/sns-mobile-phone-number-as-subscriber.html).
 
+## Phone Numbers
+
+A phone number can be written with spaces, hyphens, dots or brackets. The SMS service is sent it without them, and without a `(0)` after the country code, so `+44 (0)20 7946 0958` goes as `+442079460958`. The same number written two ways in one delivery is sent only one text.
+
+No country code is added, so include it, with the `+`, for services that need one, such as Amazon SNS and Twilio. Anything that isn't recognized as a phone number, like a short code, goes as written.
+
 ## Example
 
 ```yaml title="Example Notification"

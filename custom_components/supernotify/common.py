@@ -183,7 +183,7 @@ class DupeChecker:
         Only what was delivered is recorded, so a failed send can be retried, and a
         suppressed dupe doesn't keep resetting the TTL.
         """
-        if self.policy == ATTR_DUPE_POLICY_NONE:
+        if self.policy == ATTR_DUPE_POLICY_NONE or self.size < 1:
             return
         cache = self.dry_run_cache if dry_run else self.cache
         self._expire(cache)

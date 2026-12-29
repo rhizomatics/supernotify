@@ -39,6 +39,7 @@ dev=[
     "pytest-timeout>=2.4.0,<3.0.0", # was a dependency of pytest-homeassistant-custom-component
     "pytest-asyncio",
     "pytest-aiohttp",
+    "hypothesis",
     "pytest-unordered",
     "pytest-mock",
     "pytest-xdist",

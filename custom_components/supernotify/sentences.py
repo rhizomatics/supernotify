@@ -240,7 +240,9 @@ async def async_respond(
         until = _next_time(spoken, voice.language)
         if until is None:
             return voice.say("time_as_clock")
-        return _snooze(engine, CommandType.SNOOZE, context, voice, until - dt_util.now(), subject)
+        # in UTC, as the difference between local times ignores a clock change between them
+        snooze_for = dt_util.as_utc(until) - dt_util.utcnow()
+        return _snooze(engine, CommandType.SNOOZE, context, voice, snooze_for, subject)
     if command == "snooze_hour":
         return _snooze(engine, CommandType.SNOOZE, context, voice, dt.timedelta(hours=1), subject)
     if command == "silence":
@@ -387,7 +389,7 @@ def _snooze(
         return voice.say(f"resumed_{whose}", about=about)
     if cmd == CommandType.SILENCE:
         return voice.say(f"silenced_everything_{whose}" if everything else f"silenced_{whose}", about=about)
-    until = dt_util.as_local(dt_util.now() + (snooze_for or engine.context.snoozer.snooze_period))
+    until = dt_util.as_local(dt_util.utcnow() + (snooze_for or engine.context.snoozer.snooze_period))
     return voice.say(f"snoozed_{whose}", about=about, until=_clock(until, voice.language))
 
 

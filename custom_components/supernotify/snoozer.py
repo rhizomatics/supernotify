@@ -90,7 +90,8 @@ class Snooze:
         snooze_for: timedelta | None = None,
         reason: str | None = None,
     ) -> None:
-        self.snoozed_at = dt_util.now()
+        # UTC, as adding to or comparing local times ignores a clock change between them
+        self.snoozed_at = dt_util.utcnow()
         self.target = target
         self.target_type = target_type
         self.recipient_type: RecipientType = recipient_type
@@ -120,7 +121,7 @@ class Snooze:
         return f"Snooze({target}, {self.std_recipient()})"
 
     def active(self) -> bool:
-        return self.snooze_until is None or self.snooze_until > dt_util.now()
+        return self.snooze_until is None or self.snooze_until > dt_util.utcnow()
 
     def export(self) -> dict[str, Any]:
         return {
@@ -235,14 +236,20 @@ class Snoozer:
                 return
             cmd = CommandType[event_parts[1]]
             recipient_type = RecipientType[event_parts[2]]
-            # a text input reply carries the minutes, so the whole remainder is the target;
-            # otherwise a trailing number is minutes, which is ambiguous for names ending in _<digits>
+            # only a snooze takes minutes, so otherwise the whole remainder is the target, as it is
+            # when a text input reply carries the minutes. For a snooze without one, a trailing number
+            # is minutes, which is ambiguous for names ending in _<digits>
             reply_text: str | None = event.data.get(ATTR_REPLY_TEXT)
             reply_minutes: int | None = int(reply_text) if reply_text and reply_text.strip().isdigit() else None
             if event_parts[3] in QualifiedTargetType and len(event_parts) > 4:
                 target_type = QualifiedTargetType[event_parts[3]]
                 target_parts: list[str] = event_parts[4:]
-                if reply_text is None and len(target_parts) > 1 and target_parts[-1].isdigit():
+                if (
+                    cmd == CommandType.SNOOZE
+                    and reply_text is None
+                    and len(target_parts) > 1
+                    and target_parts[-1].isdigit()
+                ):
                     reply_minutes = int(target_parts[-1])
                     target_parts = target_parts[:-1]
                 target = "_".join(target_parts)

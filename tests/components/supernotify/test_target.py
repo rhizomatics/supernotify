@@ -1,6 +1,9 @@
 from unittest.mock import Mock
 
+import pytest
+
 from custom_components.supernotify.model import SelectionRule
+from custom_components.supernotify.schema import TARGET_SCHEMA
 from custom_components.supernotify.target import Target, TargetEntityCategory
 
 
@@ -336,3 +339,41 @@ def test_as_dict_with_redact_masks_email_and_phone() -> None:
         "phone": ["+4***6"],
         "entity_id": ["switch.kitchen"],
     }
+
+
+def test_unquoted_phone_numbers() -> None:
+    """YAML gives +4493932323200 as a number"""
+    assert Target([4493932323200, "me@mctest.org"]).as_dict() == {
+        "email": ["me@mctest.org"],
+        "phone": ["4493932323200"],
+    }
+    assert Target({"phone": 4493932323200}).phone == ["4493932323200"]
+    assert TARGET_SCHEMA({"phone": 4493932323200}) == {"phone": ["4493932323200"]}
+
+
+def test_empty_list_entry_is_not_a_target() -> None:
+    assert Target([None, "me@mctest.org"]).as_dict() == {"email": ["me@mctest.org"]}
+
+
+def test_value_given_with_its_category_is_kept() -> None:
+    """Whether or not it would be recognized without it"""
+    uut = Target(["phone:72345", "email:root@localhost"])
+    expected = {"phone": ["72345"], "email": ["root@localhost"]}
+    assert uut.safe_copy().as_dict() == expected
+    assert uut.direct().as_dict() == expected
+    assert uut.select(["phone"], ("sms", "sms"), Mock()).as_dict() == {"phone": ["72345"]}
+    assert [t.as_dict() for t in uut.with_specific_data({"a": 1}).split_by_target_data()] == [expected]
+
+
+@pytest.mark.parametrize(
+    "number", ["+44 20 7946 0958", "+44 7700 900123", "07700 900123", "+33 1 99 00 12 34", "+1 (555) 555-0123"]
+)
+def test_phone_number_with_spaces(number: str) -> None:
+    assert Target([number]).as_dict() == {"phone": [number]}
+
+
+@pytest.mark.parametrize(
+    "value", ["1234567", "1234567890123456", "192.168.100.100", "-987654321", "+", "+44 20 7946 0958 x12", "12345678-"]
+)
+def test_not_a_phone_number(value: str) -> None:
+    assert Target([value]).phone == []
