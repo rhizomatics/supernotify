@@ -38,7 +38,7 @@ A Home Assistant integration for unified, simplified and powerful notifications.
 
 - Integration tests use the House class in `tests/integrations`. Use it wherever an end-to-end flow is needed: target
   selection, building target data, and additional calls such as camera PTZ or image capture.
-- Check behaviour in the preview environment: `mise run preview-start` runs Home Assistant at http://localhost:9123
+- Check behaviour in the preview environment: `mise run preview-start` runs Home Assistant and prints its address,
   with `ha_repl_server` installed (`docs/developer/preview.md`). The repo's `.ha-repl` plugin puts `engine`,
   `deliveries`, `scenarios`, `people` and `archive` at the prompt once the user has run `ha-repl trust`
   (`docs/developer/ha_repl.md`).

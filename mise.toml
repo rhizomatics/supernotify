@@ -22,28 +22,27 @@ vscode-cli = "latest"
 "brew:jpeg-turbo" = { version = "latest", os = "macos" }
 
 
-# The preview is a single Incus OCI instance (supernotify-preview on devenv1) - see docs/developer/preview.md.
+# The preview is a single Incus OCI instance in a preview slot - see docs/developer/preview.md.
 [tasks.preview-start]
-description = "Start the preview (a no-op if it's already running) and seed it (a no-op once already seeded)"
+description = "Start the preview, creating it if there isn't one, and seed it (a no-op once already seeded)"
 usage = 'flag "-o --open" help="Open Home Assistant in the browser once it is ready"'
 run = [
-    "incus start ${PREVIEW_INSTANCE:-supernotify-preview} 2>/dev/null || true",
-    "preview/remote.sh bash -c 'for _ in $(seq 1 60); do curl -fsS http://localhost:8123/api/onboarding >/dev/null 2>&1 && break; sleep 2; done'",
+    "preview/where.sh >/dev/null 2>&1 || preview/provision.sh",
+    "incus start \"$(preview/where.sh)\" 2>/dev/null || true",
     "preview/remote.sh python3 preview/seed.py --url http://localhost:8123",
     "if [ \"${usage_open:-}\" = true ]; then preview/open.sh; fi",
 ]
 
 [tasks.preview-stop]
-description = "Stop the preview, keeping its state"
-run = "incus stop ${PREVIEW_INSTANCE:-supernotify-preview}"
+description = "Delete the preview, freeing its slot and memory for another"
+run = "mise run -q preview-slot remove ${PREVIEW_INSTANCE:-supernotify-preview}"
 
 [tasks.preview-branch]
 usage = 'flag "-o --open" help="Open Home Assistant in the browser once it is ready"'
 description = "Check out this checkout's branch, as pushed, in the preview, and restart it with that Supernotify"
 run = [
     "preview/remote.sh bash -c 'git fetch -q origin \"$0\" && git checkout -q -B \"$0\" FETCH_HEAD && git log --oneline -1' \"$(git branch --show-current)\"",
-    "incus restart ${PREVIEW_INSTANCE:-supernotify-preview}",
-    "preview/remote.sh bash -c 'for _ in $(seq 1 60); do curl -fsS http://localhost:8123/api/onboarding >/dev/null 2>&1 && break; sleep 2; done'",
+    "incus restart \"$(preview/where.sh)\"",
     "preview/remote.sh python3 preview/seed.py --url http://localhost:8123",
     "if [ \"${usage_open:-}\" = true ]; then preview/open.sh; fi",
 ]
@@ -53,10 +52,11 @@ description = "Open the preview's Home Assistant in the browser, once it has fin
 run = "preview/open.sh"
 
 [tasks.preview-clean]
-description = "Stop the preview and delete its Home Assistant state (Supernotify and ha_repl_server are kept)"
+description = "Delete the preview's Home Assistant state and restart it (Supernotify and ha_repl_server are kept)"
 run = [
-    "incus exec ${PREVIEW_INSTANCE:-supernotify-preview} -- find /config -mindepth 1 -maxdepth 1 ! -name configuration.yaml ! -name custom_components ! -name supernotify.yaml -exec rm -rf {} +",
-    "incus restart ${PREVIEW_INSTANCE:-supernotify-preview}",
+    "incus exec \"$(preview/where.sh)\" -- find /config -mindepth 1 -maxdepth 1 ! -name configuration.yaml ! -name custom_components ! -name supernotify.yaml -exec rm -rf {} +",
+    # forced, as Home Assistant writes its state back when it's shut down properly
+    "incus restart --force \"$(preview/where.sh)\"",
 ]
 
 [tasks.preview-rebuild]
@@ -64,14 +64,12 @@ description = "Recreate the preview instance from scratch (fresh Home Assistant 
 usage = 'flag "-o --open" help="Open Home Assistant in the browser once it is ready"'
 run = [
     "preview/provision.sh",
-    "preview/remote.sh bash -c 'for _ in $(seq 1 60); do curl -fsS http://localhost:8123/api/onboarding >/dev/null 2>&1 && break; sleep 2; done'",
     "preview/remote.sh python3 preview/seed.py --url http://localhost:8123",
     "if [ \"${usage_open:-}\" = true ]; then preview/open.sh; fi",
 ]
 
 [tasks.clean]
-description = "Remove the Docker preview environment - its containers and Home Assistant state"
-depends = ["preview-clean"]
+description = "Remove build, test and docs output, and recreate the virtual environment"
 run = [
     "rm -fr site",
     "rm -fr .mypy_cache",
