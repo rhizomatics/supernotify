@@ -11,7 +11,8 @@ icon: material/flask-outline
 A Home Assistant running this checkout's Supernotify, for trying out the UI, previewing changes, and
 checking behaviour on a real instance, by hand or by an AI agent using [ha-repl](ha_repl.md).
 
-It's a single [Incus](https://linuxcontainers.org/incus/) **OCI** instance, `supernotify-preview`,
+It's a single [Incus](https://linuxcontainers.org/incus/) **OCI** instance, `supernotify-preview`, in a
+[preview slot](https://hq.rhizomatics.org.uk/capabilities/incus/usage/#previews),
 running the official `ghcr.io/home-assistant/home-assistant` image directly - no `docker compose`, no
 nested container, no local Docker/OrbStack needed. This checkout's `custom_components/supernotify` is
 git-cloned into the instance and symlinked into Home Assistant's `/config/custom_components`;
@@ -20,25 +21,29 @@ git-cloned into the instance and symlinked into Home Assistant's `/config/custom
 ## Starting
 
 ```bash
-mise run preview-start          # starts the instance (a no-op if already running) and seeds it
+mise run preview-start          # creates and seeds the preview, or starts the one there is
 mise run preview-start --open   # the same, then open Home Assistant in the browser once it's seeded
 ```
 
 `mise run preview-open` opens it at any time, and `preview-branch` takes `--open` too.
 
 Seeding (`preview/seed.py`, run again on every `preview-start` - it does nothing once already seeded)
-sets the preview up as the [preview house](#the-preview-house). Log in at port 9123 as `alice`, the admin,
+sets the preview up as the [preview house](#the-preview-house). Log in at the address it prints as `alice`, the admin,
 or `bob`, both with the password `preview`.
 
 Supernotify is a symlink into this checkout's own clone inside the instance, so a restart of the instance
 (`incus restart`, not the whole container) picks up code changes once pushed.
 
-| Environment variable | Default                       | Picks                                                               |
-|-----------------------|---------------------------------|------------------------------------------------------------------|
-| `HA_PORT`             | `9123`                         | The port Home Assistant is on                                     |
-| `PREVIEW_HOST`        | `devenv1.lab.barrsofcloak.org` | The name or address a browser reaches the preview by               |
-| `HA_REPL_VERSION`     | `0.14.1`                       | The `ha_repl_server` release, which has to match `homeassistant_repl` in `uv.lock`, used only by `preview/provision.sh` |
-| `PREVIEW_INSTANCE`    | `supernotify-preview`          | The Incus instance name, for running more than one preview         |
+Which server it runs on, and its address, depend on which preview slot was free. `mise run preview-slot url
+supernotify-preview` prints the address again.
+
+A preview takes one of a few slots, and 2 GiB of memory, so delete it when you've finished: `mise run preview-stop`.
+It's marked to expire after a week.
+
+| Environment variable | Default                 | Picks                                                                             |
+|----------------------|-------------------------|-----------------------------------------------------------------------------------|
+| `HA_REPL_VERSION`    | the newest in `uv.lock`  | The `ha_repl_server` release, used only by `preview/provision.sh`                 |
+| `PREVIEW_INSTANCE`   | `supernotify-preview`   | The Incus instance name, for running more than one preview                        |
 
 ## The Preview House
 
@@ -65,18 +70,22 @@ The top-level `supernotify:` YAML is empty to start with (`/config/supernotify.y
 ```bash
 mise run preview-clean      # delete Home Assistant's state (Supernotify and ha_repl_server are kept)
 mise run preview-rebuild    # recreate the instance from scratch and seed a fresh preview house
+mise run preview-stop       # delete it, freeing its slot
 ```
 
 ## On an Incus Server
 
+The tasks need Incus and its [preview slots](https://hq.rhizomatics.org.uk/capabilities/incus/setup/#4-preview-slots-optional)
+set up on this machine, and no repo names a server.
+
 `preview/remote.sh` runs a command in the preview's checkout, `/opt/supernotify`, inside
-`supernotify-preview` (`PREVIEW_INSTANCE` names another), on the `incus` client's default remote. The
+`supernotify-preview` (`PREVIEW_INSTANCE` names another), on whichever server it's on. The
 `preview-branch` task uses it to check out the branch you're on, as last pushed, and restart the preview
 with it.
 
 `preview/provision.sh` creates the instance from scratch - the Home Assistant image, this checkout's
-clone, the `supernotify` symlink, and `ha_repl_server` - run once by hand, or by `mise run
-preview-rebuild`:
+clone, the `supernotify` symlink, and `ha_repl_server`. `preview-start` runs it when there's no preview, and
+`preview-rebuild` every time:
 
 ```bash
 preview/provision.sh
@@ -99,8 +108,8 @@ instance. Name the preview as a server in `~/.config/ha-repl/config.toml` with i
 
 ```toml
 [servers.supernotify-preview]
-url = "http://<the server's address>:9123"
-token_command = "incus file pull supernotify-preview/opt/supernotify/preview/homeassistant/.preview_token -"
+url = "http://<the address preview-start prints>"
+token_command = "incus file pull <remote>:supernotify-preview/opt/supernotify/preview/homeassistant/.preview_token -"
 ```
 
 ```bash
@@ -108,3 +117,6 @@ uv run ha-repl --server supernotify-preview --json exec - <<'PY'
 sorted(deliveries)
 PY
 ```
+
+`mise run preview-slot where supernotify-preview` prints the `<remote>:supernotify-preview` part. Both can change when the
+preview is recreated.
