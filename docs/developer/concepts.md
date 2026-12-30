@@ -6,6 +6,7 @@ tags:
   - delivery
   - target
 description: Technical Concepts for Supernotify
+icon: material/lightbulb-outline
 ---
 # Developer Concepts
 

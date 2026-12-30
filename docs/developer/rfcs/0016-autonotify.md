@@ -1,5 +1,9 @@
 # RFC 0016 - AutoNotify
 
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Draft |  |  |
+
 ## Motivation
 
 Supernotify began as YAML only, optimized for maximum flexibility and power, to solve all the complex needs of original developer, plus the feature requests and support calls in subsequent years.
@@ -35,7 +39,7 @@ What it doesn't do that still needs Supernotify:
 
 - Generic Transport (the 'Transport Factory')
 - Chime Transport
-  - Replaced by a Chime Notify Entity builder, which does job of current chime alias
+  - Replaced by a Chime Notify Entity builder, which does job of current chime alias, see [RFC0023](./0023-chimes.md)
 - All of the currently non-migrated YAML including Scenarios, Deliveries, Camera
 - Drops, or at least doesn't expose, everything currently deprecated in Supernotify
 
@@ -46,6 +50,9 @@ What it doesn't do that still needs Supernotify:
 Early version that offers only the existing Supernotify configflow enabled features, once the Presets work has been done, so that the Delivery concept isn't taken into the new offering only to be later deprecated.
 
 ### 2 - Rules and Groups
+
+!!! note
+    Rules are replaced by scenario helpers, from a separate integration, in [RFC0022](./0022-scenario-helpers.md). That leaves presets and groups here.
 
 Extend with Rules. Treat auto notify as primary vehicle for these, also available in Supernotify due to sharing.
 

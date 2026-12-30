@@ -1,6 +1,10 @@
 # RFC 0003: Auto Notifier Packages
 
-2026-10-07 · Jey Burrows · Status: Complete
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-10-07 | Implemented |  |  |
+
+2026-10-07 · Jey Burrows
 
 >[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/197)
 

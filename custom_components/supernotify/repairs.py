@@ -271,7 +271,7 @@ def async_check_python_version(hass: HomeAssistant) -> None:
     async_setup on every start, so upgrading the underlying Python interpreter clears the issue
     automatically without needing a fix flow.
     """
-    if sys.version_info >= (3, 14):  # noqa: UP036
+    if sys.version_info >= (3, 14):  # ruff: ignore[outdated-version-block]
         ir.async_delete_issue(hass, DOMAIN, PYTHON_313_DEPRECATED_ISSUE_ID)
     else:
         python_version = "{}.{}.{}".format(*sys.version_info[:3])

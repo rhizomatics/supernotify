@@ -8,7 +8,6 @@ from traceback import format_exception
 from typing import TYPE_CHECKING, Any, cast
 
 import homeassistant.util.dt as dt_util
-from homeassistant.components.notify.const import ATTR_DATA
 from homeassistant.const import ATTR_DEVICE_ID, ATTR_ENTITY_ID, CONF_EXCLUDE, CONF_URL
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.trace import trace_id_get
@@ -23,6 +22,7 @@ from .compat import humanize, vol
 from .const import (
     ATTR_ACTION_GROUPS,
     ATTR_ACTIONS,
+    ATTR_DATA,
     ATTR_DEBUG,
     ATTR_DELIVERY,
     ATTR_DELIVERY_SELECTION,
@@ -220,6 +220,7 @@ class Notification(ArchivableObject):
         self.id: str = ulid_now()
         self.delivered: int = 0
         self.error_count: int = 0
+        self._errors_by_delivery: dict[str, int] = {}
         self.skipped: int = 0
         self.missed: int = 0
         self.failed: int = 0
@@ -253,6 +254,8 @@ class Notification(ArchivableObject):
         self._fallen_back_to: set[str] = set()
         # deliveries whose `fallback:` list has been tried, never tried again
         self._fell_back_from: set[str] = set()
+        # deliveries that failed, and fallbacks that failed before one sent, made good by a fallback
+        self._recovered: set[str] = set()
         self.dry_run: str = action_data.get(ATTR_DRY_RUN, DRY_RUN_LIVE)
         self.required_scenario_names: list[str] = ensure_list(action_data.get(ATTR_SCENARIOS_REQUIRE))
         self.applied_scenario_names: list[str] = ensure_list(action_data.get(ATTR_SCENARIOS_APPLY))
@@ -556,7 +559,8 @@ class Notification(ArchivableObject):
         return target
 
     def outcome(self) -> DeliveryOutcome:
-        if self.error_count > 0:
+        recovered_errors: int = sum(self._errors_by_delivery.get(name, 0) for name in self._recovered)
+        if self.error_count > recovered_errors:
             return DeliveryOutcome.ERROR
         if not self.delivered:
             # only a dupe if nothing was sent, otherwise what was sent is the outcome
@@ -1003,6 +1007,7 @@ class Notification(ArchivableObject):
             await self.call_transport(fallback, skip_already_sent=True)
             self.fallback += 1
             if self.deliveries.get(fallback_name, {}).get(EnvelopeOutcome.SUCCESS):
+                self._recovered.update([name, *tried[:-1]])
                 break
         return tried
 
@@ -1217,6 +1222,10 @@ class Notification(ArchivableObject):
         if delivery and envelope:
             self.delivered += envelope.delivered
             self.error_count += envelope.error_count
+            if envelope.error_count:
+                self._errors_by_delivery[delivery.name] = (
+                    self._errors_by_delivery.get(delivery.name, 0) + envelope.error_count
+                )
             self.deliveries.setdefault(delivery.name, {})
             if envelope.delivered:
                 cast("list[Envelope]", self.deliveries[delivery.name].setdefault(EnvelopeOutcome.SUCCESS, [])).append(
@@ -1266,6 +1275,7 @@ class Notification(ArchivableObject):
                 self.missed += 1
             if suppression_reason == SuppressionReason.ERROR:
                 self.error_count += 1
+                self._errors_by_delivery[delivery_name] = self._errors_by_delivery.get(delivery_name, 0) + 1
                 self.failed += 1
 
     def delivery_outcomes(self) -> dict[DeliveryName, tuple[EnvelopeOutcome, str | None]]:
@@ -1808,7 +1818,7 @@ class Notification(ArchivableObject):
                 # least priority - delivery derived data
                 envelope_data.update(delivery.data)
                 # next least priority - target derived data
-                if target.target_data:
+                if target.target_data and not target.target_data_is_specific:
                     envelope_data.update(target.target_data)
 
                 # scenario applied at cross-delivery level in apply_enabled_scenarios
@@ -1816,6 +1826,10 @@ class Notification(ArchivableObject):
                     customization: DeliveryCustomization | None = scenario.delivery_customization(delivery.name)
                     if customization and customization.data:
                         envelope_data.update(customization.data)
+
+                # a recipient's own data for the delivery wins over any scenario's
+                if target.target_data and target.target_data_is_specific:
+                    envelope_data.update(target.target_data)
 
                 # apply data from action call last to prioritize it
                 envelope_data.update(self.extra_data)  # action call data

@@ -2,6 +2,8 @@
 tags:
   - transport
   - telegram
+icon: material/send-circle-outline
+description: Telegram messages through a bot, with images, buttons and priority
 ---
 # Telegram Transport Adaptor
 
@@ -41,7 +43,7 @@ delivery:
   telegram_home:
     transport: telegram
     target:
-      telegram_chat_id: 123456789
+      telegram_chat_id: "123456789"
 ```
 
 ```yaml title="Security channel with camera snapshot"
@@ -49,7 +51,7 @@ delivery:
   telegram_security:
     transport: telegram
     target:
-      telegram_chat_id: -987654321
+      telegram_chat_id: "-987654321"
     data:
       telegram_parse_mode: "HTML"
 ```
@@ -60,7 +62,7 @@ delivery:
     transport: telegram
     inclusion: scenario
     target:
-      telegram_chat_id: 123456789
+      telegram_chat_id: "123456789"
     data:
       telegram_inline_keyboard:
         - - text: "✅ Acknowledge"

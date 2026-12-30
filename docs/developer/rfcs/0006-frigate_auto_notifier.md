@@ -1,6 +1,10 @@
 # RFC 0006: Frigate Auto Notifier
 
-2026-09-24 · Jey Burrows · Status: Complete
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-09-24 | Implemented |  |  |
+
+2026-09-24 · Jey Burrows
 
 ## Summary
 

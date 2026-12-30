@@ -261,12 +261,17 @@ class SelectionRank(StrEnum):
 type ConditionsFunc = ConditionsChecker
 
 
-def phone(value: str) -> str:
-    """Validate a phone number"""
-    regex = re.compile(r"^(\+\d{1,3})?\s?\(?\d{1,4}\)?[\s.-]?\d{3}[\s.-]?\d{4}$")
-    if not regex.match(value):
+# however a country spaces it, but not an IP address, and not starting with `-`, as a Telegram group's id does
+RE_PHONE = re.compile(r"(?!\d+(?:\.\d+){3}$)[+(\d][\d\s().-]*\d")
+
+
+def phone(value: str | int) -> str:
+    """Validate a phone number, which YAML gives as a number if it's not quoted"""
+    value = str(value)
+    # the most digits in an international number is 15, from ITU-T E.164
+    if not RE_PHONE.fullmatch(value) or not 8 <= len(re.sub(r"\D", "", value)) <= 15:
         raise vol.Invalid("Invalid Phone Number")
-    return str(value)
+    return value
 
 
 def validate_scenario_names(scenarios: dict[str, Any]) -> dict[str, Any]:
@@ -419,6 +424,8 @@ TRACKING_SCHEMA = vol.Schema({vol.Optional(CONF_CONFIRM_RECEIPT): vol.Any(None, 
 
 
 DELIVERY_SCHEMA = vol.All(
+    # a mapping before anything else, as the two after this assume one: a name with nothing under it is None
+    dict,
     _migrate_condition,
     cv.deprecated(key=CONF_SELECTION, replacement_key=CONF_INCLUSION),
     DELIVERY_CONFIG_SCHEMA.extend({
@@ -538,6 +545,8 @@ MEDIA_SCHEMA = vol.Any(MEDIA_ITEM_SCHEMA, [MEDIA_ITEM_SCHEMA])
 
 
 SCENARIO_SCHEMA = vol.All(
+    # a mapping before anything else, as the two after this assume one: a name with nothing under it is None
+    dict,
     _migrate_condition,
     cv.deprecated(key="delivery_selection"),
     vol.Schema({

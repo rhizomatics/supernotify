@@ -57,7 +57,7 @@ def _dicts(obj: object) -> Iterator[dict[str, Any]]:
 
 
 def _yaml_blocks(path: Path) -> Iterator[tuple[int, str]]:
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     if path.suffix == ".yaml":
         yield 1, text
         return
@@ -90,7 +90,7 @@ def _transport_examples() -> list[Any]:
             if "transports:" not in block:
                 continue
             try:
-                doc = yaml.load(block, _DocLoader)
+                doc = yaml.load(block, _DocLoader)  # ruff: ignore[unsafe-yaml-load] - _DocLoader is a SafeLoader
             except yaml.YAMLError:
                 continue
             for mapping in _dicts(doc):
@@ -108,7 +108,7 @@ def _examples() -> list[Any]:
     found = []
     for param in BLOCKS:
         try:
-            doc = yaml.load(param.values[0], _DocLoader)
+            doc = yaml.load(param.values[0], _DocLoader)  # ruff: ignore[unsafe-yaml-load] - _DocLoader is a SafeLoader
         except yaml.YAMLError:
             continue  # reported by test_docs_block_is_valid_yaml
         for index, call in enumerate(_dicts(doc)):
@@ -129,7 +129,7 @@ TRANSPORT_EXAMPLES = _transport_examples()
 def test_docs_block_is_valid_yaml(block: str) -> None:
     """Skipping blocks that don't parse would hide exactly the copy-paste failures this guards against"""
     try:
-        yaml.load(block, _DocLoader)
+        yaml.load(block, _DocLoader)  # ruff: ignore[unsafe-yaml-load] - _DocLoader is a SafeLoader
     except yaml.YAMLError as e:
         pytest.fail(f"docs example is not valid YAML: {e}")
 

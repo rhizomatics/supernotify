@@ -1,5 +1,9 @@
 # RFC 0017 - Archive As Transport
 
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Draft |  |  |
+
 ## Motivation
 
 A user may not want low priority notifications to bother their phones or voice assistants, but not lose them altogether.

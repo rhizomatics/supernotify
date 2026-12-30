@@ -1,3 +1,8 @@
+---
+icon: material/filter-check-outline
+description: Choosing what to include or exclude by plain text or regular expression, for the options that allow it
+---
+
 # Selection Rules
 
 Several transport options use **Selection Rules** which allow a flexible set of inclusion or exclusion values, which can be plain text or regular expressions.

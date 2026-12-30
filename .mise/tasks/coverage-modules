@@ -1,0 +1,32 @@
+#!/usr/bin/env -S uv run --no-sync python
+#MISE description="Check every integration module's test coverage against the Quality Scale's test-coverage rule (95%)"
+# Shared copy, kept in step by rhizomatics/hq admin/sync-admin.sh: change it there, not here.
+# Reads the .coverage data a pytest run with pytest-cov leaves, so run the tests first. pytest's --cov-fail-under
+# checks only the total; the rule asks for every module (hq policies/hass-alignment.md). CI runs this once, on the
+# locked Home Assistant, which is what the Quality Scale assesses.
+#
+#   .mise/tasks/coverage-modules [minimum]     (default 95)
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import coverage
+
+minimum = float(sys.argv[1]) if len(sys.argv) > 1 else 95.0
+cov = coverage.Coverage()
+cov.load()
+with tempfile.TemporaryDirectory() as tmp:
+    out = Path(tmp) / "coverage.json"
+    cov.json_report(outfile=str(out), include=["custom_components/*"])
+    files = json.loads(out.read_text())["files"]
+
+short = {name: data["summary"]["percent_covered"] for name, data in files.items()}
+short = {name: pct for name, pct in short.items() if pct < minimum}
+if not files:
+    sys.exit("coverage-modules: no custom_components modules in the coverage data: run the tests first")
+for name, pct in sorted(short.items(), key=lambda kv: kv[1]):
+    print(f"{name}: {pct:.1f}%, under {minimum:g}%")
+if short:
+    sys.exit(f"coverage-modules: {len(short)} of {len(files)} modules under {minimum:g}%")
+print(f"coverage-modules: all {len(files)} modules at {minimum:g}% or more")

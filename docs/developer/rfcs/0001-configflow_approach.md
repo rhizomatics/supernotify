@@ -1,6 +1,10 @@
 # RFC 0001: Config Flow Migration
 
-2026-08-06 · Jey Burrows · Status: partially complete. Initial phases done
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-08-06 | Partially Implemented |  | Initial phases |
+
+2026-08-06 · Jey Burrows
 
 ## Goals
 

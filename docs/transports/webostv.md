@@ -2,6 +2,8 @@
 tags:
   - transport
   - webostv
+icon: material/television
+description: Notifications shown as a toast on LG webOS TVs
 ---
 # LG webOS TV Transport Adaptor
 

@@ -1,0 +1,70 @@
+
+# Added to configuration.yaml once Supernotify is set up. From its docs: multimedia.md, generic.md,
+# rain_alert.md, content_escalation.md, mobile_actions.md, restart_email.md, next_steps.md,
+# someone_at_the_door.md, notifying.md and people.md
+homeassistant:
+  allowlist_external_dirs: /config/media/supernotify
+supernotify:
+  delivery:
+    hall_screen:
+      transport: generic
+      action: input_text.set_value
+      target: input_text.hall_screen
+  scenarios:
+    rain:
+      notify_entity: its_raining_again
+      delivery:
+        mobile_push:
+          data: {priority: low, notification_icon: "mdi:weather-pouring"}
+        .*:
+          enabled: false
+    high_alert:
+      conditions:
+        - "{{notification_priority in ['high'] and 'garage' in notification_message|lower }}"
+        - {condition: state, entity_id: input_boolean.garage_door, state: "on"}
+      delivery:
+        hall_screen:
+      action_groups: [garage]
+  action_groups:
+    garage:
+      - {action: CLOSE_GARAGE_DOOR, title: Close it}
+alert:
+  rain:
+    name: Its raining again
+    entity_id: input_boolean.rain
+    repeat: 60
+    notifiers: [its_raining_again]
+automation:
+  - alias: Notify on HomeAssistant start up
+    triggers: {trigger: homeassistant, event: start}
+    actions:
+      action: supernotify.notify
+      data: {title: Home Assistant Restart, message: Home Assistant has started up.}
+  - alias: Hallway motion notification
+    triggers: {trigger: state, entity_id: input_boolean.hallway_motion, to: "on"}
+    actions:
+      action: supernotify.notify
+      data: {title: Motion detected, message: Something is moving in the hallway, target: person.sam}
+  - alias: Someone at the door
+    triggers: {trigger: state, entity_id: input_boolean.front_doorbell, to: "on"}
+    actions:
+      action: supernotify.notify
+      data:
+        message: Someone is at the front door
+        media: {camera_entity_id: image.porch}
+        delivery: [mobile_push]
+  - alias: Garage door opened
+    triggers: {trigger: state, entity_id: input_boolean.garage_door, to: "on"}
+    actions:
+      action: supernotify.notify
+      data: {message: "Garage door is {{ states('input_boolean.garage_door') }}", priority: high}
+script:
+  smoke_alarm:
+    sequence:
+      action: notify.supernotify
+      data: {title: Fire, message: Smoke in the kitchen, data: {priority: critical}}
+  bin_day:
+    sequence:
+      action: notify.send_message
+      target: {entity_id: notify.recipient_alex}
+      data: {message: Your bin needs to go out}

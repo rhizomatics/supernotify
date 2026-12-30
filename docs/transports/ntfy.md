@@ -2,6 +2,8 @@
 tags:
   - transport
   - ntfy
+icon: material/bell-outline
+description: Push notifications through ntfy, with priority, snapshots and action buttons
 ---
 # ntfy Transport Adaptor
 

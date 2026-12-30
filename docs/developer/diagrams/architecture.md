@@ -4,6 +4,7 @@ tags:
   - transport
   - delivery
 description: Interactive architecture diagram of Supernotify's main components, the entities they manage and the Home Assistant objects they use
+icon: material/sitemap-outline
 ---
 # Architecture Diagram
 

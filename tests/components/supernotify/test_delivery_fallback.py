@@ -258,3 +258,54 @@ async def test_fallback_used_when_the_delivery_action_is_missing(hass: HomeAssis
 
     assert len(calls["b"]) == 1
     assert "success" in result["deliveries"]["google"]
+
+
+async def test_outcome_is_fallback_when_a_fallback_sends(hass: HomeAssistant) -> None:
+    """#424: a failure the delivery's own fallbacks made good isn't an error, even when an earlier
+    fallback failed too"""
+    await _setup(
+        hass,
+        {
+            "alexa": _delivery("test.a", fallback=["google", "push"]),
+            "google": _delivery("test.b", inclusion="fallback"),
+            "push": _delivery("test.c", inclusion="fallback"),
+        },
+        failing=("a", "b"),
+    )
+
+    result = await _notify(hass, delivery=["alexa"])
+
+    assert result["outcome"] == "fallback_delivery"
+
+
+async def test_outcome_is_error_when_every_fallback_fails(hass: HomeAssistant) -> None:
+    await _setup(
+        hass,
+        {
+            "alexa": _delivery("test.a", fallback=["google", "push"]),
+            "google": _delivery("test.b", inclusion="fallback"),
+            "push": _delivery("test.c", inclusion="fallback"),
+        },
+        failing=("a", "b", "c"),
+    )
+
+    result = await _notify(hass, delivery=["alexa"])
+
+    assert result["outcome"] == "error"
+
+
+async def test_outcome_is_error_when_another_delivery_fails(hass: HomeAssistant) -> None:
+    await _setup(
+        hass,
+        {
+            "alexa": _delivery("test.a", fallback=["google"]),
+            "google": _delivery("test.b", inclusion="fallback"),
+            "email": _delivery("test.gone"),  # a missing action errors without waiting for the call
+        },
+        failing=("a",),
+    )
+
+    result = await _notify(hass, delivery=["alexa", "email"])
+
+    assert "success" in result["deliveries"]["google"]
+    assert result["outcome"] == "error"

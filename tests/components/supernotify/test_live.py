@@ -20,11 +20,10 @@ from custom_components.supernotify.live import (
     STALE_TIMEOUT_DEFAULT,
     START_SETTLE,
     LiveActivity,
-    companion_data,
-    live_capable,
     tracker_key,
 )
 from custom_components.supernotify.model import CommandType, QualifiedTargetType, RecipientType
+from custom_components.supernotify.transports.mobile_push import MobilePushTransport, companion_data
 from tests.components.supernotify.ha_testing import MockConfigEntry, async_fire_time_changed
 
 from .integration.framework import House
@@ -100,7 +99,7 @@ async def _started(hass: HomeAssistant, house: House, freezer: FrozenDateTimeFac
     ],
 )
 def test_live_capable(os_name: str | None, os_version: str | None, capable: bool) -> None:
-    assert live_capable(os_name, os_version) is capable
+    assert MobilePushTransport.live_capable(os_name, os_version) is capable
 
 
 async def test_start_goes_to_every_capable_device_quietly(hass: HomeAssistant) -> None:
@@ -680,16 +679,52 @@ def test_activity_stored_before_trackers_keeps_its_tag() -> None:
 
     assert activity is not None
     assert activity.key == "dishwasher_device"
-    assert companion_data(activity, {})["tag"] == "dishwasher_device"
+    assert companion_data(activity.key, {})["tag"] == "dishwasher_device"
 
 
 def test_companion_data_final_has_no_bar_or_countdown() -> None:
-    activity = LiveActivity(
-        key=OVEN, targets=[IPHONE], started_at=dt_util.utcnow(), stale_timeout=STALE_TIMEOUT_DEFAULT
-    )
     content = {"progress": 90, "finish_at": dt_util.utcnow(), "url": "/x"}
 
-    data = companion_data(activity, content, final=True)
+    data = companion_data(OVEN, content, final=True)
 
     assert data["url"] == "/x"
     assert not {"progress", "chronometer", "when", "critical_text"} & set(data)
+
+
+async def test_open_activity_closed_with_mobile_push_switched_off(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+    _engine(hass).context.delivery_registry.transports["mobile_push"].enabled = False
+
+    await _live(hass, "live_end", {"tracker_id": "oven"})
+
+    assert sorted(c.service for c in _pushes(house)) == [IPHONE, PIXEL]
+    assert {c.data["message"] for c in _pushes(house)} == {"clear_notification"}
+
+
+async def test_activity_with_no_transport_left_is_closed_with_a_warning(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture
+) -> None:
+    house = await _house(hass)
+    await _started(hass, house, freezer)
+    del _engine(hass).context.delivery_registry.transports["mobile_push"]
+
+    response = await _live(hass, "live_end", {"tracker_id": "oven"})
+
+    assert response["state"] == "closed"
+    assert _pushes(house) == []
+    assert "Live activity id oven not sent, no transport for it" in caplog.text
+
+
+async def test_one_failing_device_does_not_stop_the_others(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    house = await _house(hass)
+    hass.services.async_remove("notify", IPHONE)
+
+    await _live(hass, "live_start", {"tracker_id": "oven", "message": "Preheating", "target": [IPHONE, PIXEL]})
+
+    assert [c.service for c in _pushes(house)] == [PIXEL]
+    assert f"Live activity not sent to {IPHONE}" in caplog.text

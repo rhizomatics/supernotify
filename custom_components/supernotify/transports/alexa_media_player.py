@@ -80,7 +80,6 @@ import urllib.parse
 from asyncio import sleep
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from homeassistant.components.notify.const import ATTR_DATA, ATTR_TARGET
 from homeassistant.const import (
     ATTR_ENTITY_ID,
 )
@@ -88,6 +87,8 @@ from homeassistant.helpers import config_validation as cv
 
 from custom_components.supernotify.common import boolify
 from custom_components.supernotify.const import (
+    ATTR_DATA,
+    ATTR_TARGET,
     RE_MEDIA_PLAYER_ENTITY_ID,
     TRANSPORT_ALEXA_MEDIA_PLAYER,
 )

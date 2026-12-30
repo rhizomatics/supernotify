@@ -2,7 +2,7 @@
 
     uv run python preview/seed.py
 
-compose.yaml's seed service runs this on every start, and it does nothing once seeded.
+`mise run preview-start` runs this every time, and it does nothing once seeded.
 
 The preview house is `preview_house` in tests/components/supernotify/integration/houses.py,
 which the integration tests use too, so what's seen in the preview is what's tested. Its
@@ -12,7 +12,7 @@ other users and people, and its PIRs as template helpers, and reloads Supernotif
 password is `preview`. A long-lived token for the owner is left in homeassistant/.preview_token,
 for ha-repl.
 
-Only a preview that hasn't been onboarded yet is seeded - `mise run clean` to start again.
+Only a preview that hasn't been onboarded yet is seeded - `mise run preview-clean` to start again.
 """
 
 from __future__ import annotations
@@ -45,13 +45,18 @@ class Preview:
         self._ws_id = 0
 
     async def wait_until_up(self) -> None:
+        gone = 0
         for _ in range(150):
             try:
                 async with self.session.get(f"{self.url}/api/onboarding") as response:
                     if response.status == 200:
                         return
+                    # not there early in a start, nor ever again once an onboarded Home Assistant restarts
+                    gone = gone + 1 if response.status == 404 else 0
+                    if gone == 5:
+                        return
             except aiohttp.ClientError:
-                pass
+                gone = 0
             await asyncio.sleep(2)
         raise SystemExit(f"Home Assistant not answering at {self.url}")
 
@@ -78,7 +83,7 @@ class Preview:
 
     async def onboarded(self) -> bool:
         async with self.session.get(f"{self.url}/api/onboarding") as response:
-            return any(step["done"] for step in await response.json())
+            return response.status == 404 or any(step["done"] for step in await response.json())
 
     async def onboard(self, account: str, person: str) -> None:
         result = await self.post(
@@ -107,7 +112,7 @@ async def seed(url: str) -> None:
         preview = Preview(session, url)
         await preview.wait_until_up()
         if await preview.onboarded():
-            print(f"{url} is seeded already - `mise run clean` to start again")
+            print(f"{url} is seeded already - `mise run preview-clean` to start again")
             return
         # onboarding makes the owner's account and Person, so the first of the house's accounts is
         # the owner, rather than an extra account the house doesn't have

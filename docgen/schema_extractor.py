@@ -10,7 +10,7 @@ from types import FunctionType
 # sys.modules (see homeassistant/__init__.py's install_as_voluptuous()), but only if
 # that happens before anything else imports the real `voluptuous`, so homeassistant
 # has to be imported first here.
-import homeassistant  # noqa: F401
+import homeassistant  # ruff: ignore[unused-import]
 import mkdocs_gen_files
 from json_schema_for_humans.generate import generate_from_schema  # type: ignore
 from json_schema_for_humans.generation_configuration import GenerationConfiguration  # type: ignore
@@ -130,6 +130,9 @@ def schema_doc() -> None:
             continue
 
     with mkdocs_gen_files.open("developer/reference/schemas/index.md", "w") as df:
+        df.write(
+            "---\nicon: material/code-json\ndescription: Schemas for the configuration and the notify action data, to read or validate against\n---\n\n"
+        )
         df.write("# JSON Schema for Supernotify\n")
         df.write("""These are auto-generated from the Home Assistant
          [voluptuous](https://github.com/alecthomas/voluptuous) schema definitions

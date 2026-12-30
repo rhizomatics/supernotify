@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     # run time, which is the point, hence the noqa.
     from typing import Any
 
-    from homeassistant_repl.plugin import MODE, hass, obj  # noqa: TC004
+    from homeassistant_repl.plugin import MODE, hass, obj  # ruff: ignore[runtime-import-in-type-checking-block]
 
     from custom_components.supernotify import SupernotifyConfigEntry
 

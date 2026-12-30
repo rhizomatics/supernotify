@@ -1,0 +1,6 @@
+# The house before Supernotify is added
+default_config:
+input_boolean: {hallway_motion: , front_doorbell: , garage_door: , rain: }
+input_text: {hall_screen: }
+template:
+  - image: {name: Porch, url: "http://127.0.0.1:9999/porch.png"}

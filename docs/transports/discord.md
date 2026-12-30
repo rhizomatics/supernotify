@@ -2,6 +2,8 @@
 tags:
   - transport
   - discord
+icon: material/message-outline
+description: Discord messages with formatted titles, rich embeds and camera snapshots
 ---
 # Discord Transport Adaptor
 

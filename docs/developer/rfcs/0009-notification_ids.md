@@ -1,6 +1,10 @@
 # RFC 0009: Notification IDs and Linking to Home Assistant
 
-2026-10-17 · Jey Burrows · Status: complete. Technical id implemented in v2.18.1
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-10-17 | Implemented |  | Technical id in v2.18.1 |
+
+2026-10-17 · Jey Burrows
 
 >[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/354)
 

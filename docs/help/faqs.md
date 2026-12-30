@@ -33,6 +33,57 @@ alexa_inform:
     - notify.studio_speak
 ```
 
+## Deliveries
+
+**Q**: A person gets the same notification by mobile push, Telegram and an announcement. Can Supernotify stop once one of them has worked, and only try the next if it fails?
+
+**A**: Not for each person yet: that needs Supernotify to know which targets failed, which is on the [roadmap](roadmap.md#other-clean-up). The closest now is a [fallback chain](../configuration/deliveries.md#fallback-for-one-delivery) on the mobile push delivery, with the others used only as its fallbacks, and [`confirm_receipt`](../configuration/deliveries.md#tracking) so a push that never arrives also counts as failed:
+
+```yaml
+delivery:
+  mobile_push:
+    transport: mobile_push
+    fallback: [telegram, smart_announce]
+    tracking:
+      confirm_receipt:
+        wait: 30
+  telegram:
+    transport: telegram
+    inclusion: fallback
+  smart_announce:
+    transport: generic
+    action: script.smart_announcement
+    inclusion: fallback
+```
+
+If the push is sent and the phone confirms it in time, nothing else is sent. If it fails, or isn't confirmed, Telegram is tried, then the announcement if Telegram fails too.
+
+Don't name `telegram` or `smart_announce` in the action's `delivery`: a delivery named there is always sent, whatever its `inclusion`, and the chain then skips it as already tried and goes on to the next one, so the person gets both.
+
+It works for each delivery, not each person:
+
+* A fallback goes to everyone its delivery reaches, not only the people the push didn't reach
+* Someone with no phone only gets the announcement when the push fails
+* Only Android phones confirm receipt. For iPhones, and other transports, the chain only moves on when the call itself fails
+
+**Q**: I get a notification by mobile push and by an announcement, which is only there for someone without a phone. Can each person get it by just one delivery?
+
+**A**: Not by itself yet: Supernotify sends by every delivery that has a target for a person, not only the first. For now, switch the others off for the people who don't need them. Change your recipient in **Settings** > **Devices & services** > **Supernotify**, and under **Advanced - Delivery Overrides** set **Deliveries** to:
+
+```yaml
+smart_announce:
+  enabled: false
+telegram:
+  enabled: false
+```
+
+You then only get mobile push, and someone without a phone still gets the announcement. It works whether the notification names you as a target or not, and even when the action names `smart_announce` in its `delivery`. See [Disabling a Delivery for One Recipient](../configuration/people.md#disabling-a-delivery-for-one-recipient).
+
+* It's a fixed choice for each person, not the first delivery that works
+* It doesn't mix with a [fallback chain](#deliveries) to the same delivery. A delivery switched off for you isn't used as your fallback either, so it's one or the other: no repeats, or a fallback
+
+Choosing deliveries for each person, with a fallback for each person, is asked for in [#423](https://github.com/rhizomatics/supernotify/issues/423).
+
 ## Cameras and Voice
 
 **Q**: My mobile push notification has a camera snapshot, but tapping it just opens the Companion App. Is that how it's meant to work?

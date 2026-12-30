@@ -8,9 +8,7 @@ import unicodedata
 from abc import abstractmethod
 from traceback import format_exception
 from typing import TYPE_CHECKING, Any, ClassVar
-from urllib.parse import urlparse
 
-from homeassistant.components.notify.const import ATTR_TARGET
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     ATTR_FRIENDLY_NAME,
@@ -37,6 +35,7 @@ from .const import (
     ATTR_ENABLED,
     ATTR_MEDIA_CROP,
     ATTR_MEDIA_SNAPSHOT_URL,
+    ATTR_TARGET,
     CONF_DELIVERY_DEFAULTS,
     INCLUSION_DEFAULT,
     INCLUSION_EXPLICIT,
@@ -79,6 +78,7 @@ def default_inclusion(
 
 if TYPE_CHECKING:
     from anyio import Path
+    from homeassistant.core import Context as HomeAssistantContext
     from homeassistant.core import Event
     from homeassistant.helpers.typing import ConfigType
 
@@ -92,6 +92,8 @@ if TYPE_CHECKING:
 # strips angle brackets, so SSML has to be passed through untouched or the assistant
 # ends up speaking the tag names out loud.
 RE_MARKUP_TAG = re.compile(r"(</?[A-Za-z][\w.:-]*(?:\s[^<>]*?)?/?>)")
+# a URL, with any brackets or quotes before it
+RE_URL_WORD = re.compile(r"[\W_]*[a-z][a-z0-9+.-]*://\S", re.IGNORECASE)
 RE_MARKUP_TAG_NAME = re.compile(r"</?([A-Za-z][\w.:-]*)")
 SSML_TAG_NAMES = frozenset({
     "alexa:name",
@@ -141,6 +143,8 @@ class Transport:
     # a transport sending only through an action the configuration names, with no way of finding one itself,
     # whose standard delivery is the transport's own when its `delivery_defaults` has an action
     action_configured: ClassVar[bool] = False
+    # whether its deliveries can be sent any kind of target, so one can be chosen to notify a recipient's device
+    any_target: ClassVar[bool] = False
     # whether it makes its own network connection, set up by its `connection` configuration
     uses_connection: ClassVar[bool] = False
 
@@ -306,6 +310,26 @@ class Transport:
             return True
         _LOGGER.warning("SUPERNOTIFY %s: action must be a notify.* service, got: %r", self.name, action)
         return False
+
+    @classmethod
+    def live_capable(cls, os_name: str | None, os_version: str | None) -> bool:
+        """Whether a device can show a live activity, for a transport with the LIVE feature"""
+        return False
+
+    async def send_live(
+        self,
+        targets: list[str],
+        key: str,
+        content: dict[str, Any],
+        context: HomeAssistantContext | None = None,
+        final: bool = False,
+    ) -> None:
+        """Show a live activity on these targets, or update it in place, for a transport with the LIVE feature"""
+        raise NotImplementedError
+
+    async def clear_live(self, targets: list[str], key: str, context: HomeAssistantContext | None = None) -> None:
+        """Take a live activity off these targets, for a transport with the LIVE feature"""
+        raise NotImplementedError
 
     async def safe_grab_image(self, envelope: Envelope) -> Path | None:
         """The notification's image, or None, a failure to get one not stopping the delivery"""
@@ -567,7 +591,7 @@ class Transport:
 
     @staticmethod
     def _strip_urls(text: str) -> str:
-        return " ".join(word for word in text.split() if not (urlparse(word).scheme and urlparse(word).netloc))
+        return " ".join(word for word in text.split() if not RE_URL_WORD.match(word))
 
     @classmethod
     def _simplify_text(cls, text: str, strip_urls: bool = False) -> str:

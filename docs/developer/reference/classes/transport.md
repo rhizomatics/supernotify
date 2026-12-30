@@ -3,6 +3,7 @@ tags:
   - developer
   - classes
 description: Core class descriptions for the core classes of Supernotify for Home Assistant
+icon: material/truck-delivery-outline
 ---
 # Transport Classes
 

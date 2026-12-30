@@ -2,6 +2,8 @@
 tags:
   - transport
   - persistent
+icon: material/pin-outline
+description: Notifications kept in the Home Assistant sidebar until dismissed
 ---
 # Persistent Transport Adaptor
 

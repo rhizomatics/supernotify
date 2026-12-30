@@ -73,7 +73,7 @@ def service_call(
 class DummyService:
     """Dummy service for testing purposes."""
 
-    MOCKED_SERVICES: dict[tuple[str, str], Callable] = {}  # noqa: RUF012
+    MOCKED_SERVICES: dict[tuple[str, str], Callable] = {}  # ruff: ignore[mutable-class-default]
 
     def __init__(
         self,

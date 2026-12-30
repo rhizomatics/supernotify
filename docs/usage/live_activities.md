@@ -3,6 +3,7 @@ tags:
   - mobile_push
   - action
 description: Live Activities on iPhone and Mac, and Live Updates on Android, started, updated and ended by Supernotify
+icon: material/progress-clock
 ---
 # Live Activities
 

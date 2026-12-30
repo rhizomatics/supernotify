@@ -3,6 +3,7 @@ tags:
   - developer
   - classes
 description: Class Diagram for the core classes of Supernotify for Home Assistant
+icon: material/file-tree-outline
 ---
 # Class Diagram
 

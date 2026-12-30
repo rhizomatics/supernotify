@@ -1,6 +1,12 @@
 # RFC 0014 - Presets
 
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Draft |  |  |
+
 >[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/355)
+
+[RFC0022 - Scenario Helpers](./0022-scenario-helpers.md) replaces the rules mentioned here. Presets stay, and a scenario can use one. See [Decisions](#decisions) for what has changed here since.
 
 A UI-first alternative to the `DELIVERY_CUSTOMIZE_SCHEMA` used by scenario, delivery and transport defaults, only with the delivery selection, media attachments and mobile action groups.
 
@@ -276,3 +282,14 @@ Where a scenario is shown as, or converted to, a preset, `enabled: true` or no `
       - Randomly choose from a list of alternatives, so people not driven mad by sleigh bells
       - Combine those two random effects
 - Validate presets, e.g. if two completely cancel each other out
+
+## Decisions
+
+- 2026-12-28: Presets customize transports, and don't name YAML deliveries, so *Add*, *Remove* and *Delivery changes* above are for
+  transports. For example, a preset sets e-mail to HTML and applies a template. See
+  [RFC0022](./0022-scenario-helpers.md#transports-and-presets-not-deliveries)
+- 2026-12-28: Presets stay independent of scenarios, and useful without them
+- 2026-12-28: One preset can be marked as the default for a transport, and takes the place of the transport's *Delivery Defaults*. It's one
+  that somebody made and marked, so there are still no generated presets. See
+  [RFC0022](./0022-scenario-helpers.md#presets-and-defaults), which also suggests [limits](./0022-scenario-helpers.md#limits) on
+  combining presets, not yet decided

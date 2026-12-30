@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -425,6 +425,50 @@ async def test_fix_flow_refuses_when_supernotify_key_exists(hass: HomeAssistant,
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {"base": "supernotify_key_exists"}
     assert not (tmp_path / "supernotify.yaml").exists()
+
+
+MIGRATED = {"delivery": {"push": {"transport": "mobile_push"}}}
+
+
+async def test_write_files_without_a_readable_configuration_yaml(hass: HomeAssistant, tmp_path: Path) -> None:
+    hass.config.config_dir = str(tmp_path)
+    assert _flow(hass)._write_files(MIGRATED) == "configuration_yaml_unreadable"
+    assert not (tmp_path / "supernotify.yaml").exists()
+
+
+async def test_write_files_goes_ahead_when_configuration_yaml_wont_parse(hass: HomeAssistant, tmp_path: Path) -> None:
+    """It was read as text, and the include is appended to that text, so a parse failure here doesn't stop it"""
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "configuration.yaml").write_text("homeassistant:")
+    with patch("custom_components.supernotify.repairs._load_configuration_yaml_dict", side_effect=ValueError("bad")):
+        assert _flow(hass)._write_files(MIGRATED) is None
+    assert (tmp_path / "configuration.yaml").read_text() == "homeassistant:\n\nsupernotify: !include supernotify.yaml\n"
+    assert yaml.safe_load((tmp_path / "supernotify.yaml").read_text()) == MIGRATED
+
+
+async def test_write_files_when_supernotify_yaml_cant_be_written(hass: HomeAssistant, tmp_path: Path) -> None:
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "configuration.yaml").write_text("homeassistant:\n")
+    with patch("custom_components.supernotify.repairs.save_yaml", side_effect=OSError("disk full")):
+        assert _flow(hass)._write_files(MIGRATED) == "write_failed"
+    assert (tmp_path / "configuration.yaml").read_text() == "homeassistant:\n"
+
+
+async def test_write_files_when_configuration_yaml_cant_be_written(hass: HomeAssistant, tmp_path: Path) -> None:
+    """supernotify.yaml is taken away again, so nothing is left half done"""
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "configuration.yaml").write_text("homeassistant:\n")
+    real_open = open
+
+    def read_only(path: str, mode: str = "r", encoding: str | None = None) -> IO[str]:
+        if "w" in mode:
+            raise OSError("read-only file system")
+        return real_open(path, mode, encoding=encoding)
+
+    with patch("builtins.open", read_only):
+        assert _flow(hass)._write_files(MIGRATED) == "write_failed"
+    assert not (tmp_path / "supernotify.yaml").exists()
+    assert (tmp_path / "configuration.yaml").read_text() == "homeassistant:\n"
 
 
 async def test_fix_flow_stops_when_baseline_config_already_invalid(hass: HomeAssistant, tmp_path: Path) -> None:

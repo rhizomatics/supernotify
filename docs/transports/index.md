@@ -1,11 +1,12 @@
+---
+description: Every kind of notification Supernotify can send, and changing how each one works
+---
+
 # Transport Adaptors
 
 These are the notification transport adaptors built into Supernotify:
 
-<style>
-.pagetree-functions { display: none; }
-</style>
-{{ pagetree(siblings) }}
+{{ child_pills }}
 
 ## Customizing Transports
 

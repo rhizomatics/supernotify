@@ -2,6 +2,8 @@
 tags:
   - actionable_notifications
   - snoozing
+icon: material/sleep
+description: Silencing notifications for a set time or until further notice, from a phone or an action
 ---
 # Snoozing
 
@@ -75,6 +77,12 @@ Home Assistant user, as [HASS.Agent](../transports/generic.md#hassagent) does.
 #### Action structure
 
 `SUPERNOTIFY_<COMMAND>_<RecipientType>_<TargetType>`
+
+All but `NONCRITICAL` and `EVERYTHING` are followed by a name, such as `SUPERNOTIFY_SILENCE_EVERYONE_DELIVERY_email`.
+
+A `SNOOZE` can end with a number of minutes, such as `SUPERNOTIFY_SNOOZE_EVERYONE_DELIVERY_email_30`. A number at the end of
+the name is taken as the minutes too, so to snooze a delivery called `email_2` add the minutes, as in `..._DELIVERY_email_2_30`.
+`SILENCE` and `NORMAL` take no minutes, so for them it's always part of the name.
 
 #### Example action
 

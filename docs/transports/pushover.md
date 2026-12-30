@@ -2,6 +2,8 @@
 tags:
   - transport
   - pushover
+icon: material/cellphone-arrow-down
+description: Pushover notifications, including emergency ones repeated until acknowledged
 ---
 # Pushover Transport Adaptor
 

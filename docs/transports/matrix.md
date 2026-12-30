@@ -2,6 +2,8 @@
 tags:
   - transport
   - matrix
+icon: material/matrix
+description: Messages to Matrix rooms, with formatting, images and threads
 ---
 # Matrix Transport Adaptor
 

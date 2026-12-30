@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import logging
+import re
 import unicodedata
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.components.notify.const import ATTR_DATA, ATTR_TARGET
-
 from custom_components.supernotify.const import (
+    ATTR_DATA,
     ATTR_PHONE,
+    ATTR_TARGET,
     TRANSPORT_SMS,
 )
 from custom_components.supernotify.model import (
@@ -22,7 +23,7 @@ from custom_components.supernotify.options import (
     OPTION_SIMPLIFY_TEXT,
     OPTION_STRIP_URLS,
 )
-from custom_components.supernotify.target import TargetEntityCategory
+from custom_components.supernotify.target import Target, TargetEntityCategory
 from custom_components.supernotify.transport import (
     Transport,
 )
@@ -30,9 +31,17 @@ from custom_components.supernotify.transport import (
 if TYPE_CHECKING:
     from custom_components.supernotify.envelope import Envelope
 
-RE_VALID_PHONE = r"^(\+\d{1,3})?\s?\(?\d{1,4}\)?[\s.-]?\d{3}[\s.-]?\d{4}$"
+# the 0 that is only dialled without the country code, as in +44 (0)20 7946 0958
+RE_TRUNK_PREFIX = re.compile(r"^(\+\d{1,3}[\s.-]*)\(0\)")
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def dialable(number: str) -> str:
+    """A phone number without its spacing, as services such as Amazon SNS need, or anything else as it is"""
+    if not Target.is_phone(number):
+        return number
+    return re.sub(r"[^\d+]", "", RE_TRUNK_PREFIX.sub(r"\1", number))
 
 
 class SMSTransport(Transport):
@@ -92,7 +101,9 @@ class SMSTransport(Transport):
         # scoped to this delivery by Delivery.select_targets(), so this also picks up a
         # `sms:`/`{sms: ...}`-qualified number that isn't shaped like a validated one
         # (e.g. a short code)
-        mobile_numbers = envelope.target.resolved_targets() if envelope.target else []
+        targets: list[str] = envelope.target.resolved_targets() if envelope.target else []
+        # once each, however many ways a number was written
+        mobile_numbers: list[str] = list(dict.fromkeys(dialable(t) for t in targets))
 
         if not envelope.message:
             _LOGGER.warning("SUPERNOTIFY notify_sms: No message to send")

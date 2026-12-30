@@ -1,5 +1,5 @@
-# This workflow will install Python dependencies, run tests and lint with a variety of Python versions
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
+# Publishes the badges and docs, once all of CI has passed on the same commit. On a pull request, only checks that
+# the docs build.
 
 name: Github Deploy
 
@@ -41,12 +41,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A release has already passed CI on its tag, in release.yml, whose results the badges then use.
+  # Otherwise, all of CI on this commit: nothing is published unless it passes, and the badges use its results
+  ci:
+    if: ${{ github.event_name == 'push' && !inputs.tag_name }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   build:
+    # a pull request only checks the docs build, the publish job deploys them for everything else
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    concurrency:
-      # PRs don't publish, so they get a per-PR group and a newer push supersedes an older run
-      group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'gh-pages-deploy' }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     # read-only: this job runs PR code, so nothing here can write - see the publish job
     permissions:
       contents: read
@@ -62,15 +68,6 @@ jobs:
       with:
         persist-credentials: false
         fetch-depth: 0
-        ref: ${{ inputs.tag_name || github.ref }}
-    # HACS can't load a pull request's merge ref ("Not Found"), so it validates main, tags and the schedule only (rhizomatics/hq#30)
-    - name: HACS Action
-      if: github.event_name != 'pull_request'
-      uses: "hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa"
-      with:
-        category: "integration"
-    - name: HACS Hassfest
-      uses: "home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235"
     # mise.toml and mise.lock are the one source of the tools - ruff, ty, prek, uv and Python
     - name: Install tools
       uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
@@ -81,33 +78,22 @@ jobs:
       run: |
         sudo apt-get install -y libturbojpeg0
         uv sync
-    - name: Ruff
-      if: github.event_name != 'pull_request'
-      run: ruff check --output-format=github
-    - name: Test with pytest
-      if: github.event_name != 'pull_request'
-      run: |
-        uv run pytest . --junitxml=junit/test-results-${{ matrix.python-version }}.xml --cov=custom_components.supernotify --cov-report=xml --cov-report=html
-
-    - name: Upload pytest test results
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-      with:
-        name: pytest-results-${{ matrix.python-version }}
-        path: |
-          junit/test-results-${{ matrix.python-version }}.xml
-          coverage.xml
-        # Use always() to always run this step to publish test results when there are test failures
-      if: ${{ always() && github.event_name != 'pull_request' }}
+    # ci.yml, which has these too, is skipped when a pull request changes only the docs
+    - name: Codespell
+      run: codespell
+    - name: Tests that read the docs
+      run: >-
+        uv run pytest --no-cov
+        tests/components/supernotify/test_docs_examples.py
+        tests/components/supernotify/test_recipient_devices.py::test_pc_in_use_from_last_active_time
     - name: Verify docs build
-      # PRs only verify the docs build, the publish job deploys them for everything else
-      if: ${{ github.event_name == 'pull_request' }}
       run: |
         uv sync --group docs
         uv run properdocs build
 
   publish:
     # badges and docs, never for a PR, so the only job with a writable token runs no PR code
-    needs: build
+    needs: ci
     if: ${{ always() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     concurrency:
@@ -134,24 +120,26 @@ jobs:
       run: |
         sudo apt-get install -y libturbojpeg0
         uv sync --group docs
-    - name: Download pytest test results
+    # not when redeploying a release's docs by hand: that run has no test results
+    - name: Download the test results
+      if: github.event_name != 'workflow_dispatch'
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
-        name: pytest-results-${{ matrix.python-version }}
+        name: test-results
     - name: Generate badges
+      if: github.event_name != 'workflow_dispatch'
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        PYTHON_VERSION: ${{ matrix.python-version }}
       run: |
         uv run genbadge coverage -i coverage.xml -o badges/coverage.svg
-        uv run genbadge tests -i "junit/test-results-${PYTHON_VERSION}.xml" -o badges/tests.svg
+        uv run genbadge tests -i junit/test-results-*.xml -o badges/tests.svg
 
         git config --global user.name "github-actions[bot]"
         git config --global user.email "github-actions[bot]@users.noreply.github.com"
         TEMP_DIR=$(mktemp -d)
         cd "$TEMP_DIR"
         git clone --single-branch --branch badges "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" . 2>/dev/null
-        cp -r "$GITHUB_WORKSPACE/badges" .
+        cp -R "$GITHUB_WORKSPACE/badges" .
         git add badges
         if git commit -m "Update badges [skip ci]"; then
           git push origin badges --force
@@ -160,8 +148,8 @@ jobs:
           echo "No changes to badges"
         fi
     - name: Deploy docs
-      # only once the tests have passed, unlike the badges, which also show a failure
-      if: ${{ needs.build.result == 'success' }}
+      # only once CI has passed (skipped for a release, see above), unlike the badges, which also show a failure
+      if: ${{ needs.ci.result == 'success' || needs.ci.result == 'skipped' }}
       run: |
         git config --global user.name "github-actions[bot]"
         git config --global user.email "github-actions[bot]@users.noreply.github.com"
@@ -177,11 +165,11 @@ jobs:
             uv run mike deploy --update-aliases "$TAG" latest
             uv run mike set-default latest
             # mike only publishes these under the version directory, but crawlers and agents look for them at the site root
-            ROOT_FILES="llms.txt llms-full.txt sitemap.xml sitemap.xml.gz robots.txt"
+            ROOT_FILES=(llms.txt llms-full.txt sitemap.xml sitemap.xml.gz robots.txt)
             ROOT_DIR=$(mktemp -d)
             git worktree add "$ROOT_DIR" gh-pages
-            for f in $ROOT_FILES; do cp "$ROOT_DIR/$TAG/$f" "$ROOT_DIR/$f"; done
-            git -C "$ROOT_DIR" add $ROOT_FILES
+            for f in "${ROOT_FILES[@]}"; do cp "$ROOT_DIR/$TAG/$f" "$ROOT_DIR/$f"; done
+            git -C "$ROOT_DIR" add "${ROOT_FILES[@]}"
             git -C "$ROOT_DIR" commit -m "Publish root llms.txt and sitemap for $TAG" || echo "root files unchanged"
             git worktree remove --force "$ROOT_DIR"
           fi

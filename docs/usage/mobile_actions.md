@@ -5,6 +5,7 @@ tags:
   - mobile_push
   - action_groups
 description: How Actionable Notification buttons (Mobile Actions) and reusable Action Groups work
+icon: material/gesture-tap-button
 ---
 
 # Mobile Actions and Action Groups

@@ -21,8 +21,9 @@ When the following versions fall out of the 6-month ago window for testing, here
 
 ### 2026.2 - DONE
 
-Remove Py3.13 compatibility - testing dropped with the 2026.10 release, code workarounds such as `RecipientNotifyEntity` left for a cooling off period
-Pillow >=12.1 - switch to get_flattened_data
+Remove Py3.13 compatibility - testing dropped with the 2026.10 release, code workarounds such as `RecipientNotifyEntity` left for a cooling off period. Pillow >=12.1 (`get_flattened_data`) is done.
+
+Still left for Py3.13: the Python 3.13 repair (`repairs.py`) and the Py3.13 compatibility import of `LLMTools` in `llm.py`
 
 ### 2026.8
 
@@ -57,20 +58,32 @@ Test only with Home Assistant's own `pytest-home-assistant` package, which repla
 Minimize need of scenarios and conditional logic.
 [RFC0007](../developer/rfcs/0007-selectors.md)
 
-### Presets, Rules and Groups
+### Presets and Groups
 
-UI-only alternatives to scenarios and deliveries, for people who never write YAML, worked through in [discussion #355](https://github.com/rhizomatics/supernotify/discussions/355). They're designed together, in this order: [RFC0013 - Rules](../developer/rfcs/0013-rules.md) first, since it fixes the shape that presets, rules, scripts and AI Tasks all give back, then [RFC0017 - Archive as Transport](../developer/rfcs/0017-archive-as-transport.md), [RFC0008 - Target Groups](../developer/rfcs/0008-target_groups.md) and [RFC0014 - Presets](../developer/rfcs/0014-presets.md). [RFC0016 - AutoNotify](../developer/rfcs/0016-autonotify.md) is then mostly packaging.
+UI-only alternatives to scenarios and deliveries, for people who never write YAML, worked through in [discussion #355](https://github.com/rhizomatics/supernotify/discussions/355). They're designed together: [RFC0017 - Archive as Transport](../developer/rfcs/0017-archive-as-transport.md), [RFC0008 - Target Groups](../developer/rfcs/0008-target_groups.md) and [RFC0014 - Presets](../developer/rfcs/0014-presets.md). [RFC0016 - AutoNotify](../developer/rfcs/0016-autonotify.md) is then mostly packaging.
 
-- **Groups**: a named list of mixed targets, set up in the UI and exposed as a notify entity, expanded early in the pipeline. A group is only a list. Fixed targets, ranks and merging belong to whatever applies the group. A generated group holds the implicitly added recipients, used only when nothing in the call, its presets or its rules gives a target.
+- **Groups**: a named list of mixed targets, set up in the UI and exposed as a notify entity, expanded early in the pipeline. A group is only a list. Fixed targets, ranks and merging belong to whatever applies the group. A generated group holds the implicitly added recipients, used only when nothing in the call, or its presets gives a target.
 - **Presets**: canned parts of a `supernotify.notify` call, named in a `preset` field where `apply_scenarios` is used today, such as a `technical_info` preset for restart notices. One level, with no nesting, and several allowed in one call. Transports are the base, with their *Delivery Defaults*. Each transport added to a preset is its own entry, set to force on, force off, or change only if something else selected it ([Principle 14](../developer/design_principles.md)).
     - There are no generated per-transport presets. The generated `alexa_devices_announce_all`, `alexa_devices_speak_all` and `chime_siren_all` deliveries stay as they are, and so do implicit deliveries.
-- **Rules**: conditions that apply presets, or hand the outcome to a script or AI Task. Rules are matched against the call as made, in one pass, before any of their outputs are applied, so a preset that changes priority can't change which rules match.
+- **Scenario helpers**, in place of the rules once planned here: scenarios made in the UI, from a separate integration that can change any action. A scenario can use presets, and presets work without it. [RFC0022 - Scenario Helpers](../developer/rfcs/0022-scenario-helpers.md), still a draft
 - **Combining them**: whole entries, never merged inside them ([Principle 15](../developer/design_principles.md)). Anything finer stays with Scenarios and Deliveries in YAML.
 
 ### Live Notifications - DONE
 
-Supernotify owns the start, update, end and close of a Live Activity or Live Update, through four actions: `live_start`, `live_update`, `live_end` and `live_status`. Updates and ends go only to the devices the start reached, send no standard notification and aren't archived, and Supernotify closes any activity a caller leaves open. Deliveries, scenarios, other transports and a `live:` shortcut on the notify action are later phases.
+Supernotify owns the start, update, end and close of a Live Activity or Live Update, through four actions: `live_start`, `live_update`, `live_end` and `live_status`. Updates and ends go only to the devices the start reached, send no standard notification and aren't archived, and Supernotify closes any activity a caller leaves open. Its later phases are under [Notification Lifecycle](#notification-lifecycle).
 [RFC0005](../developer/rfcs/0005-supernotify-tracked-notifications.md)
+
+Related and still open: acknowledging a notification once and clearing it on every delivery that sent it ([#254](https://github.com/rhizomatics/supernotify/issues/254)).
+
+### Notification Lifecycle
+
+One lifecycle for everything Supernotify has sent and is still following up, worked through in [discussion #417](https://github.com/rhizomatics/supernotify/discussions/417) and [RFC0020 - Pending Notifications](../developer/rfcs/0020-pending-notifications.md) ([Principles 16 and 19](../developer/design_principles.md)).
+
+- **Holding area**: one store for in-flight notifications, a Home Assistant Store unless SQLite meets the conditions in RFC0020, replacing the in-memory receipt waits of `tracking: confirm_receipt` and the `supernotify.live` Store of Live Activities. Each item is one notification with its delivery attempts, passed to the archive once when it's finished, so Live Activities get archived too. Existing live activities move over when it's released.
+- **Pending notifications**: messages that stay available until read, acknowledged, dismissed, resolved or expired, built on the holding area, in the order agreed in discussion #417: pending state, actions and events; acknowledgment that clears other devices ([#254](https://github.com/rhizomatics/supernotify/issues/254)); Assist commands; reminders and redelivery; then the inbox, EchoMuse and speaker recognition separately.
+- **Escalation**, later: sending again to other people or through stronger deliveries when nobody acknowledges in time, and stopping once someone does. It follows on from [#255](https://github.com/rhizomatics/supernotify/issues/255), the per-delivery fallback of [#256](https://github.com/rhizomatics/supernotify/issues/256) and receipt checks of [#341](https://github.com/rhizomatics/supernotify/issues/341), with acknowledgment as the trigger. Out of scope for RFC0020, but its data model should allow it.
+- **More for Live Activities**, lower priority, from the [later phases of RFC0005](../developer/rfcs/0005-supernotify-tracked-notifications.md#later-phases): a `live:` shortcut in `supernotify.notify`, `extra_data` on the live actions, configurable defaults for the stale timeout and grace period, other transports starting with persistent notifications, and a choice of deliveries and scenarios if there's demand.
+- **Possible, not planned**: writing in-flight items as JSON next to the archive, only to help a person debug very long-lived notifications. The holding area stays the working copy.
 
 
 ### Rate Limiting
@@ -94,7 +107,7 @@ Randomization for greetings and sounds. Sleigh bells are nice on first notificat
 
 ### LLM Scenarios
 
-Now proposed as an AI Task rule in [RFC0013](../developer/rfcs/0013-rules.md), giving back the same shape as a preset.
+Now proposed as a later phase of scenario helpers, in [RFC0022](../developer/rfcs/0022-scenario-helpers.md), giving back the same shape as a preset.
 
 A scenario whose delivery and target configuration is generated for each notification by Home Assistant's own LLM integration, rather than written in YAML. It's selected the same as any other scenario - by its conditions, always on, or named in `apply_scenarios` - and then, given the notification's message, title, priority and data, and what's available to it (the deliveries and their transports, the recipients and their occupancy, the targets), asks the model what deliveries to use, enable or disable, and with what targets and data, in place of the scenario's fixed `delivery:` block.
 
@@ -105,7 +118,7 @@ A scenario whose delivery and target configuration is generated for each notific
 
 ### Image Notes
 
-Since v2.19.0 a `snapshot_url` that gives no image falls back to the next URL in its list, then to snapping `camera_entity_id`. The camera's live view is taken at send time, not when the event happened. In an e-mail read later, the car or person may be gone, or something else may be in view, and nothing in the notification says the picture isn't of the event. Camera Auto Notify asks for the notification to say so ([#331](https://github.com/rhizomatics/supernotify/issues/331) follow-up):
+Since v2.19.0 a `snapshot_url` that gives no image falls back to the next URL in its list, then to snapping `camera_entity_id`. The camera's live view is taken at send time, not when the event happened. In an e-mail read later, the car or person may be gone, or something else may be in view, and nothing in the notification says the picture isn't of the event. Camera Auto Notify asks for the notification to say so ([#331](https://github.com/rhizomatics/supernotify/issues/331) follow-up), and waits on this: it holds back passing `event_time` until Image Notes is scheduled:
 
 - A note on the camera fallback, translated, such as "Camera view at 14:32, not the event". With an optional `media.event_time`, as epoch seconds or ISO, it could say "Camera view 6 minutes after the event" instead
 - An optional `note` on an item of a `snapshot_url` list, the caller's own text, already translated, used only when that item supplies the image
@@ -123,8 +136,14 @@ Supernotify doesn't add text to a caller's message anywhere at present, so this 
 
 The images of a `media` list after the first ([#348](https://github.com/rhizomatics/supernotify/issues/348)) are sent only by *Email*, the one transport declaring `TransportFeature.EXTRA_IMAGES`. Telegram (a media group), Discord and Matrix can also send several images in one message, and could declare it too. The rest send only the first image, so a phone shows what it did before. `desc` is used only by *Email* so far, and could be the caption of a Telegram photo, or a Discord or Matrix image.
 
+### Action Group Providers
+
+Let other integrations, and people's own scripts, give the action groups that matter for each notification, and handle their buttons when tapped, with a switch for each group. Proposed in [RFC0021](../developer/rfcs/0021-action-group-providers.md). AutoArm is the first case: its *Disarm* and *Arm away* buttons belong on camera, PIR and door notifications it doesn't send.
+
 ### Other Features
 
+- Create a Frigate event for a notification ([#349](https://github.com/rhizomatics/supernotify/issues/349))
+- Virtual PTZ ([#340](https://github.com/rhizomatics/supernotify/issues/340))
 - Transport overrides for scenarios
   - Selecting by transport rather than by name.
     - Patterns only work if deliveries follow a naming convention. A scenario can't say "every delivery using the email transport", so user-named deliveries like plain_email, html_email and alerts_to_sue are only caught by luck. One option is a key such as transport: email, or a transport:email prefix, resolved against Delivery.transport.name.
@@ -149,6 +168,7 @@ The images of a `media` list after the first ([#348](https://github.com/rhizomat
 - Chime Aliases should be targets in their own right, so a target list could call chime:doorbells.
   - Partly there: an alias entry with a `target` always chimes it, and an `alexa_devices` entry without one falls back to the delivery's discovered devices when the notification has none. Still to do is naming an alias as a target, e.g. `chime:doorbells`, and domain-only entries for entity domains (`switch`, `media_player`) still only tune targets already on the notification, since all entities of the domain would be far too broad.
   - Chime aliases are to become Supernotify notify entities, so they can have labels and areas like any entity, and be a target wherever a notify entity can. A `send_message` to one reaches Supernotify, which runs the chime and drops the message. This is also how AutoNotify ([RFC0016](../developer/rfcs/0016-autonotify.md)) offers chimes, without the Chime transport
+  - They need to be created in the UI, with a first draft in [RFC0023](../developer/rfcs/0023-chimes.md). Retiring YAML scenarios depends on it, see [RFC0022](../developer/rfcs/0022-scenario-helpers.md#chimes)
 
 ### Email
 
@@ -274,7 +294,8 @@ Second and further phases identified at [ConfigFlow](../developer/rfcs/0001-conf
 Storage model for deliveries, scenarios and transports, settled in [#166](https://github.com/rhizomatics/supernotify/issues/166):
 
 - YAML stays the primary storage, with UI edits round-tripped to the file as automations do. Once there are many deliveries or scenarios, one file is far easier to manage and compare than hundreds of clicks. Config entries for these would at most be ephemeral, not the store
-- Config subentries were prototyped and rejected as the store. The field typing from that prototype carries over to the form layer of the round-trip editor: a `SelectSelector` for transport, typed `enabled`/`priority`/`occupancy`/`selection`, and an `ObjectSelector` for transport-specific `data`/`options`/`conditions`, validated against `DELIVERY_SCHEMA` before writing back. @lollox80 has offered to build this against the file-writing mechanism once there is a branch or doc for it
+- Config subentries were prototyped and rejected as the store. The field typing from that prototype carries over to the form layer of the round-trip editor: a `SelectSelector` for transport, typed `enabled`/`priority`/`occupancy`/`selection`, and an `ObjectSelector` for transport-specific `data`/`options`/`conditions`, validated against `DELIVERY_SCHEMA` before writing back
+- The backend for deliveries shipped in v2.20.0 ([#337](https://github.com/rhizomatics/supernotify/issues/337), from @lollox80): the `supernotify/delivery/get`, `validate` and `save` websocket commands (`delivery_editor.py`), which read deliveries as written and save only those changed, back to the YAML file. What's left is the dashboard form that uses them
 - The UI covers the simpler cases, with guard rails and guidance, while the full YAML stays available for advanced use
 - Anything stored in a config entry must be raw strings re-validated at load time, since validated config holds `Template` objects that are not JSON-serializable. Handled for now by the `CONFIG_ENTRY_SCHEMA` / `FULL_CONFIG_SCHEMA` split
 - Update listeners from `entry.add_update_listener()` must be coroutine functions; a sync `@callback` fails at the first options save
@@ -283,7 +304,7 @@ Recipients moved off YAML entirely in v2.18.0, as config subentries, one per per
 
 Transports followed in v2.18.0, as config subentries too, one per transport (`TransportSubentryFlow`), keyed by transport name, as RFC 0001 already expected with at most one per transport class. Every transport in use gets a subentry at setup, as discovered recipients do, and **Add transport** offers those not in use whose integration is present. Unlike recipients, a transport's `delivery_defaults` can hold templates and time conditions, which validate to objects that can't be stored. Subentries hold the configuration as written instead, re-validated at load: the legacy repair stores the legacy YAML as it was, and the top-level YAML import, which only has the validated config, turns it back with `as_raw_config` (`schema.py`). The form types the common delivery defaults and leaves the rest, such as `conditions`, as YAML, all in a *Delivery Defaults* section, with a *Connection* section only for a transport with `uses_connection` - the same split the Delivery round-trip editor below is expected to use.
 
-Presets, rules and groups follow recipients and transports: UI only, stored the same way, with no YAML form, so the round-trip concerns of #166 don't arise for them. Scenarios and deliveries stay in YAML, as the full-power option and the escape hatch for anything that needs real merging or conditions. Some duplication between presets is accepted, rather than bringing YAML's power into the forms. They add to the list in [Managing Many Subentries](#managing-many-subentries).
+Presets and groups follow recipients and transports: UI only, stored the same way, with no YAML form, so the round-trip concerns of #166 don't arise for them. Scenarios and deliveries stay in YAML, as the full-power option and the escape hatch for anything that needs real merging or conditions. Some duplication between presets is accepted, rather than bringing YAML's power into the forms. They add to the list in [Managing Many Subentries](#managing-many-subentries).
 
 Generic and Chime set-ups are to be shown to users as transports in their own right, perhaps called "channels" in AutoNotify, with their own subentry and switch each, while built from one transport class. That ends the one-subentry-per-transport-class assumption from RFC 0001.
 
@@ -360,9 +381,7 @@ Similar to above but for cases where delivery went ahead with errors, like mis-c
 
 ### Telemetry
 
-- HACS may get included in basic stats
-- Current downloads mix direct downloads and clones - https://rhizomatics.github.io/hacs-downloads/
-  - See also extracted core version support data - https://claude.ai/artifact/7aGj3qD4uJXa8g3MFvuvNx
+- Downloads, installs and clones are tracked on the [HQ site's Usage pages](https://hq.rhizomatics.org.uk/usage/)
 - No obvious way to find out which transport or features are used, other than HA stats on underlying transport usage, e.g. hardly anyone uses SMTP
 
 ## Security
@@ -409,16 +428,7 @@ The SMTP password of a transport's `connection` is kept as Home Assistant keeps 
 
 ### Packages
 
-Companion HACS components, with working term [Auto Notifier](../developer/rfcs/0003-auto_notifier.md), starting with an [MVP](../developer/rfcs/0003-auto_notifier.md#mvp) and sometime later a [Frigate Auto Notifier](../developer/rfcs/0006-frigate_auto_notifier.md).
-The Supernotify changes needed first are in [Auto Notifier Support](../developer/rfcs/appendices/0003a-auto_notifier_support.md) though expected to be refined after the MVP.
-
 [RFC0016 - AutoNotify](../developer/rfcs/0016-autonotify.md) is a separate Marketplace integration built on the Supernotify library, with no YAML, deliveries or scenarios, where presets, rules and groups are aimed first. A separate brand is preferred over a simple/advanced toggle in one integration: it's easier to find, shares the AutoNotify idea that nothing needs configuring, and doesn't carry Supernotify's reputation for complexity.
-
-### UI
-
-There must be a better way of sharing dashboards than manual copy and paste of YAML from the [dashboard recipe](../recipes/notification_dashboard.md)
-
-SignalK has nice idea of having recommended plugins, could be feature PR for HACS [DONE] Supernotify Cards now ships with a dashboard
 
 ### Notifying People in Home Assistant Core
 
@@ -541,6 +551,10 @@ Scenarios can mess with targets but its complicated in config and in code, and n
    - v2.9.0
    - [https://github.com/rhizomatics/supernotify/pull/188]
 - MQTT Publish action
+- Companion components from [Auto Notifier](../developer/rfcs/0003-auto_notifier.md), with the Supernotify changes in [Auto Notifier Support](../developer/rfcs/appendices/0003a-auto_notifier_support.md)
+   - The [MVP](../developer/rfcs/0003-auto_notifier.md#mvp) shipped as [Appliance AutoNotify](https://github.com/rhizomatics/appliance_autonotify) 1.0
+   - The [Frigate Auto Notifier](../developer/rfcs/0006-frigate_auto_notifier.md) shipped as [Camera Auto Notify](https://github.com/rhizomatics/camera_autonotify) 1.0
+- Sharing dashboards without copying YAML from the [dashboard recipe](../recipes/notification_dashboard.md), and a recommended companion: [Supernotify Cards](https://github.com/lollox80/supernotify-cards) ships with a dashboard
 - Scenario binary sensors show evaluated scenario state, refreshed on condition entity changes
    - [https://github.com/rhizomatics/supernotify/pull/171], from [#166](https://github.com/rhizomatics/supernotify/issues/166)
 

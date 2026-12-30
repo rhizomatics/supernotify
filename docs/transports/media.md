@@ -3,6 +3,8 @@ tags:
   - transport
   - alexa
   - media_player
+icon: material/cast-variant
+description: Showing an image, or playing audio, on a media player such as an Echo Show
 ---
 # Media Player Transport Adaptor
 

@@ -1,6 +1,12 @@
 # RFC 0005: Live Notifications in Supernotify
 
-2026-10-07 · Jey Burrows · Status: Implemented in v2.21.0, tested at home. Later phases open.
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-10-07 | Withdrawn | 2026-12-25 | v2.21.0, tested at home |
+
+Superseded by [RFC0020 - Pending notifications](0020-pending-notifications.md), which gives every notification one lifecycle, Live Activities included. What was released in v2.21.0 stays. The [later phases](#later-phases) are still open, at a lower priority, and are now on the [roadmap](../../help/roadmap.md#notification-lifecycle).
+
+2026-10-07 · Jey Burrows
 Revised 2026-10-12 after Appliance Auto Notify v0.7.0, [#254](https://github.com/rhizomatics/supernotify/issues/254) and [appliances_autonotify#4](https://github.com/rhizomatics/appliances_autonotify/issues/4).
 Revised 2026-12-12: the [Revised Proposal](#revised-proposal) replaces the [Original Proposal](#original-proposal-superseded).
 
@@ -23,7 +29,7 @@ It aims to:
 
 ### Out of scope
 
-The first version is deliberately small, and needs no YAML. It leaves room for the simplifications already planned, such as [Presets, Rules and Groups](../../help/roadmap.md#presets-rules-and-groups).
+The first version is deliberately small, and needs no YAML. It leaves room for the simplifications already planned, such as [Presets and Groups](../../help/roadmap.md#presets-and-groups).
 
 - **Deliveries and scenarios.** Live actions do not use delivery selection or scenarios. Anyone who wants them can keep using `supernotify.notify` with mobile push data, which works for live activities today.
 - **Choice of transport.** Mobile push is the only realistic transport for now. Persistent notifications and others are a later phase.

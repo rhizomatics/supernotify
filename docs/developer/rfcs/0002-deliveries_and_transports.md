@@ -1,6 +1,10 @@
 # RFC 0002: Deliveries and Transport Overhaul
 
-2026-09-10 · Jey Burrows · Status: Complete
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-09-10 | Implemented |  |  |
+
+2026-09-10 · Jey Burrows
 
 >[Discussion Thread](https://github.com/rhizomatics/supernotify/discussions/190)
 

@@ -10,6 +10,8 @@ tags:
   - mqtt
   - siren
   - hikvision
+icon: material/bell-ring-outline
+description: Doorbells, sirens, Alexa sounds and other chimes, called by one simple alias
 ---
 # Chime Transport Adaptor
 

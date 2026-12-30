@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock
 
+import pytest
 from homeassistant.helpers import entity_registry as er
 
 from tests.components.supernotify.ha_testing import MockConfigEntry
@@ -41,7 +42,7 @@ scenarios:
 STUB_ACTIONS = ["notify.smsify", "mqtt.publish", "html5.send_message", "telegram_bot.send_message"]
 
 
-async def messaging_house(hass: HomeAssistant) -> House:
+async def messaging_house(hass: HomeAssistant, config: str = CONFIG) -> House:
     MockConfigEntry(domain="mqtt", data={}).add_to_hass(hass)
     MockConfigEntry(domain="html5", data={}).add_to_hass(hass)
     MockConfigEntry(domain="telegram_bot", data={}).add_to_hass(hass)
@@ -54,7 +55,7 @@ async def messaging_house(hass: HomeAssistant) -> House:
     for action in STUB_ACTIONS:
         domain, service = action.split(".", 1)
         hass.services.async_register(domain, service, AsyncMock())
-    house = House(users={"Bob": "bob"}, config=CONFIG, stub_actions=STUB_ACTIONS)
+    house = House(users={"Bob": "bob"}, config=config, stub_actions=STUB_ACTIONS)
     await house.setup(hass)
     return house
 
@@ -72,6 +73,37 @@ async def test_sms_to_recipient_keeps_currency_and_brackets(hass: HomeAssistant)
         """)
         (sms,) = calls(house, "notify", "smsify")
         assert sms.data == {"message": " Bill £20 (due today)", "target": ["+447979123456"]}
+    finally:
+        house.cleanup()
+
+
+@pytest.mark.parametrize(("number", "sent"), [("+44 20 7946 0958", "+442079460958"), ("72345", "72345")])
+async def test_sms_to_recipient_however_their_number_is_written(hass: HomeAssistant, number: str, sent: str) -> None:
+    """Including one that wouldn't be recognized as a phone number if it was a target on its own"""
+    house = await messaging_house(hass, CONFIG.replace("+447979123456", number))
+    try:
+        await house.call("""
+            message: Door open
+            target: person.bob
+        """)
+        (sms,) = calls(house, "notify", "smsify")
+        assert sms.data["target"] == [sent]
+    finally:
+        house.cleanup()
+
+
+async def test_sms_to_unquoted_numbers(hass: HomeAssistant) -> None:
+    house = await messaging_house(hass)
+    try:
+        await house.call("""
+            message: Door open
+            delivery:
+              sms:
+                target:
+                  - +4493932323200
+        """)
+        (sms,) = calls(house, "notify", "smsify")
+        assert sms.data["target"] == ["4493932323200"]
     finally:
         house.cleanup()
 

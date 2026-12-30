@@ -4,6 +4,8 @@ tags:
   - mobile_push
   - iOS
   - actionable_notifications
+icon: material/cellphone-message
+description: Push notifications to the Home Assistant app on iPhone, iPad, Mac and Android
 ---
 # Mobile Push Transport Adaptor
 

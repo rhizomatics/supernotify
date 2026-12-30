@@ -1,6 +1,10 @@
 # RFC 0011: Migrate Documentation
 
-2026-11-07 · Jey Burrows · Status: Partially Complete. Phase 1 done
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-11-07 | Partially Implemented |  | Phase 1 |
+
+2026-11-07 · Jey Burrows
 
 Move off the unsupported, and potentially disruptive `mkdocs`, and the no longer updated Material for Mkdocs components.
 

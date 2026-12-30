@@ -37,7 +37,7 @@ def _entry(
     outcome: str = "success",
     priority: str = "medium",
     deliveries: dict[str, Any] | None = None,
-    scenarios: Any = None,  # noqa: ANN401 - a list, or a mapping by name in older files
+    scenarios: Any = None,  # ruff: ignore[any-type] - a list, or a mapping by name in older files
 ) -> dict[str, Any]:
     return {
         "id": created.isoformat(),
@@ -221,7 +221,7 @@ async def test_action_reads_each_file_once(
     opened: list[str] = []
     real_open = builtins.open
 
-    def counting_open(file: Any, *args: Any, **kwargs: Any) -> Any:  # noqa: ANN401 - as builtins.open
+    def counting_open(file: Any, *args: Any, **kwargs: Any) -> Any:  # ruff: ignore[any-type] - as builtins.open
         if str(file).endswith(".json") and str(tmp_path) in str(file):
             opened.append(str(file))
         return real_open(file, *args, **kwargs)

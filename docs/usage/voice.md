@@ -1,3 +1,8 @@
+---
+icon: material/account-voice
+description: Speaking notifications on Alexa and other voice assistants, with recipes
+---
+
 # Voice
 
 Several voice assistants have specific support, in addition to what can be done for any Home Assistant Notify Entity.

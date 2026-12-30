@@ -1,17 +1,16 @@
+---
+description: How Supernotify works inside, its design, diagrams, schemas and classes, and tools for developing it
+---
+
 # Developer Documentation
 
-* [Concepts](concepts.md) - How a notification flows through scenarios, deliveries, targets, envelopes and transports
-* [Roadmap](../help/roadmap.md), feature and architecture [RFCs](rfcs/index.md) and [Design Principles](design_principles.md)
-* [Diagrams](./diagrams/index.md) - technical diagrams for data flow and architecture
-* [JSON Schemas](reference/schemas/index.md)
-    - Automatically generated from Home Assistant `voluptuous` Python schemas, covering both configuration and *Action* `data`
-    - Also available as plain JSON Schema documents, for example [Full_Configuration.schema.json](./schemas/json/Full_Configuration.schema.json)
-* [Classes](./reference/classes/index.md)
-    - Most important classes used inside Supernotify
-* [Transports](../reference/transports.md)
-    - Table of Transport Adaptor configuration options automatically generated from current Python code
+{{ child_pills }}
 
-Code coverage, Home Assistant integration audit data and example renders of the provided default HTML eMail template, showing how it looks for different priority levels, are in [Reference](reference/index.md).
+The configuration and *Action* `data` schemas are generated from the Home Assistant `voluptuous` ones, as
+[pages](reference/schemas/index.md) and as plain JSON Schema documents, for example
+[Full_Configuration.schema.json](./schemas/json/Full_Configuration.schema.json). The [Transports](../reference/transports.md)
+table lists each transport's options, from the current code. [Reference](reference/index.md) has quality audits, and
+example renders of the default HTML email template at each priority.
 
 ## Developer Shell
 

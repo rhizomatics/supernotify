@@ -3,6 +3,7 @@ tags:
   - developer
   - classes
 description: Core class descriptions for the registry classes of Supernotify for Home Assistant
+icon: material/database-outline
 ---
 # Registry Classes
 

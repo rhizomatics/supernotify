@@ -1,0 +1,41 @@
+# Managed by rhizomatics/hq (admin/sync-admin.sh) - edit there, not here.
+# Lints the repo's GitHub Actions workflows, shellcheck included, with the maintained fork of actionlint:
+# https://github.com/jdx/arbitre (codespell:ignore)
+# It's the CI half of the local hook (policies/project_standards.md). The file and the job keep the name actionlint,
+# so checks that name them still match. A whole workflow rather than a caller of a reusable one, so a new version
+# reaches every repo with the next sync-admin run, with no hq release.
+name: actionlint
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/**
+  # Every pull request gets it, so it can be a required check
+  pull_request:
+
+# Nothing by default; the job grants only what it needs (OpenSSF Scorecard Token-Permissions).
+permissions: {}
+
+# A newer push to a pull request cancels the run it supersedes; other runs get a group of their own.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('admin-actionlint-pr-{0}', github.event.pull_request.number) || format('admin-actionlint-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The fork's own image, which carries shellcheck and pyflakes, pinned by digest. Bump it here. By docker run, as
+      # `uses: docker://` can't start while GitHub is set to require actions pinned to a full commit SHA.
+      - name: Lint workflows
+        env:
+          IMAGE: ghcr.io/jdx/arbitre@sha256:0518eacbcb163932604cd17e6d51f10f300d9590f2795e44797a3f7088971b1b # 3.1.0 (codespell:ignore)
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" --volume "$PWD:/repo:ro" --workdir /repo
+          "$IMAGE" --profile correctness --format github

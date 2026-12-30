@@ -39,6 +39,7 @@ dev=[
     "pytest-timeout>=2.4.0,<3.0.0", # was a dependency of pytest-homeassistant-custom-component
     "pytest-asyncio",
     "pytest-aiohttp",
+    "hypothesis",
     "pytest-unordered",
     "pytest-mock",
     "pytest-xdist",
@@ -156,9 +157,9 @@ exclude = [
 extend-select = ["ANN", "PYI"]
 preview = true
 ignore=[
-    "BLE001", # Blind except
-    "SIM117",  # Multiple with statements
-    "PLW0108" # lay off the lambdas
+    "catch-exception-or-base-exception", # Blind except
+    "multiple-with-statements",  # Multiple with statements
+    "unnecessary-lambda" # lay off the lambdas
 ]
 
 [tool.ruff.lint.flake8-annotations]
@@ -166,27 +167,27 @@ allow-star-arg-any = true
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = []
-"**/{tests,docs}/*" = [
-    "ANN201",
-    "ANN204",
-    "ANN001",
-    "ARG002",
-    "ARG001",
-    "ANN202",
-    "PT004",
-    "ARG001",
-    "SIM115",
+"**/{tests,docs,e2e}/*" = [
+    "missing-return-annotation-for-public-function",
+    "missing-return-annotation-for-special-method",
+    "unannotated-parameter",
+    "unused-method-parameter",
+    "unused-function-parameter",
+    "missing-return-annotation-for-private-function",
+    "pytest-missing-fixture-name-underscore",
+    "unused-function-parameter",
+    "open-file-without-context-manager",
 ]
 "conftest.py" = [
-    "ANN201",
-    "ANN204",
-    "ANN001",
-    "ARG002",
-    "ARG001",
-    "ANN202",
-    "PT004",
-    "ARG001",
-    "SIM115",
+    "missing-return-annotation-for-public-function",
+    "missing-return-annotation-for-special-method",
+    "unannotated-parameter",
+    "unused-method-parameter",
+    "unused-function-parameter",
+    "missing-return-annotation-for-private-function",
+    "pytest-missing-fixture-name-underscore",
+    "unused-function-parameter",
+    "open-file-without-context-manager",
 ]
 
 
@@ -222,7 +223,7 @@ include = ["tests/components/supernotify/ha_testing.py"]
 import-not-found = "ignore"
 
 [tool.codespell]
-ignore-words-list = "HASS,hass,wee,alot,NotIn,datas,dof,dur,farenheit,hist,iff,ines,ist,alle,comando,lightsensor,mut,nd,pres,referer,ser,serie,te,technik,ue,uint,visability,wan,wanna,withing,astroid"
+ignore-words-list = "HASS,hass,wee,alot,NotIn,datas,dof,dur,farenheit,hist,iff,ines,ist,alle,comando,lightsensor,mut,nd,pres,referer,ser,serie,te,technik,ue,uint,visability,wan,wanna,withing,astroid,arbitre"
 # Skip binary/data files, build artifacts, and non-English markdown (locale-named files and locale dirs)
 skip = "*.csv,*.json,./.*,./site,./htmlcov,./docs/developer/diagrams,README.??.md,./README.??-??.md,./docs/??/*.md,./docs/??-??/*.md"
 quiet-level = 2
@@ -244,7 +245,7 @@ addopts = [
     "--cov-report=html",
     "--cov-report=term-missing",
     "--cov=custom_components.supernotify",
-    "--cov-fail-under=80",
+    "--cov-fail-under=95",
     "--verbosity=2",
     "--allow-hosts=127.0.0.1,127.0.1.1,localhost,::1",
     # pytest-home-assistant installs respx, whose pytest plugin it asks to be switched off

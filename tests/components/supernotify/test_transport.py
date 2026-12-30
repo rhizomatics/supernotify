@@ -67,6 +67,20 @@ def test_simplify_text_strip_urls_does_not_match_bare_scheme_like_words() -> Non
     assert uut.simplify("Attention: visit https://example.com now", strip_urls=True) == "Attention: visit now"
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Door open (http://example.org) now", "Door open now"),
+        ('Door open "https://example.org/a_b".', "Door open"),
+        ("Door open <http://example.org>", "Door open"),
+        ("Door open //[ now", "Door open //[ now"),
+        ("Door open http://[id now", "Door open now"),
+    ],
+)
+def test_simplify_text_strips_urls_in_brackets_or_malformed(text: str, expected: str) -> None:
+    assert AlexaMediaPlayerTransport(Mock()).simplify(text, strip_urls=True) == expected
+
+
 def test_simplify_text_preserves_ssml_for_spoken_transports() -> None:
     """Spoken transports pass SSML to the voice assistant, so the markup must survive."""
 

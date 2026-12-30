@@ -63,7 +63,7 @@ Assistant can do. It has no login or network service of its own.
 
 ## Known limitations
 
-These are on the [roadmap](https://supernotify.rhizomatics.org.uk/latest/developer/roadmap/#security):
+These are on the [roadmap](https://supernotify.rhizomatics.org.uk/latest/help/roadmap/#security):
 
 - Camera snapshots under the media URL are served without a login, protected only by an id in the file name
   that can't be guessed. Set an empty `media_url_prefix` to switch that off.
