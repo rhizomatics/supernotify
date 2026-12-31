@@ -24,7 +24,7 @@ Opt in per call to `supernotify.notify`. Each successful live send can create on
 | First read with automatic acknowledgment | Removed | read, acknowledged |
 | Acknowledge, dismiss or expire | Removed | acknowledged, dismissed or expired |
 
-Store current records with Home Assistant Store and schedule one timer for the earliest deadline. Restore on setup and expire overdue records. Terminal transitions remove active state and leave existing archive retention unchanged. Event subscribers can query the active set to recover after downtime. Physical presentation and automatic resolution belong to the subscriber or a Home Assistant automation.
+Store current records with Home Assistant Store and schedule one timer for the earliest deadline. Restore on setup and expire overdue records. Terminal transitions remove active state and pass the finished notification to the archive, once, where archiving is on (see [Decisions](#decisions)). Event subscribers can query the active set to recover after downtime. Physical presentation and automatic resolution belong to the subscriber or a Home Assistant automation.
 
 ## Access and compatibility
 
@@ -38,7 +38,7 @@ This prototype for issue 401 lets Supernotify own the inbox alongside its existi
 
 Agreed so far in the discussion and on the prototype. Where the proposal above differs, these stand until it's revised.
 
-* 2026-12-19: `notification_id` is always issued by Supernotify, never provided to it. `tracker_id` and `tracker_device_id` are the IDs a caller provides, for pending notifications as well as Live Activities. With no tracker given, Supernotify returns the `notification_id` for later calls. ([discussion](https://github.com/rhizomatics/supernotify/discussions/417#discussioncomment-20546815))
+* 2026-12-19: Supernotify's own `notification_id` is always issued by Supernotify, never provided to it. The `notification_id` that the [persistent transport](../../transports/persistent.md) accepts in `extra_data` is a different one, Home Assistant's own, and isn't affected. `tracker_id` and `tracker_device_id` are the IDs a caller provides, for pending notifications as well as Live Activities. With no tracker given, Supernotify returns the `notification_id` for later calls. ([discussion](https://github.com/rhizomatics/supernotify/discussions/417#discussioncomment-20546815))
 * 2026-12-19: Anyone can ask for their own pending notifications without being an administrator, which is an exception to [Principle 13](../design_principles.md). The text of a private one stays out of the lifecycle events. ([discussion](https://github.com/rhizomatics/supernotify/discussions/417#discussioncomment-20546016))
 * 2026-12-19: Administrators aren't shut out of private notifications. `enquire_archive` and `enquire_last_notification` go on showing them everything, since Principle 13 trusts them completely, and the content is in plain text on disk anyway. ([discussion](https://github.com/rhizomatics/supernotify/discussions/417#discussioncomment-20546016))
 * 2026-12-19: A shared speaker reads out household notifications only, by default, which needs no speaker recognition. ([discussion](https://github.com/rhizomatics/supernotify/discussions/417#discussioncomment-20546016))
@@ -69,5 +69,4 @@ Agreed so far in the discussion and on the prototype. Where the proposal above d
 
 * Can SQLite meet the two conditions above, and is it worth it for the few notifications in flight at once? Home Assistant's backup includes an integration's own database file, but copies it while it's in use, so Supernotify would need to pause writes with the `async_pre_backup` and `async_post_backup` hooks, as the recorder does. The design also needs to say what happens to a damaged file at startup.
 * Should installations be able to restrict household dismissal further?
-* Should the archive capture terminal outcomes in addition to retaining delivery history?
 * Should high-volume deployments have a configurable maximum number of active records? Without an expiry, records persist until cleared.
