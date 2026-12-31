@@ -2,7 +2,7 @@
 
 | Raised | Status | Closed | Implementation |
 |---|---|---|---|
-| 2026-12-18 | Draft | | Prototype in [#416](https://github.com/rhizomatics/supernotify/pull/416), not merged |
+| 2026-12-18 | Draft | | Prototype in [#416](https://github.com/rhizomatics/supernotify/pull/416), closed without merging |
 
 By [orrious](https://github.com/orrious), for [Issue 401](https://github.com/rhizomatics/supernotify/issues/401). See also the prototype's [usage and automation example](https://github.com/rhizomatics/supernotify/blob/fcdb02795eebf803d7e11ddc5a6d334c75ea079a/docs/usage/pending.md).
 
@@ -59,6 +59,11 @@ Agreed so far in the discussion and on the prototype. Where the proposal above d
 * 2026-12-25: A personal notification for several people is one notification, with a state for each person. Each sees and clears only their own, and it goes to the archive once, when it's finished for all of them. ([discussion](https://github.com/rhizomatics/supernotify/discussions/417#discussioncomment-20737070))
 * 2026-12-25: Listing pending notifications gives the number of delivery attempts and the last one for each. The full list of attempts comes only when reading one by its ID. ([discussion](https://github.com/rhizomatics/supernotify/discussions/417#discussioncomment-20737070))
 * 2026-12-25: Dismissal and expiry clear a notification from devices, as acknowledging does. Deferring leaves what's already on them. ([discussion](https://github.com/rhizomatics/supernotify/discussions/417#discussioncomment-20737070))
+* 2026-12-25: Pending state never stops a send. Sending again under the same `tracker_id` always goes out, and starts a new round for everyone it's for, including anyone who has already cleared their copy. Otherwise a repeating automation would be refused because one person had cleared theirs, and nobody would hear about it. ([comment](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-8068383368), [confirmed](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-8262765931))
+* 2026-12-25: Anyone in the household can send a pending notification, as they can any other, so a script started from a dashboard works for everyone. It needs neither an administrator nor a service account. ([comment](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-8068383368), [confirmed](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-8262765931))
+* 2026-12-25: Finished notifications go to the archive and follow its settings. There's no separate history with its own retention. ([comment](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-8068383368))
+* 2026-12-25: For AI agents, reading the text of notifications needs Diagnostic tools, as it does now. Action tools alone don't give it. This is only about the optional LLM tools: reading aloud through the built-in Assist sentences needs no AI. ([comment](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-8068383368), [confirmed](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-8262765931))
+* 2026-12-25: Pending notifications have their own lookup of who is asking, and leave `person_id_for_user_id` as it is, since snoozing uses it too. If that stopped finding a recipient who is switched off, their "silence my notifications" would silence the whole household. ([comment](https://github.com/rhizomatics/supernotify/pull/416#issuecomment-8068383368))
 
 ## Questions for review
 

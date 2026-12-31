@@ -431,6 +431,18 @@ async def test_silence_then_resume(hass: HomeAssistant) -> None:
     assert engine.context.snoozer.snoozes == {}
 
 
+async def test_silence_by_switched_off_recipient_is_only_theirs(hass: HomeAssistant) -> None:
+    """Someone whose recipient is switched off is still known, so doesn't silence the whole household"""
+    engine, _calls = await _setup(hass)
+    engine.context.people_registry.people["person.jey_burrows"].enabled = False
+
+    response = await async_respond(engine, "silence", {}, Context(user_id=JEY_USER_ID))
+
+    assert response == "Silenced your notifications until you turn them back on"
+    [snooze] = engine.context.snoozer.snoozes.values()
+    assert snooze.recipient_type == RecipientType.USER
+
+
 async def test_silence_everyone_stops_notifications(hass: HomeAssistant) -> None:
     engine, calls = await _setup(hass)
 
