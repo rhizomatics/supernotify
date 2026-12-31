@@ -1651,7 +1651,7 @@ wheels = [
 
 [[package]]
 name = "homeassistant-repl"
-version = "1.5.1"
+version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -1667,9 +1667,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d8/27/390e932e1f13904f075b01ac3e9a9977972d0ea5032379c6e65a03826f5e/homeassistant_repl-1.5.1.tar.gz", hash = "sha256:f1f20e33833c2c285c93716053de34270a72114004d0dc8c7d95fed849ba8c66", size = 96335, upload-time = "2026-12-29T15:21:34.082Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/35/5e/4325b406fdc1f7c562bd3ffa1ac625ba6c61a0e690f81c1fc3f2d60df96b/homeassistant_repl-1.7.0.tar.gz", hash = "sha256:33c19bda3255ff1b2d9e39babdc975a3401a4d12f36b02a5a8a7eab06a34b2d0", size = 132785, upload-time = "2026-12-31T18:50:06.016Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/20/45/c08706ef77474baa365b509828a65e57ec3c81780c7fa0cf4952a29a66b8/homeassistant_repl-1.5.1-py3-none-any.whl", hash = "sha256:9a99b6bdaca2022576057bced499998c13b4b57f151cb45a5e403f26fd4590ca", size = 104856, upload-time = "2026-12-29T15:21:32.564Z" },
+    { url = "https://files.pythonhosted.org/packages/83/f8/9e40a2591ccb8a4cb95a82f474c115ca7943174c2630bfa5fce81f45dc74/homeassistant_repl-1.7.0-py3-none-any.whl", hash = "sha256:0d68990cff2685a917dd2bfea3e8c6c40d05e01cb25bce3d0e6246f5ada7f31d", size = 144542, upload-time = "2026-12-31T18:50:04.487Z" },
 ]
 
 [[package]]
@@ -4334,7 +4334,7 @@ dev = [
     { name = "ha-ffmpeg" },
     { name = "hassil" },
     { name = "homeassistant-repl", version = "1.4.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.14.4'" },
-    { name = "homeassistant-repl", version = "1.5.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.14.4'" },
+    { name = "homeassistant-repl", version = "1.7.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.14.4'" },
     { name = "hypothesis" },
     { name = "icdiff" },
     { name = "mutagen" },

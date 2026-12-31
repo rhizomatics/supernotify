@@ -42,6 +42,15 @@ The whole of it is also available as a single Markdown file for AI agents, at [l
 
 For a development instance with `ha_repl_server` already installed, start the [Preview Environment](preview.md).
 
+If you have no development Home Assistant, `ha-repl` can start a throwaway one on your own machine, with demo devices and this checkout's Supernotify in it:
+
+```bash
+ha-repl scratch start --component custom_components/supernotify
+ha-repl --server scratch live
+```
+
+Supernotify still has to be added to it, from the address and login that `ha-repl scratch status` gives. `ha-repl scratch restart` picks up changed code, and it deletes itself after 4 hours. See [Scratch Home Assistant](https://homeassistant-repl.rhizomatics.org.uk/usage/scratch/).
+
 The last step is needed because the plugin is code that runs at the start of every session, so `ha-repl` ignores a repository's `.ha-repl` directory until it has been approved. The approval is for the files as they were at the time, so it has to be given again whenever the plugin changes, including after pulling a change to it. Until then `ha-repl` starts with a warning and without the Supernotify variables.
 
 ## What the Plugin Offers
@@ -106,16 +115,9 @@ PY
 
 Objects stay inside Home Assistant and only plain data comes back - strings, numbers, lists and dicts - so shape the last expression that way. Anything else is returned as its `repr()`.
 
-### With Claude Code
+### With a Coding Agent
 
-The `ha-repl` project publishes a Claude Code plugin in the [Rhizomatics plugin marketplace](https://github.com/rhizomatics/agent-plugins), with a skill that teaches the agent to use `exec` mode:
-
-```bash
-claude plugin marketplace add rhizomatics/agent-plugins
-claude plugin install homeassistant-repl@rhizomatics
-```
-
-Installing it for other agents is covered under [Agent Skill](https://homeassistant-repl.rhizomatics.org.uk/modes/exec_mode/#agent-skill) in the `ha-repl` documentation.
+The `ha-repl` skill teaches a coding agent to use `exec` mode. [Agent Skill](https://homeassistant-repl.rhizomatics.org.uk/usage/modes/exec_mode/#agent-skill) in the `ha-repl` documentation says how to install it in Claude Code, OpenCode, OpenChamber, pi and others.
 
 With that installed and this repository trusted, the agent can be asked to check something against the running instance and has the same Supernotify variables to do it with. It will not run `ha-repl trust` itself, since that approves code to run.
 
