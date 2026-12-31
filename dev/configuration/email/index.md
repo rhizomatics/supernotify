@@ -14,7 +14,7 @@ There are several ways of supplying targets:
 
 ### Built-into the SMTP Notify configuration
 
-The `recipient` field is a mandatory field. Not recommended, other than as a back-up address if no other target provided.
+The SMTP integration needs at least one recipient. Not recommended, other than as a back-up address if no other target provided.
 
 ### Supernotify Delivery
 
@@ -61,24 +61,24 @@ Out of the box, there's support in Home Assistant for [Google Mail Integration](
 
 ### Amazon Simple Email Service
 
-In this example, the username and password live separately in the `secrets.yaml` file, see [Storing Secrets](https://www.home-assistant.io/docs/configuration/secrets/) for more on that.
-
 [Amazon SES](https://aws.amazon.com/ses/) is a cheap and easy to use service, with the overhead of having to set up an Amazon AWS service if you don't have one already. The free tier saves money for new AWS accounts, although you can send 1000 emails for $0.10 USD so it doesn't save all that much ( more if you send attachments like images, though only $0.12 USD per Gb at 2025 prices.)
 
-SMTP config
+Add the [SMTP integration](https://www.home-assistant.io/integrations/smtp/) under *Settings → Devices & services → Add integration*, with these settings:
 
-```yaml
-- name: email
-  platform: smtp
-  port: 587
-  timeout: 30
-  encryption: starttls
-  sender: hass@myhouse.org
-  recipient: admin@myhouse.org
-  server: email-smtp.eu-west-2.amazonaws.com
-  username: !secret aws_smtp_key
-  password: !secret aws_smtp_secret
-```
+| Setting             | Value                                                     |
+| ------------------- | --------------------------------------------------------- |
+| Sender email        | An address verified in SES, such as `hass@myhouse.org`    |
+| Host                | `email-smtp.eu-west-2.amazonaws.com`, for your AWS region |
+| Port                | `587`                                                     |
+| Connection security | `STARTTLS`                                                |
+| Username            | Your SES SMTP user name                                   |
+| Password            | Your SES SMTP password                                    |
+
+Then add at least one recipient, such as `admin@myhouse.org`.
+
+Note
+
+From Home Assistant 2027.1, SMTP can only be set up from the UI, and a `platform: smtp` entry under `notify:` in YAML is ignored.
 
 Amazon have more help on how to get their SMTP set up at [Set up email sending with Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/send-email.html)
 
