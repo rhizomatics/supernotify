@@ -42,6 +42,8 @@ A Home Assistant integration for unified, simplified and powerful notifications.
   with `ha_repl_server` installed (`docs/developer/preview.md`). The repo's `.ha-repl` plugin puts `engine`,
   `deliveries`, `scenarios`, `people` and `archive` at the prompt once the user has run `ha-repl trust`
   (`docs/developer/ha_repl.md`).
+- Before opening a pull request that changes what users see, configure or rely on, have a fresh subagent review the branch, as
+  [Design](https://hq.rhizomatics.org.uk/policies/design/#before-opening-one) says. On trial here and in HQ since 2026-12-31.
 
 ### Translations
 
