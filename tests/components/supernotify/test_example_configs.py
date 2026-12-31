@@ -20,6 +20,7 @@ from custom_components.supernotify.const import (
     CONF_DELIVERY,
     CONF_INCLUSION,
     CONF_NOTIFY,
+    CONF_SELECTION,
     CONF_TRANSPORT,
     INCLUSION_DEFAULT,
     INCLUSION_EXPLICIT,
@@ -115,7 +116,8 @@ async def test_example_yaml_config(hass: HomeAssistant, config_name: str) -> Non
             inherited_inclusion = (
                 [INCLUSION_DEFAULT] if dc[CONF_TRANSPORT] in DEFAULT_INCLUSION_TRANSPORTS else [INCLUSION_EXPLICIT]
             )
-            if INCLUSION_DEFAULT in dc.get(CONF_INCLUSION, inherited_inclusion):
+            # the deprecated key is still in the examples, and from HA 2027.1 validation leaves it in this config
+            if INCLUSION_DEFAULT in dc.get(CONF_INCLUSION, dc.get(CONF_SELECTION, inherited_inclusion)):
                 expected.setdefault(dc[CONF_TRANSPORT], [])
                 expected[dc[CONF_TRANSPORT]].append(d)
                 if dc[CONF_TRANSPORT] not in expected[dc[CONF_TRANSPORT]]:
