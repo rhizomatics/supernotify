@@ -15,7 +15,6 @@ on:
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/workflows/admin-*.yml"
       - ".pre-commit-config.yaml"
-      - "prelint.json"
   # deploy.yml runs this on main before publishing, and the release workflow on the tag before building
   workflow_call:
 
