@@ -145,7 +145,7 @@ rather than used. HTML goes in `message_html`, see [Pre-generated HTML](#pre-gen
 
 By default, Supernotify uses its own SMTP connection rather than the Home Assistant one. The Home Assistant SMTP integration is moving to recipients set up one by one as notify entities, rather than any address given at the time, and its notify action has no e-mail priority.
 
-If you already have the SMTP integration installed, Supernotify can reuse the connection details automatically if it was set up from the UI (but not if its defined in YAML). Or you can skip that altogether and use the `connection` section of the Supernotify transport to define it directly.
+If you already have the SMTP integration installed, Supernotify can reuse the connection details automatically if it was set up from the UI (but not if it's defined in YAML, which Home Assistant ignores from 2027.1). Or you can skip that altogether and use the `connection` section of the Supernotify transport to define it directly.
 
 If you really want to use only the native Home Assistant integration, then override the defaults using `mode: ha_smtp` in the `options` section of a delivery or transport, see section below on configuring.
 
@@ -245,7 +245,7 @@ In addition, all of the other `email` options are available, such as for tuning 
 
 ### Reusing the Home Assistant SMTP Integration Configuration
 
-If no `connection` block is configured, this transport falls back to the connection details (server, port, encryption, username, password, `verify_ssl`, sender, sender name) from a configured [SMTP Integration](https://www.home-assistant.io/integrations/smtp/) config entry, so you don't have to duplicate credentials. This only applies to ConfigFlow (UI) based SMTP integration setups, not the legacy YAML `platform: smtp` style. Omit `connection` entirely to use this.
+If no `connection` block is configured, this transport falls back to the connection details (server, port, encryption, username, password, `verify_ssl`, sender, sender name) from a configured [SMTP Integration](https://www.home-assistant.io/integrations/smtp/) config entry, so you don't have to duplicate credentials. This only applies to ConfigFlow (UI) based SMTP integration setups, not the legacy YAML `platform: smtp` style, which Home Assistant ignores from 2027.1. Omit `connection` entirely to use this.
 
 Where the Home Assistant SMTP integration isn't set up, the connection is taken in the same way from the
 custom [Email Notifier](https://github.com/microteq/email_notifier) integration, or its fork by
