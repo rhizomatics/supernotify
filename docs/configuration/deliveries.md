@@ -21,7 +21,7 @@ A Delivery gets configured automatically for every usable [transport](../transpo
 
 For example, if there is an [SMTP Integration](https://www.home-assistant.io/integrations/smtp/) an `email` Delivery will be set up, with the SMTP `action`.
 
-Whether a standard delivery counts as `default` (auto-selected) or `explicit` (only fires when named) depends on whether its transport can definitively claim something in the notification. `email`, `sms`, `mobile_push`, `discord`, `matrix`, `mqtt`, `telegram`, `html5`, `alexa_devices`, `webostv` and the generic notify-entity delivery are all `default`: each has its own dedicated target category (an email address, a phone number, a `discord_channel:`/`matrix_room:`/`topic:`/`telegram_chat_id:`-qualified value, a matching `notify.*` entity, an LG TV's `media_player` entity), so they only actually fire once a notification's target or an available recipient's own details give them something to claim - a bare `message`, with nothing for any of them to match, reaches none of them. Transports without a dedicated category of their own - `kodi`, `tts`, the generic `media` transport, `alexa_media_player`, `chime`, `persistent`, `generic`, `ntfy`, `gotify`, `lametric`, `pushover` - stay `explicit` always, since there's no way to tell from the target alone that a notification was meant for them (a bare `media_player.x` entity, for instance, doesn't say whether the intent was an image, a sound, speech, or Kodi's own playback).
+Whether a standard delivery counts as `default` (auto-selected) or `explicit` (only fires when named) depends on whether its transport can definitively claim something in the notification. `email`, `sms`, `mobile_push`, `discord`, `matrix`, `mqtt`, `telegram`, `html5`, `alexa_devices`, `ntfy`, `lametric`, `webostv` and the generic notify-entity delivery are all `default`: each has its own dedicated target category (an email address, a phone number, a `discord_channel:`/`matrix_room:`/`topic:`/`telegram_chat_id:`-qualified value, a matching `notify.*` entity, such as the one the ntfy integration makes for each topic or LaMetric for each display, an LG TV's `media_player` entity), so they only actually fire once a notification's target or an available recipient's own details give them something to claim - a bare `message`, with nothing for any of them to match, reaches none of them. Transports without a dedicated category of their own - `kodi`, `tts`, the generic `media` transport, `alexa_media_player`, `chime`, `persistent`, `generic`, `gotify`, `pushover` - stay `explicit` always, since there's no way to tell from the target alone that a notification was meant for them (a bare `media_player.x` entity, for instance, doesn't say whether the intent was an image, a sound, speech, or Kodi's own playback).
 
 In any case, the `inclusion` key can be used, either in the Transport or Delivery configuration, to override any of the automatic choices. See [Delivery Inclusion](#delivery-inclusion) for more on how that works.
 
@@ -32,7 +32,7 @@ You may want to create multiple Deliveries for the same channel, for example a p
 
 Or more simply, you can customize the standard delivery created for each transport, here's an example, which refines the standard `sms` delivery, created because the home already has a working SMS integration, and switches on the delivery only if notification priority is critical or high
 
-If the conditions were more complex than this, a `condition` block could be applied.
+If the conditions were more complex than this, a `conditions` block could be applied.
 
 ```yaml title="Customizing Standard Delivery"
 delivery:
@@ -166,7 +166,7 @@ A list of `inclusion` options controls how deliveries are included, each deliver
 | `default`           | Y       | Use this delivery for every notification if there are targets and its not overridden         |
 | `scenario`          | N       | Only use this delivery if a scenario enables it                                              |
 | `explicit`          | N       | Only use this delivery if a notification asks for it, or a scenario enables it               |
-| `fallback`          | N       | Use this delivery only if no other delivery was selected                                     |
+| `fallback`          | N       | Use this delivery only if nothing else was delivered and nothing failed                      |
 | `fallback_on_error` | N       | Use this delivery if no other delivery was successful and at least one of them had errors    |
 
 `explicit` and `scenario` work the same way when a notification is sent. The difference is in the `supernotify.notify` action editor, whose **Delivery** list offers `default` and `explicit` deliveries, but not ones only a scenario, or a fallback, should use.
@@ -279,7 +279,7 @@ An `area_id`, `floor_id` or `label_id` target counts by what's in it, so targeti
 
 ### Delivery Control
 
-A delivery without its own `inclusion` takes its transport's, which is `default` for email, SMS, mobile push, notify entities, Alexa Devices, HTML5, Discord, Matrix, MQTT and Telegram, and `explicit` for the rest - see [Standard Delivery](#standard-delivery) above for why. These are `default` despite some of their targets (a channel/user ID, a room ID/alias, a topic, a chat ID) being opaque values, because each has its own dedicated target category (`discord_channel`/`matrix_room`/`topic`/`telegram_chat_id`) no other transport uses - a target explicitly qualified with one reaches its delivery automatically, and the delivery is simply skipped otherwise. MQTT's topic can also come from a `data:` keyword instead of a target - unlike Discord/Matrix/Telegram, that alone wouldn't tell it whether a given notification is even relevant - so its standard delivery only counts as truly asked-for, and allowed to rely on a `data:`-only topic, when the call names `mqtt` explicitly; swept in implicitly with no `topic:` target, it's simply skipped instead of attempting every notification. See [Suppression Reasons](../developer/concepts.md#suppression-reasons) and the [Target-Driven Implicit Selection roadmap item](../help/roadmap.md) for the fuller picture. To give every delivery the same default instead, go to **Settings** > **Devices & services** > **Supernotify** > **Configure** >
+A delivery without its own `inclusion` takes its transport's, which is `default` for email, SMS, mobile push, notify entities, Alexa Devices, HTML5, Discord, Matrix, MQTT, Telegram, ntfy, LaMetric and LG webOS TV, and `explicit` for the rest - see [Standard Delivery](#standard-delivery) above for why. These are `default` despite some of their targets (a channel/user ID, a room ID/alias, a topic, a chat ID) being opaque values, because each has its own dedicated target category (`discord_channel`/`matrix_room`/`topic`/`telegram_chat_id`) no other transport uses - a target explicitly qualified with one reaches its delivery automatically, and the delivery is simply skipped otherwise. MQTT's topic can also come from a `data:` keyword instead of a target - unlike Discord/Matrix/Telegram, that alone wouldn't tell it whether a given notification is even relevant - so its standard delivery only counts as truly asked-for, and allowed to rely on a `data:`-only topic, when the call names `mqtt` explicitly; swept in implicitly with no `topic:` target, it's simply skipped instead of attempting every notification. See [Suppression Reasons](../developer/concepts.md#suppression-reasons) and the [Target-Driven Implicit Selection roadmap item](../help/roadmap.md) for the fuller picture. To give every delivery the same default instead, go to **Settings** > **Devices & services** > **Supernotify** > **Configure** >
 **Delivery Control** and set **Default inclusion**. A transport's own `delivery_defaults` in YAML still override it, as does a delivery's own `inclusion`.
 
 The same page has **Spoken delivery occupancy**, a default `occupancy` for spoken deliveries, such as Alexa and TTS announcements, for example `only_in` so a spoken delivery only happens when someone's home. For a delivery with its own fixed target - the Alexa Devices `_announce_all`/`_speak_all` deliveries, for example - `occupancy` decides whether the whole delivery fires at all, since there's no per-recipient list for it to narrow; for a delivery that resolves its targets from recipients, it also narrows which recipients it reaches, same as for any other delivery. Recipients without a Person are never in or out, so `only_in` and `only_out` always leave them out - see [Users without Person entries](people.md#users-without-person-entries). Left as *Not controlled*, and *Each transport's own default* for inclusion, nothing changes.
@@ -389,8 +389,6 @@ delivery:
               include:
                 - media_player\.chime_[A-Za-z0-9_]+
                 - mqtt\.siren_[A-Za-z0-9_]+
-            # don't deliver to a target already notified in this action
-            unique_targets: true
         # bunch of data that only makes sense to the transport
         data:
             noise_level: scarey
@@ -398,10 +396,10 @@ delivery:
         # standard targets to use
         target:
             entity_id:
-                switch.hall_light
-                switch.garage_buzzer
+                - switch.hall_light
+                - switch.garage_buzzer
             person_id:
-                person.joe_bob
+                - person.joe_bob
         # use these targets always, whether or not the notification has explicit targets
         target_usage: merge_always
         # if there's no targets don't notify ( which always happen anyway because of the merge targets above )
@@ -426,8 +424,8 @@ delivery:
                 - mon
                 - wed
                 - fri
-        # Send this delivery last ( this has affect on unique selection choice, so another delivery might hit a target first)
-        selection_rank: last
+        # Send this delivery last - FIRST, ANY (the usual) or LAST, in capitals ( this has affect on unique selection choice, so another delivery might hit a target first)
+        selection_rank: LAST
         # fix the message and title, ignoring what's sent on notification
         message: ALERT!
         title: Overridden title

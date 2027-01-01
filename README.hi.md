@@ -44,7 +44,7 @@ Supernotify का एक ही लक्ष्य है — **न्यून
 
 ## वितरण
 
-Supernotify [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace) में उपलब्ध एक कस्टम घटक है, और Home Assistant 2026.11 से पहले [Home Assistant Community Shop](https://hacs.xyz) (**HACS**) के माध्यम से। यह [Apache 2.0 लाइसेंस](https://www.apache.org/licenses/LICENSE-2.0) के तहत मुफ्त और ओपन सोर्स है।
+Supernotify [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace) में उपलब्ध एक कस्टम घटक है, और Home Assistant 2026.11 से पहले [Home Assistant Community Store](https://hacs.xyz) (**HACS**) के माध्यम से। यह [Apache 2.0 लाइसेंस](https://www.apache.org/licenses/LICENSE-2.0) के तहत मुफ्त और ओपन सोर्स है।
 
 ## दस्तावेज़ीकरण
 

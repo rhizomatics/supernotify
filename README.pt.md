@@ -44,7 +44,7 @@ Apenas com a configuração da interface, comece as notificações push móveis 
 
 ## Distribuição
 
-Supernotify é um componente personalizado disponível no [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace), ou através do [Home Assistant Community Shop](https://hacs.xyz) (**HACS**) antes do Home Assistant 2026.11. É gratuito e de código aberto sob a [licença Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+Supernotify é um componente personalizado disponível no [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace), ou através do [Home Assistant Community Store](https://hacs.xyz) (**HACS**) antes do Home Assistant 2026.11. É gratuito e de código aberto sob a [licença Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
 ## Documentação
 
