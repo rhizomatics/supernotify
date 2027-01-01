@@ -11,7 +11,7 @@ icon: material/play-box-outline
 # Actions
 
 !!! note
-Until 2025, *Actions* were known as **Services** in Home Assistant, and that is still commonly used. In this documentation, the new term 'Action' is always used. To avoid ambiguity, when the quite different actions in Actionable Notifications are referred to, it is always as "Mobile Actions"
+    Until 2025, *Actions* were known as **Services** in Home Assistant, and that is still commonly used. In this documentation, the new term 'Action' is always used. To avoid ambiguity, when the quite different actions in Actionable Notifications are referred to, it is always as "Mobile Actions"
 
 Most of the actions are also usable via [Supernotify Cards](https://github.com/lollox80/supernotify-cards) which provides a rich UI for them.
 
@@ -27,8 +27,9 @@ To use any of these, prefix with `supernotify.`. Try them out via [Tools](https:
 | `enquire_configuration`          | Retrieve the current config as YAML, merging any advanced YAML config with the Home Assistant UI managed config |
 | `enquire_deliveries_by_scenario` | List the deliveries which will be used per configured scenario                                                       |
 | `enquire_last_notification`      | Show the details, including debug info, for the last handled notification                                            |
-| `enquire_implicit_deliveries`   | List all the configured default delivieries                                                                          |
+| `enquire_implicit_deliveries`    | List all the configured default deliveries                                                                           |
 | `enquire_occupancy`              | List all the recipients by whether in or out                                                                         |
+| `enquire_recipients`             | List all the configured recipients, including those discovered automatically                                         |
 | `enquire_scenarios`              | List all the configured scenarios                                                                                    |
 | `enquire_snoozes`                | List all the active snoozes                                                                                          |
 | `refresh_entities`               | Re-publish the current state of every SuperNotify entity                                                             |
@@ -46,8 +47,8 @@ To use any of these, prefix with `supernotify.`. Try them out via [Tools](https:
 | `live_status`                    | What Supernotify holds for live activities under way or recently closed                                              |
 
 !!! note "Administrators only"
-    `enquire_configuration`, `enquire_archive`, `enquire_last_notification`, `reload`, `reset_overrides`,
-    `purge_archive`, `purge_media` and `clear_snoozes` can only be called by an administrator, or by an
+    `enquire_configuration`, `enquire_archive`, `enquire_last_notification`, `live_status`, `reload`,
+    `reset_overrides`, `purge_archive`, `purge_media` and `clear_snoozes` can only be called by an administrator, or by an
     automation or script. Home Assistant otherwise lets any user call any action, and these give back
     configuration and the content of notifications, or remove things. Passwords, tokens and API keys are
     left out of what they give back.

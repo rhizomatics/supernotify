@@ -98,6 +98,23 @@ reaches Supernotify unrendered, such as from AppDaemon or a `{% raw %}` block, i
 
 **Fix**: switch on `refresh`, see [Entities](../usage/entities.md#how-entities-update) and [Scenarios](../configuration/scenarios.md).
 
+### A delivery's fallback isn't used
+
+**Symptom**: a notification goes by a delivery that can't show all of it, such as Pushover with action buttons, and
+the delivery named in its `fallback:` isn't used instead. Or a delivery with `inclusion: fallback` is sent every time.
+
+**Cause**: deliveries are chosen by the target, not by what the notification contains. A delivery that can't show
+something, such as buttons, sends the rest and leaves that part out. Its `fallback:` list is only tried when it fails
+and sends nothing, or isn't confirmed as received when it asks for [tracking](../configuration/deliveries.md#tracking), so it isn't needed when the delivery accepted the message. A delivery with `inclusion: fallback` is
+only added when nothing else was delivered and nothing failed, but naming it in a scenario's or the call's `delivery`
+selects it like any other delivery.
+
+**Fix**: to send buttons only where they work, use a scenario, as in
+[Send Buttons Only Where They Work](../recipes/buttons_where_supported.md), or name the delivery in the call's
+`delivery`. For a last resort, leave the fallback delivery out of the scenario, or give it its own `occupancy` or
+`conditions`. See [Fallback for one delivery](../configuration/deliveries.md#fallback-for-one-delivery) and
+[Delivery Inclusion](../configuration/deliveries.md#delivery-inclusion).
+
 ## Options
 
 - [AI Agents](./ai_help.md) can give very good help these days, even the free one built into [Google Search](./ai_help.md#google-and-ai-assisted-help).

@@ -122,7 +122,7 @@ A *Target Category* name is prefixed onto the target, for example `topic:my_topi
             - notify.alexa_kitchen_announce
 ```
 
-Only target categories work as prefixes. Transport and delivery names only work as [mapping](#category-mapping) keys.
+Only the target categories listed above work as prefixes. A made-up category, such as `slack_channel` for a [Generic](../transports/generic.md#selecting-targets) delivery, and transport and delivery names, only work as [mapping](#category-mapping) keys.
 
 In the Home Assistant Actions UI, the **Custom Targets** section can be used to add in anything you like. This is in addition to the regular targets, so for things like `notify` entities, it's easier using that selector, or choosing them by area, floor or label.
 

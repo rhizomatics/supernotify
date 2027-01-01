@@ -39,7 +39,7 @@ Avoid even setting up automations using [Appliance Auto Notify](https://applianc
 
 Use the [Supernotify Cards](https://github.com/lollox80/supernotify-cards) for elegant [dashboard](https://supernotify.rhizomatics.org.uk/latest/configuration/dashboard/) integration, such as these usage statistics below. And with advanced YAML configuration, the possibilities are endless.
 
-![Stats using the companion app Supernoftify Cards](https://supernotify.rhizomatics.org.uk/latest/assets/images/supernotify_stats_card.png){width=300, align=right}
+![Usage statistics card from the companion Supernotify Cards](https://supernotify.rhizomatics.org.uk/latest/assets/images/supernotify_stats_card.png){width=300, align=right}
 
 This keeps automations, scripts, AppDaemon apps etc simple and easy to maintain, with all the detail and rules managed all in one place, with lots of support to make even complicated preferences easy to manage. The smallest notification possible - only a message defined - can be enough to trigger everything you need to keep everyone informed. Change e-mail addresses in one place, and let Supernotify handle finding which Mobile Apps to use.
 
@@ -47,13 +47,13 @@ This keeps automations, scripts, AppDaemon apps etc simple and easy to maintain,
 
 ## Distribution
 
-Supernotify is a custom component available from the [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace), or the [Home Assistant Community Shop](https://hacs.xyz) (**HACS**) before Home Assistant 2026.11. It's free and open sourced under the [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0).
+Supernotify is a custom component available from the [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace), or the [Home Assistant Community Store](https://hacs.xyz) (**HACS**) before Home Assistant 2026.11. It's free and open sourced under the [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0).
 
 ## Documentation
 
-All you need to get running quickly is at [Getting Started](https://supernotify.rhizomatics.org.uk/getting_started/).
+All you need to get running quickly is at [Quick Start](https://supernotify.rhizomatics.org.uk/latest/quick_start/).
 
-To learn more of what it can do for you, check the [core concepts](https://supernotify.rhizomatics.org.uk/concepts/), and the available [transport adaptors](https://supernotify.rhizomatics.org.uk/transports/). [Notifying](https://supernotify.rhizomatics.org.uk/usage/notifying/) shows how to call Supernotify from automations or the Developer Tools action page.
+To learn more of what it can do for you, check the [core concepts](https://supernotify.rhizomatics.org.uk/latest/quick_start/basic_concepts/), and the available [transport adaptors](https://supernotify.rhizomatics.org.uk/transports/). [Notifying](https://supernotify.rhizomatics.org.uk/usage/notifying/) shows how to call Supernotify from automations or the Developer Tools action page.
 
 There are lots of [recipes](https://supernotify.rhizomatics.org.uk/recipes/) with sample config snippets to give you some more ideas, or browse by [tags](https://supernotify.rhizomatics.org.uk/tags/).
 
@@ -88,7 +88,7 @@ Translations for the Home Assistant UI are available for Dutch, English, French,
     * People are auto-configured along with their mobile apps based on existing Home Assistant configuration
     * See [People](https://supernotify.rhizomatics.org.uk/configuration/people/) for more info
 * Easy **HTML email templates**
-    * Standard HomeAssistant Jinja2, defined in YAML config, action calls or as stand-alone files in the `config` director
+    * Standard HomeAssistant Jinja2, defined in YAML config, action calls or as stand-alone files in the `config` directory
     * Default general template supplied
 * **Home Assistant App**
     * [Supernotify Cards](https://github.com/lollox80/supernotify-cards) has cards for controlling deliveries, sending out messages, testing configuration and more

@@ -44,7 +44,7 @@ UI設定だけで、モバイルアプリ名を設定することなく、家全
 
 ## 配布
 
-Supernotifyは[Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace)で利用可能なカスタムコンポーネントです（Home Assistant 2026.11より前はHACS（[Home Assistant Community Shop](https://hacs.xyz)）経由）。[Apache 2.0ライセンス](https://www.apache.org/licenses/LICENSE-2.0)のもと、無料・オープンソースで提供されています。
+Supernotifyは[Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace)で利用可能なカスタムコンポーネントです（Home Assistant 2026.11より前はHACS（[Home Assistant Community Store](https://hacs.xyz)）経由）。[Apache 2.0ライセンス](https://www.apache.org/licenses/LICENSE-2.0)のもと、無料・オープンソースで提供されています。
 
 ## ドキュメント
 

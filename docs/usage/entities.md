@@ -11,8 +11,9 @@ icon: material/shape-outline
 ---
 # Entities
 
-Supernotify adds these entities to Home Assistant. Apart from the recipients' notify entities, they all
-belong to a single *SuperNotify* device, on the integration's page. Supernotify is a service, not a
+Supernotify adds these entities to Home Assistant. The scenario entities, the binary sensors, the sensors and the button
+belong to the *SuperNotify* device. Each transport has a service device of its own, with its switch and its deliveries' switches,
+listed under the transport on the integration's page, and each recipient's switch and notify entity are listed under that recipient. Supernotify is a service, not a
 device integration, so the same entities are available whatever phones, speakers or other devices
 notifications go to.
 
