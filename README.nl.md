@@ -44,7 +44,7 @@ Met alleen de UI-configuratie start u direct met mobiele pushmeldingen naar iede
 
 ## Distributie
 
-Supernotify is een aangepast component beschikbaar in de [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace), of via de [Home Assistant Community Shop](https://hacs.xyz) (**HACS**) vóór Home Assistant 2026.11. Het is gratis en open source onder de [Apache 2.0-licentie](https://www.apache.org/licenses/LICENSE-2.0).
+Supernotify is een aangepast component beschikbaar in de [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace), of via de [Home Assistant Community Store](https://hacs.xyz) (**HACS**) vóór Home Assistant 2026.11. Het is gratis en open source onder de [Apache 2.0-licentie](https://www.apache.org/licenses/LICENSE-2.0).
 
 ## Documentatie
 

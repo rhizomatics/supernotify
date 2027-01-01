@@ -267,8 +267,13 @@ html_email:
   target: assistant@myhome.net
 slack:
   enabled: true
-  target: slack_channel:A20H2AN55DX
+  target:
+    slack_channel: A20H2AN55DX
 ```
+
+A made-up category like `slack_channel` needs this mapping form. Only the
+[target categories](../usage/targets.md#category-prefixes) Supernotify knows, such as `telegram_chat_id`, work as a
+`category:value` prefix.
 
 A delivery left out isn't changed for the recipient, and emptying the field removes all the changes.
 
@@ -294,7 +299,8 @@ Then change Jane's recipient, and under **Advanced - Delivery Overrides** set **
 ```yaml
 slack:
   enabled: true
-  target: slack_channel:A20H2AN55DX
+  target:
+    slack_channel: A20H2AN55DX
 ```
 
 leaving out `enabled` if the slack delivery is usually enabled for everyone.
