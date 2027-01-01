@@ -160,7 +160,7 @@ alert:
       - its_raining_again
 ```
 
-See the [Rain Alert Recipe](../recipes/rain_alert.md) for the two together.
+See the [Rain Alert Recipe](../recipes/rain_alert.md) for the two together, and [A Separate Notify Target for Alerts](../recipes/alert_notify_target.md) for using one from any integration.
 
 ## Overriding Delivery Selection and Configuration
 
