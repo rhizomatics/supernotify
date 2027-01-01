@@ -11,6 +11,8 @@ description: Install Supernotify for Home Assistant from the Marketplace, or HAC
 
 # Installation
 
+Supernotify needs Home Assistant 2026.8 or later.
+
 ## Install from the Marketplace
 
 From Home Assistant 2026.11, go to **Settings → Marketplace**, search for **Supernotify** and open it, or go straight there with this button:

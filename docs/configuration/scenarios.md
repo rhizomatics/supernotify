@@ -72,8 +72,8 @@ more_attention:
 ```
 
 In this example, selecting the scenario by name in a notification call switches on
-a set of delivery transports, which saves repetitive declaration in many notification calls. Delivery
-Selection is made `implicit` so not switching off any other deliveries that would have applied.
+a set of deliveries, which saves repetitive declaration in many notification calls. A scenario adds to the
+deliveries the notification would have had, so it doesn't switch off any others that would have applied.
 
 ```yaml
 scenarios:
@@ -160,7 +160,7 @@ alert:
       - its_raining_again
 ```
 
-See the [Rain Alert Recipe](../recipes/rain_alert.md) for the two together.
+See the [Rain Alert Recipe](../recipes/rain_alert.md) for the two together, and [A Separate Notify Target for Alerts](../recipes/alert_notify_target.md) for using one from any integration.
 
 ## Overriding Delivery Selection and Configuration
 
@@ -168,7 +168,7 @@ Each delivery section within scenario has an `enabled` value, which defaults to 
 
 * `true` - This delivery will be enabled even if it is not an implicit delivery
 * `false` - This delivery will be disabled, whether it is an implicit one, or selected by another scenario
-* *Empty* - The delivery configuration will only be used to override the definition of a delivery that has already been selected, and if not, will be ignored when the scenario applied. Especially useful with [Wildcard Deliveries].
+* *Empty* - The delivery configuration will only be used to override the definition of a delivery that has already been selected, and if not, will be ignored when the scenario applied. Especially useful with [Wildcard Deliveries](#wildcard-deliveries).
 
 If two active scenarios disagree on the same delivery, `false` always wins over any number of scenarios saying `true` - see [When Scenarios Disagree](../usage/notifying.md#when-scenarios-disagree) for the full explanation and the one way to override it.
 
@@ -230,10 +230,13 @@ The templates are regular HomeAssistant `jinja2`, and have the same context vari
   scenarios:
     emotional:
       delivery:
-        alexa:
+        alexa_devices_speak_all:
           data:
-            title_template: '<amazon:emotion name="excited" intensity="medium">{{notification_message}}</amazon:emotion>'
+            message_template: '<amazon:emotion name="excited" intensity="medium">{{notification_message}}</amazon:emotion>'
 ```
+
+`message_template` gets the message so far as `notification_message`, and `title_template` the title so far as
+`notification_title`.
 
 ## Using Scenarios to Suppress Notifications
 
@@ -301,7 +304,7 @@ This is separate from whether the scenario itself is enabled, which is what the 
 
 Scenarios with conditions have `binary_sensor` that are read-only: writing its state does not enable or disable the scenario. Scenarios without conditions can be externally controlled by your own automations, dashboard toggles etc and have read/write binary sensors. This can be useful if the condition would be too complex to write in Home Assistant conditions logic.
 
-Manual control of scenarios via `binary_sensor` only affects which ones get automatically selected for deliveries. If a delivery declares `apply_scenarios`, then those scenarios will be selected regardless of manual setting.
+Manual control of scenarios via `binary_sensor` only affects which ones get automatically selected for deliveries. If a notification names scenarios in `apply_scenarios`, then those scenarios will be selected regardless of manual setting.
 
 ### Live Scenarios
 
@@ -321,7 +324,7 @@ An individual scenario can be kept out of it, which is useful for one expensive 
 scenarios:
   everything_open:
     expose_state: false
-    condition:
+    conditions:
       - condition: template
         value_template: "{{ states.binary_sensor | selectattr('state','eq','on') | list | count > 3 }}"
 ```

@@ -70,7 +70,7 @@ jobs:
         fetch-depth: 0
     # mise.toml and mise.lock are the one source of the tools - ruff, ty, prek, uv and Python
     - name: Install tools
-      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
       # the versions in mise.lock, as used locally, rather than whatever is latest today
       env:
         MISE_LOCKED: 1
@@ -113,7 +113,7 @@ jobs:
         fetch-depth: 0
         ref: ${{ inputs.tag_name || github.ref }}
     - name: Install tools
-      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
       env:
         MISE_LOCKED: 1
     - name: Install dependencies
