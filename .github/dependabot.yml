@@ -38,6 +38,7 @@ updates:
       - dependency-name: pytest-homeassistant
       - dependency-name: pytest
       - dependency-name: zeroconf
+      - dependency-name: aiosmtplib
     groups:
       # Trusted: auto-merged by admin-dependabot-automerge.yml once checks pass.
       astral:
