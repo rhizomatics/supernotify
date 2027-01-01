@@ -78,6 +78,7 @@ JSON Schemas for validating configuration are published at https://supernotify.r
 ## Recipes
 
 - [Recipes for Home Assistant Notifications using Supernotify](https://supernotify.rhizomatics.org.uk/latest/recipes/index.md)
+- [A Separate Notify Target for Alerts](https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/index.md)
 - [Backup Alexa Integration](https://supernotify.rhizomatics.org.uk/latest/recipes/alexa_alternative_integration/index.md)
 - [Alexa Whispering Low Priority Announcements](https://supernotify.rhizomatics.org.uk/latest/recipes/alexa_whisper/index.md)
 - [All Sirens Go!](https://supernotify.rhizomatics.org.uk/latest/recipes/all_sirens_go/index.md)

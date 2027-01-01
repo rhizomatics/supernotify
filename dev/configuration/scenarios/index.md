@@ -147,7 +147,7 @@ alert:
       - its_raining_again
 ```
 
-See the [Rain Alert Recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/index.md) for the two together.
+See the [Rain Alert Recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/index.md) for the two together, and [A Separate Notify Target for Alerts](https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/index.md) for using one from any integration.
 
 ## Overriding Delivery Selection and Configuration
 

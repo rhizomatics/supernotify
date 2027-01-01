@@ -846,6 +846,11 @@
         <changefreq>daily</changefreq>
     </url>
     <url>
+        <loc>https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/</loc>
+        <lastmod>2027-01-01</lastmod>
+        <changefreq>daily</changefreq>
+    </url>
+    <url>
         <loc>https://supernotify.rhizomatics.org.uk/latest/recipes/alexa_alternative_integration/</loc>
         <lastmod>2027-01-01</lastmod>
         <changefreq>daily</changefreq>

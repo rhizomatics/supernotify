@@ -6,6 +6,7 @@ Ideas for Home Assistant notifications using Supernotify, with example configura
 
 Select a tag to see only the recipes with that tag, and select it again to see them all.
 
+- [A Separate Notify Target for Alerts](https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/index.md) scenarionotify_entitymobile_pushttsfallbackalert
 - [Alert Quietly When it Rains](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/index.md) alertscenarionotify_entitymobile_pushwildcardsweather
 - [Alexa Whispering Low Priority Announcements](https://supernotify.rhizomatics.org.uk/latest/recipes/alexa_whisper/index.md) alexascenarioconditiontts
 - [All Sirens Go!](https://supernotify.rhizomatics.org.uk/latest/recipes/all_sirens_go/index.md) alexacriticalemergencyrest_apichimemqttsiren

@@ -1015,6 +1015,10 @@ Supernotify adds these entities to Home Assistant. The scenario entities, the bi
 | Entity             | What it does                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Notify *recipient* | One for each recipient. Sending a message to it notifies that recipient, with all their usual deliveries, occupancy, scenarios, snoozes and duplicate checks applied. Only a message and title can be given, as for any notify entity; use the [`supernotify.notify`](https://supernotify.rhizomatics.org.uk/latest/usage/actions/index.md) action for anything more |
+| *Scenario*         | One for each scenario with a `notify_entity`, named by its alias. Sending a message to it notifies the default recipients, with the scenario applied. See [Scenario Notify Entity](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/#notify-entity)                                                                                             |
+| *Delivery*         | One for each delivery with a `notify_entity`, named by its alias. Sending a message to it notifies with that delivery selected. See [Delivery Notify Entity](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#notify-entity)                                                                                                                  |
+
+Each also has a `notify` action of the same name, for anything that asks for an action and not an entity. Use a scenario's to make a custom notify target, such as one for alerts with deliveries of its own, as in the [Separate Notify Target for Alerts](https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/index.md) recipe.
 
 ## Switches
 
@@ -3881,7 +3885,7 @@ alert:
       - its_raining_again
 ```
 
-See the [Rain Alert Recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/index.md) for the two together.
+See the [Rain Alert Recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/index.md) for the two together, and [A Separate Notify Target for Alerts](https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/index.md) for using one from any integration.
 
 ## Overriding Delivery Selection and Configuration
 
@@ -7667,6 +7671,7 @@ Ideas for Home Assistant notifications using Supernotify, with example configura
 
 Select a tag to see only the recipes with that tag, and select it again to see them all.
 
+- [A Separate Notify Target for Alerts](https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/index.md) scenarionotify_entitymobile_pushttsfallbackalert
 - [Alert Quietly When it Rains](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/index.md) alertscenarionotify_entitymobile_pushwildcardsweather
 - [Alexa Whispering Low Priority Announcements](https://supernotify.rhizomatics.org.uk/latest/recipes/alexa_whisper/index.md) alexascenarioconditiontts
 - [All Sirens Go!](https://supernotify.rhizomatics.org.uk/latest/recipes/all_sirens_go/index.md) alexacriticalemergencyrest_apichimemqttsiren
@@ -7699,6 +7704,67 @@ Select a tag to see only the recipes with that tag, and select it again to see t
 - [Trigger MQTT Device for Notification](https://supernotify.rhizomatics.org.uk/latest/recipes/mqtt/index.md) mqttsiren
 - [Use Live Activities to Track Dishwasher Cycle](https://supernotify.rhizomatics.org.uk/latest/recipes/dishwasher_live_activity/index.md) androidlivemobile_push
 - [Voice Described CCTV with GenAI](https://supernotify.rhizomatics.org.uk/latest/recipes/voice_described_cctv/index.md) frigategenaialexattswildcardscameraaccessibilitytemplatecondition
+
+# Recipe - A Separate Notify Target for Alerts
+
+Source: https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/
+
+## Purpose
+
+Have a second notify target for alerts, which are pushed to phones *and* announced on a speaker, while normal notifications are only pushed, and announced if the push fails.
+
+This is especially useful for integrations which only let you choose a notify entity or `notify` action, and so can't be given a scenario, a delivery or a priority.
+
+## Implementation
+
+- The alert target is a scenario with a [`notify_entity`](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/#notify-entity). It needs no conditions, since sending to its notify entity applies it.
+- Normal notifications use the `mobile_push` delivery, whose [`fallback`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#fallback-for-one-delivery) is the speaker.
+
+## Example Configuration
+
+supernotify.yaml
+
+```yaml
+delivery:
+  mobile_push:
+    transport: mobile_push
+    fallback: speakers
+  speakers:
+    transport: tts
+    inclusion: fallback
+    target: media_player.living_room
+    target_usage: fixed
+
+scenarios:
+  alert:
+    alias: Alert
+    notify_entity: alert
+    delivery:
+      mobile_push:
+      speakers:
+      .*:
+        enabled: false
+```
+
+| Sent to                                      | Push works         | Push fails   |
+| -------------------------------------------- | ------------------ | ------------ |
+| `supernotify.notify` or `notify.supernotify` | Push               | Announcement |
+| `notify.alert`                               | Push, announcement | Announcement |
+
+`notify.alert` is both a notify entity and an action, so it suits an integration that asks for either.
+
+The `.*` switches off every other delivery for alerts, such as email, which would otherwise be sent as well if it's included by default. Leave it out to keep them. See [Why the `.*` is needed](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/#why-the-is-needed).
+
+Note
+
+A push to a phone that's switched off or out of signal doesn't count as failed. For Android phones, add [`tracking`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#tracking) to `mobile_push` to fall back when the phone doesn't confirm it arrived.
+
+## Variations
+
+- Add more scenarios in the same way, each with its own `notify_entity`, for as many notify targets as you need.
+- Announce with a script, or an Alexa transport, by changing the `speakers` delivery.
+- Set a `priority` or sound for alerts in the scenario, as the [Rain Alert Recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/index.md) does.
+- To only change which *people* are notified, there's no need for a scenario, since every recipient already has its own [notify entity](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#notify-entity).
 
 # Recipe - Alexa Alternative Integration
 
