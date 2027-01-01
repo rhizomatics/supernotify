@@ -20,8 +20,9 @@ To use any of these, prefix with `supernotify.`. Try them out via [Tools](https:
 | `enquire_configuration`          | Retrieve the current config as YAML, merging any advanced YAML config with the Home Assistant UI managed config                                          |
 | `enquire_deliveries_by_scenario` | List the deliveries which will be used per configured scenario                                                                                           |
 | `enquire_last_notification`      | Show the details, including debug info, for the last handled notification                                                                                |
-| `enquire_implicit_deliveries`    | List all the configured default delivieries                                                                                                              |
+| `enquire_implicit_deliveries`    | List all the configured default deliveries                                                                                                               |
 | `enquire_occupancy`              | List all the recipients by whether in or out                                                                                                             |
+| `enquire_recipients`             | List all the configured recipients, including those discovered automatically                                                                             |
 | `enquire_scenarios`              | List all the configured scenarios                                                                                                                        |
 | `enquire_snoozes`                | List all the active snoozes                                                                                                                              |
 | `refresh_entities`               | Re-publish the current state of every SuperNotify entity                                                                                                 |
@@ -40,7 +41,7 @@ To use any of these, prefix with `supernotify.`. Try them out via [Tools](https:
 
 Administrators only
 
-`enquire_configuration`, `enquire_archive`, `enquire_last_notification`, `reload`, `reset_overrides`, `purge_archive`, `purge_media` and `clear_snoozes` can only be called by an administrator, or by an automation or script. Home Assistant otherwise lets any user call any action, and these give back configuration and the content of notifications, or remove things. Passwords, tokens and API keys are left out of what they give back.
+`enquire_configuration`, `enquire_archive`, `enquire_last_notification`, `live_status`, `reload`, `reset_overrides`, `purge_archive`, `purge_media` and `clear_snoozes` can only be called by an administrator, or by an automation or script. Home Assistant otherwise lets any user call any action, and these give back configuration and the content of notifications, or remove things. Passwords, tokens and API keys are left out of what they give back.
 
 The same reset as `reset_overrides` with no `kind` is also available as the **Reset overrides** button (`button.supernotify_reset_overrides`) on the SuperNotify device.
 

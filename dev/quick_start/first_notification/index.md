@@ -18,7 +18,7 @@ data:
   message: Something went off in the basement
 ```
 
-A message is all a notification needs. With nothing else said, this goes to every phone and tablet running the Home Assistant app, for everyone in the house.
+A message is all a notification needs. With nothing else said, this goes to every phone and tablet running the Home Assistant app, for everyone Supernotify found as a person or user, whether they're home or not.
 
 ## 2. Notify One Person
 
@@ -37,7 +37,7 @@ Now only John's devices get it. Choosing a person rather than a phone means the 
 
 ## 3. Choose How It's Sent
 
-The **Delivery** box lists the ways Supernotify found to send notifications. Leave it out, and Supernotify chooses for you; pick from it, and only those are used.
+The **Delivery** box lists the ways Supernotify found to send notifications. Leave it out, and Supernotify chooses for you; pick from it, and only those are used, plus any that a [scenario](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md) switches on, if you set some up later.
 
 If you have Alexa Devices, use `alexa_devices_announce_all` or `alexa_devices_speak_all`. (Announce has an extra introductory chime vs plain speak). You can combine these with email and mobile app notifications in a single notification.
 

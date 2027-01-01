@@ -2,6 +2,8 @@
 
 Source: https://supernotify.rhizomatics.org.uk/latest/quick_start/installation/
 
+Supernotify needs Home Assistant 2026.8 or later.
+
 ## Install from the Marketplace
 
 From Home Assistant 2026.11, go to **Settings → Marketplace**, search for **Supernotify** and open it, or go straight there with this button:

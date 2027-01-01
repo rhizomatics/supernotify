@@ -79,6 +79,14 @@ Source: https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/
 
 **Fix**: switch on `refresh`, see [Entities](https://supernotify.rhizomatics.org.uk/latest/usage/entities/#how-entities-update) and [Scenarios](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md).
 
+### A delivery's fallback isn't used
+
+**Symptom**: a notification goes by a delivery that can't show all of it, such as Pushover with action buttons, and the delivery named in its `fallback:` isn't used instead. Or a delivery with `inclusion: fallback` is sent every time.
+
+**Cause**: deliveries are chosen by the target, not by what the notification contains. A delivery that can't show something, such as buttons, sends the rest and leaves that part out. Its `fallback:` list is only tried when it fails and sends nothing, or isn't confirmed as received when it asks for [tracking](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#tracking), so it isn't needed when the delivery accepted the message. A delivery with `inclusion: fallback` is only added when nothing else was delivered and nothing failed, but naming it in a scenario's or the call's `delivery` selects it like any other delivery.
+
+**Fix**: to send buttons only where they work, use a scenario, as in [Send Buttons Only Where They Work](https://supernotify.rhizomatics.org.uk/latest/recipes/buttons_where_supported/index.md), or name the delivery in the call's `delivery`. For a last resort, leave the fallback delivery out of the scenario, or give it its own `occupancy` or `conditions`. See [Fallback for one delivery](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#fallback-for-one-delivery) and [Delivery Inclusion](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#delivery-inclusion).
+
 ## Options
 
 - [AI Agents](https://supernotify.rhizomatics.org.uk/latest/help/ai_help/index.md) can give very good help these days, even the free one built into [Google Search](https://supernotify.rhizomatics.org.uk/latest/help/ai_help/#google-and-ai-assisted-help).

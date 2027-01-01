@@ -36,7 +36,7 @@ delivery:
 scenarios:
     normal_day:
       alias: Ordinary notifications
-      condition:
+      conditions:
         condition: and
         conditions:
           - "{{notification_priority not in ['critical','high','low']}}"

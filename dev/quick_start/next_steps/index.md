@@ -50,6 +50,8 @@ Targets can be an **Area**, **Floor** or **Label** as well as a person or a devi
 
 Archiving, duplicate detection and housekeeping can be changed from the integration's **Configure** option, in **Settings → Devices & Services**. See [Archiving](https://supernotify.rhizomatics.org.uk/latest/configuration/archiving/index.md) and [Duplicate Detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md).
 
+To give people an e-mail address or phone number, or add someone who isn't a Home Assistant user, choose the cog by them, or **Add recipient**, on the integration's page. See [Adding or Changing a Recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#adding-or-changing-a-recipient).
+
 ## Be Inspired
 
 Find lots of ideas with example configuration in the [Recipes](https://supernotify.rhizomatics.org.uk/latest/recipes/index.md).
@@ -58,7 +60,6 @@ Find lots of ideas with example configuration in the [Recipes](https://supernoti
 
 More is possible with some YAML configuration, and all of it is optional:
 
-- Give people an e-mail address or phone number, in [People](https://supernotify.rhizomatics.org.uk/latest/configuration/people/index.md)
 - Create your own deliveries, like an HTML e-mail or a fixed set of speakers, in [Deliveries](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/index.md)
 - Change how notifications behave at night, or when nobody is home, with [Scenarios](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md)
 - Attach camera snapshots, in [Multimedia](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/index.md)
