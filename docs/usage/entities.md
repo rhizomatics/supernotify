@@ -22,6 +22,11 @@ notifications go to.
 | Entity            | What it does                                                                                     |
 |-------------------|--------------------------------------------------------------------------------------------------|
 | Notify *recipient* | One for each recipient. Sending a message to it notifies that recipient, with all their usual deliveries, occupancy, scenarios, snoozes and duplicate checks applied. Only a message and title can be given, as for any notify entity; use the [`supernotify.notify`](actions.md) action for anything more |
+| *Scenario* | One for each scenario with a `notify_entity`, named by its alias. Sending a message to it notifies the default recipients, with the scenario applied. See [Scenario Notify Entity](../configuration/scenarios.md#notify-entity) |
+| *Delivery* | One for each delivery with a `notify_entity`, named by its alias. Sending a message to it notifies with that delivery selected. See [Delivery Notify Entity](../configuration/deliveries.md#notify-entity) |
+
+Each also has a `notify` action of the same name, for anything that asks for an action and not an entity. Use a scenario's to make a
+custom notify target, such as one for alerts with deliveries of its own, as in the [Separate Notify Target for Alerts](../recipes/alert_notify_target.md) recipe.
 
 ## Switches
 

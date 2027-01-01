@@ -366,10 +366,16 @@ switch, and cards use those rather than names. To be agreed with @lollox80 befor
    HTML and plain mail to compare, unless they have two addresses
 4. **What happens to the parts of *Delivery Defaults* that aren't about how something is sent?** Its conditions, when it's included, and
    how its targets are used have no place in a preset. Suggested: they stay on the transport, under *Advanced*
-5. **Is losing partial wildcards and a scenario's own notify entity acceptable?**
+5. **Is losing partial wildcards and a scenario's own notify entity acceptable?** For the notify entity, [#473](https://github.com/rhizomatics/supernotify/issues/473)
+   suggests not. It asks for a notify target for alerts, with its own choice of transports, for integrations that can only call a notify
+   target. Nothing here or in [RFC0014](./0014-presets.md) replaces it: such a caller can't name a scenario or preset, conditions
+   can't see which notify entity was called, and a [target group](./0008-target_groups.md) is only a list of targets. Suggested:
+   an optional notify entity on a preset, which sends with that preset, and needs no second integration
 6. **What about `require_scenarios` and `constrain_scenarios`?** They should cover helpers as well, but this hasn't been worked out
 7. **Should message templates from several scenarios still be combined?** For example, whispering and a sound effect together
 8. **What are the helper integration and its domain called?** "Scenario" is only settled as the word for each helper
+9. **Where do a delivery's `fallback` and `tracking` go?** They're set on YAML deliveries, and neither presets nor scenarios have an
+   equivalent, so "push, and announce it if that fails", the other half of [#473](https://github.com/rhizomatics/supernotify/issues/473), still needs YAML
 
 ## Decisions
 
