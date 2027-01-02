@@ -1563,9 +1563,9 @@ Implicit (default) - implied by a mapping
 
 In this example, `mobile_push` is tuned but not selected - the default deliveries, and any switched on by a scenario, go out as normal.
 
-A call is for a single notification, so a delivery named in it is taken as one you want used. Its `enabled` can change that:
+A call is for a single notification, so a delivery named in it is taken as one you want used, and its `enabled` defaults to `true`:
 
-- `true`, or left out - Switch this delivery on, even if it isn't a default one, or a scenario switched it off
+- `true` - The default, if `enabled` is left out. Switch this delivery on, even if it isn't a default one, or a scenario switched it off
 - `false` - Switch it off
 - *Empty* - Change it only if it's being sent anyway, as [in a scenario](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/#overriding-delivery-selection-and-configuration), though a call can't use wildcards for the delivery names. With `explicit`, that's only if a scenario or recipient switches it on, and with `fixed` it's never sent
 
