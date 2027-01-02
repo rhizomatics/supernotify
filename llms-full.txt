@@ -31,13 +31,13 @@ This keeps automations, scripts, AppDaemon apps etc simple and easy to maintain,
 
 ## Distribution
 
-Supernotify is a custom component available from the [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace), or the [Home Assistant Community Shop](https://hacs.xyz) (**HACS**) before Home Assistant 2026.11. It's free and open sourced under the [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0).
+Supernotify is a custom component available from the [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace), or the [Home Assistant Community Store](https://hacs.xyz) (**HACS**) before Home Assistant 2026.11. It's free and open sourced under the [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0).
 
 ## Documentation
 
-All you need to get running quickly is at [Getting Started](https://supernotify.rhizomatics.org.uk/getting_started/).
+All you need to get running quickly is at [Quick Start](https://supernotify.rhizomatics.org.uk/latest/quick_start/).
 
-To learn more of what it can do for you, check the [core concepts](https://supernotify.rhizomatics.org.uk/concepts/), and the available [transport adaptors](https://supernotify.rhizomatics.org.uk/transports/). [Notifying](https://supernotify.rhizomatics.org.uk/usage/notifying/) shows how to call Supernotify from automations or the Developer Tools action page.
+To learn more of what it can do for you, check the [core concepts](https://supernotify.rhizomatics.org.uk/latest/quick_start/basic_concepts/), and the available [transport adaptors](https://supernotify.rhizomatics.org.uk/transports/). [Notifying](https://supernotify.rhizomatics.org.uk/usage/notifying/) shows how to call Supernotify from automations or the Developer Tools action page.
 
 There are lots of [recipes](https://supernotify.rhizomatics.org.uk/recipes/) with sample config snippets to give you some more ideas, or browse by [tags](https://supernotify.rhizomatics.org.uk/tags/).
 
@@ -72,7 +72,7 @@ Translations for the Home Assistant UI are available for Dutch, English, French,
   - People are auto-configured along with their mobile apps based on existing Home Assistant configuration
   - See [People](https://supernotify.rhizomatics.org.uk/configuration/people/) for more info
 - Easy **HTML email templates**
-  - Standard HomeAssistant Jinja2, defined in YAML config, action calls or as stand-alone files in the `config` director
+  - Standard HomeAssistant Jinja2, defined in YAML config, action calls or as stand-alone files in the `config` directory
   - Default general template supplied
 - **Home Assistant App**
   - [Supernotify Cards](https://github.com/lollox80/supernotify-cards) has cards for controlling deliveries, sending out messages, testing configuration and more
@@ -118,7 +118,6 @@ An alternative `supernotify.notify` action is now available that is much easier 
 
 ## Known Limitations
 
-- **Links** can be configured but not currently used.
 - YAML still required for Scenario, Action and additional custom Delivery
 - Versions of Home Assistant more than 6 major releases ( usually 6 months ) aren't tested against Supernotify
 - From version v2.22.0, Home Assistant 2026.8 is the oldest supported, since recipients' devices need the way it links devices
@@ -160,6 +159,8 @@ If you don't end up liking it, then use the [removal](https://supernotify.rhizom
 # Installation
 
 Source: https://supernotify.rhizomatics.org.uk/latest/quick_start/installation/
+
+Supernotify needs Home Assistant 2026.8 or later.
 
 ## Install from the Marketplace
 
@@ -214,7 +215,7 @@ data:
   message: Something went off in the basement
 ```
 
-A message is all a notification needs. With nothing else said, this goes to every phone and tablet running the Home Assistant app, for everyone in the house.
+A message is all a notification needs. With nothing else said, this goes to every phone and tablet running the Home Assistant app, for everyone Supernotify found as a person or user, whether they're home or not.
 
 ## 2. Notify One Person
 
@@ -233,7 +234,7 @@ Now only John's devices get it. Choosing a person rather than a phone means the 
 
 ## 3. Choose How It's Sent
 
-The **Delivery** box lists the ways Supernotify found to send notifications. Leave it out, and Supernotify chooses for you; pick from it, and only those are used.
+The **Delivery** box lists the ways Supernotify found to send notifications. Leave it out, and Supernotify chooses for you; pick from it, and only those are used, plus any that a [scenario](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md) switches on, if you set some up later.
 
 If you have Alexa Devices, use `alexa_devices_announce_all` or `alexa_devices_speak_all`. (Announce has an extra introductory chime vs plain speak). You can combine these with email and mobile app notifications in a single notification.
 
@@ -304,6 +305,8 @@ Targets can be an **Area**, **Floor** or **Label** as well as a person or a devi
 
 Archiving, duplicate detection and housekeeping can be changed from the integration's **Configure** option, in **Settings → Devices & Services**. See [Archiving](https://supernotify.rhizomatics.org.uk/latest/configuration/archiving/index.md) and [Duplicate Detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md).
 
+To give people an e-mail address or phone number, or add someone who isn't a Home Assistant user, choose the cog by them, or **Add recipient**, on the integration's page. See [Adding or Changing a Recipient](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#adding-or-changing-a-recipient).
+
 ## Be Inspired
 
 Find lots of ideas with example configuration in the [Recipes](https://supernotify.rhizomatics.org.uk/latest/recipes/index.md).
@@ -312,7 +315,6 @@ Find lots of ideas with example configuration in the [Recipes](https://supernoti
 
 More is possible with some YAML configuration, and all of it is optional:
 
-- Give people an e-mail address or phone number, in [People](https://supernotify.rhizomatics.org.uk/latest/configuration/people/index.md)
 - Create your own deliveries, like an HTML e-mail or a fixed set of speakers, in [Deliveries](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/index.md)
 - Change how notifications behave at night, or when nobody is home, with [Scenarios](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md)
 - Attach camera snapshots, in [Multimedia](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/index.md)
@@ -696,6 +698,14 @@ Source: https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/
 
 **Fix**: switch on `refresh`, see [Entities](https://supernotify.rhizomatics.org.uk/latest/usage/entities/#how-entities-update) and [Scenarios](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/index.md).
 
+### A delivery's fallback isn't used
+
+**Symptom**: a notification goes by a delivery that can't show all of it, such as Pushover with action buttons, and the delivery named in its `fallback:` isn't used instead. Or a delivery with `inclusion: fallback` is sent every time.
+
+**Cause**: deliveries are chosen by the target, not by what the notification contains. A delivery that can't show something, such as buttons, sends the rest and leaves that part out. Its `fallback:` list is only tried when it fails and sends nothing, or isn't confirmed as received when it asks for [tracking](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#tracking), so it isn't needed when the delivery accepted the message. A delivery with `inclusion: fallback` is only added when nothing else was delivered and nothing failed, but naming it in a scenario's or the call's `delivery` selects it like any other delivery.
+
+**Fix**: to send buttons only where they work, use a scenario, as in [Send Buttons Only Where They Work](https://supernotify.rhizomatics.org.uk/latest/recipes/buttons_where_supported/index.md), or name the delivery in the call's `delivery`. For a last resort, leave the fallback delivery out of the scenario, or give it its own `occupancy` or `conditions`. See [Fallback for one delivery](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#fallback-for-one-delivery) and [Delivery Inclusion](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#delivery-inclusion).
+
 ## Options
 
 - [AI Agents](https://supernotify.rhizomatics.org.uk/latest/help/ai_help/index.md) can give very good help these days, even the free one built into [Google Search](https://supernotify.rhizomatics.org.uk/latest/help/ai_help/#google-and-ai-assisted-help).
@@ -751,8 +761,9 @@ To use any of these, prefix with `supernotify.`. Try them out via [Tools](https:
 | `enquire_configuration`          | Retrieve the current config as YAML, merging any advanced YAML config with the Home Assistant UI managed config                                          |
 | `enquire_deliveries_by_scenario` | List the deliveries which will be used per configured scenario                                                                                           |
 | `enquire_last_notification`      | Show the details, including debug info, for the last handled notification                                                                                |
-| `enquire_implicit_deliveries`    | List all the configured default delivieries                                                                                                              |
+| `enquire_implicit_deliveries`    | List all the configured default deliveries                                                                                                               |
 | `enquire_occupancy`              | List all the recipients by whether in or out                                                                                                             |
+| `enquire_recipients`             | List all the configured recipients, including those discovered automatically                                                                             |
 | `enquire_scenarios`              | List all the configured scenarios                                                                                                                        |
 | `enquire_snoozes`                | List all the active snoozes                                                                                                                              |
 | `refresh_entities`               | Re-publish the current state of every SuperNotify entity                                                                                                 |
@@ -771,7 +782,7 @@ To use any of these, prefix with `supernotify.`. Try them out via [Tools](https:
 
 Administrators only
 
-`enquire_configuration`, `enquire_archive`, `enquire_last_notification`, `reload`, `reset_overrides`, `purge_archive`, `purge_media` and `clear_snoozes` can only be called by an administrator, or by an automation or script. Home Assistant otherwise lets any user call any action, and these give back configuration and the content of notifications, or remove things. Passwords, tokens and API keys are left out of what they give back.
+`enquire_configuration`, `enquire_archive`, `enquire_last_notification`, `live_status`, `reload`, `reset_overrides`, `purge_archive`, `purge_media` and `clear_snoozes` can only be called by an administrator, or by an automation or script. Home Assistant otherwise lets any user call any action, and these give back configuration and the content of notifications, or remove things. Passwords, tokens and API keys are left out of what they give back.
 
 The same reset as `reset_overrides` with no `kind` is also available as the **Reset overrides** button (`button.supernotify_reset_overrides`) on the SuperNotify device.
 
@@ -996,13 +1007,17 @@ sequence:
 
 Source: https://supernotify.rhizomatics.org.uk/latest/usage/entities/
 
-Supernotify adds these entities to Home Assistant. Apart from the recipients' notify entities, they all belong to a single *SuperNotify* device, on the integration's page. Supernotify is a service, not a device integration, so the same entities are available whatever phones, speakers or other devices notifications go to.
+Supernotify adds these entities to Home Assistant. The scenario entities, the binary sensors, the sensors and the button belong to the *SuperNotify* device. Each transport has a service device of its own, with its switch and its deliveries' switches, listed under the transport on the integration's page, and each recipient's switch and notify entity are listed under that recipient. Supernotify is a service, not a device integration, so the same entities are available whatever phones, speakers or other devices notifications go to.
 
 ## Notify
 
 | Entity             | What it does                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Notify *recipient* | One for each recipient. Sending a message to it notifies that recipient, with all their usual deliveries, occupancy, scenarios, snoozes and duplicate checks applied. Only a message and title can be given, as for any notify entity; use the [`supernotify.notify`](https://supernotify.rhizomatics.org.uk/latest/usage/actions/index.md) action for anything more |
+| *Scenario*         | One for each scenario with a `notify_entity`, named by its alias. Sending a message to it notifies the default recipients, with the scenario applied. See [Scenario Notify Entity](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/#notify-entity)                                                                                             |
+| *Delivery*         | One for each delivery with a `notify_entity`, named by its alias. Sending a message to it notifies with that delivery selected. See [Delivery Notify Entity](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#notify-entity)                                                                                                                  |
+
+Each also has a `notify` action of the same name, for anything that asks for an action and not an entity. Use a scenario's to make a custom notify target, such as one for alerts with deliveries of its own, as in the [Separate Notify Target for Alerts](https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/index.md) recipe.
 
 ## Switches
 
@@ -1163,7 +1178,7 @@ This page is about the buttons on an [Actionable Notification](https://companion
 | Transport                                                                                                                                                        | Mobile Actions as buttons                                                                                                                                                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md)                                                                     | Yes                                                                                                                                                                               |
-| [Telegram](https://supernotify.rhizomatics.org.uk/latest/transports/telegram/index.md)                                                                           | Yes, up to 5, with only the `title` and `action` used                                                                                                                             |
+| [Telegram](https://supernotify.rhizomatics.org.uk/latest/transports/telegram/index.md)                                                                           | Yes, up to 5, with only the `title` and `action` used, and the `uri` of a `URI` action where it's an `https` address                                                              |
 | [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#actions)                                                                             | For [HASS.Agent](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#hassagent), or any legacy `notify` action where the delivery switches on the `actions` feature |
 | [HTML5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md), [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md) | No, only their own `html5_actions` and `ntfy_actions`                                                                                                                             |
 
@@ -1443,6 +1458,50 @@ Notifications are checked for duplicates based on a selected policy. This can al
 
 See [Duplicate Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) for more information.
 
+## Updating the Last Notification
+
+Give a notification a tracker to say what it's about. The next one with the same tracker takes its place, so:
+
+- It replaces the last one, where the transport can do that
+- It's never skipped as a duplicate, however alike the two are. [Duplicate detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
+
+```yaml
+  - action: supernotify.notify
+    data:
+        title: Washer
+        message: Spin cycle (5 min remaining)
+        tracker_id: washer_cycle
+        delivery: persistent
+```
+
+Phones and speakers get every update
+
+Other transports send each one as another notification, so choose the deliveries for frequent updates. To replace them on phones, set `mobile_push_notification_tag` in `extra_data`, see [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md). For progress on a phone, a [live activity](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md) is better.
+
+Use either of these, or both, and the same each time:
+
+| Field               | Use                                                                                                                                                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tracker_id`        | Any text you choose, and keep unique                                                                                                                                                                                    |
+| `tracker_device_id` | The device it's about, such as an appliance, and not where it's sent. Add a `tracker_id` if there's more than one kind of notification about the device. It isn't checked, so a wrong one doesn't stop the notification |
+
+These transports replace the last notification:
+
+| Transport                                                                                       | How                                                                                          | To use your own ID |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------ |
+| [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#herald), for Herald | The card on the TV is updated, or cleared by a delivery calling `herald.clear_card`          | `id`               |
+| [HTML5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md)                | The browser's notification is updated, without alerting again unless `html5_renotify` is set | `html5_tag`        |
+| [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md)                  | The message is updated                                                                       | `ntfy_sequence_id` |
+| [Persistent](https://supernotify.rhizomatics.org.uk/latest/transports/persistent/index.md)      | The notification in the Home Assistant sidebar is updated                                    | `notification_id`  |
+
+The ID they're sent is made from the tracker, and isn't the same text. Set your own ID in `data` if something else needs to refer to it.
+
+Deliveries share the ID, so if two of them send one notification to the same TV, browser, topic or sidebar, only the later one is left.
+
+Each one is still a notification of its own, with its own entry in the archive. Scenarios, conditions and snoozes apply to it as usual, so can still stop it. Live activities use the same tracker fields, but are separate, so the two don't affect each other.
+
+A tracker isn't the same as `tracking`, which [checks that a notification arrived](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#tracking).
+
 ## Saying Where a Notification Came From
 
 Use `source` to say what sent a notification, and what it's about. It's optional, and most useful from an integration, blueprint or script that sends notifications on behalf of something else.
@@ -1541,11 +1600,18 @@ Implicit (default) - implied by a mapping
         message: Garden sensor triggered
         delivery:
             mobile_push: # tunes an existing (default or scenario) delivery
+                enabled: # empty, so it isn't switched on
                 data:
                     clickAction: https://my.home.net/dashboard
 ```
 
 In this example, `mobile_push` is tuned but not selected - the default deliveries, and any switched on by a scenario, go out as normal.
+
+A call is for a single notification, so a delivery named in it is taken as one you want used, and its `enabled` defaults to `true`:
+
+- `true` - The default, if `enabled` is left out. Switch this delivery on, even if it isn't a default one, or a scenario switched it off
+- `false` - Switch it off
+- *Empty* - Change it only if it's being sent anyway, as [in a scenario](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/#overriding-delivery-selection-and-configuration), though a call can't use wildcards for the delivery names. With `explicit`, that's only if a scenario or recipient switches it on, and with `fixed` it's never sent
 
 Explicit - implied by a list
 
@@ -1577,7 +1643,7 @@ Here `email` is chosen even if its `condition` or `priority` is not met, and eve
 
 In the action editor, `supernotify.notify` has a **Delivery** picker of the configured deliveries. When added, it starts with the implicit deliveries used by default, and you can add to or take away from these as needed.
 
-Under **Advanced**, a free-form **Delivery Control** (`delivery_control`) takes anything `delivery:` would. The two are merged into one `delivery:` before the notification is made. A delivery in both takes its form from Delivery Control, so it can be picked in the dropdown and tuned in Delivery Control:
+Under **Advanced**, a free-form **Delivery Control** (`delivery_control`) takes anything `delivery:` would. The two are merged into one `delivery:` before the notification is made. A delivery in both takes its form from Delivery Control, so it can be picked in the dropdown and tuned in Delivery Control. One that's picked is sent, even if its `enabled` is empty in Delivery Control:
 
 Delivery picked, and tuned in Delivery Control
 
@@ -1606,7 +1672,7 @@ Each scenario can set a delivery's `enabled` to `true`, `false`, or leave it emp
 
 If more than one scenario is active at once and they disagree on the same delivery, **`false` always wins**, regardless of how many other active scenarios enabled it - there's no priority or ordering between scenarios.
 
-The only way to override a scenario's `false` is for the action call itself to explicitly re-enable that delivery in its own `delivery:` data. This is a deliberate fail-safe default (a scenario that says "don't send this" is never silently overruled by another scenario), but it also means there's currently no way for a scenario author to mark their `enabled: true` as one that should win a conflict.
+The only way to override a scenario's `false` is for the action call itself to explicitly re-enable that delivery in its own `delivery:` data, with `enabled: true` or no `enabled` at all. This is a deliberate fail-safe default (a scenario that says "don't send this" is never silently overruled by another scenario), but it also means there's currently no way for a scenario author to mark their `enabled: true` as one that should win a conflict.
 
 ## Using from an Automation
 
@@ -1751,7 +1817,7 @@ Extra Data for Integration
           zify_back_channel: 1041
 ```
 
-Since `extra_data` goes to every delivery, transport tuning is better defined in the `data` section of the specific delivery, so it only affects that delivery. This can be done in the delivery configuration, or for a single notification in a `delivery` override, as in the `mobile_push` example above.
+Since `extra_data` goes to every delivery, transport tuning is better defined in the `data` section of the specific delivery, so it only affects that delivery. This can be done in the delivery configuration, or for a single notification in a `delivery` override, as in the `mobile_push` example above. Leave `enabled:` empty in the override if it shouldn't also switch the delivery on.
 
 Transport Tuning in a Delivery
 
@@ -1988,7 +2054,7 @@ mix of targets
             - notify.alexa_kitchen_announce
 ```
 
-Only target categories work as prefixes. Transport and delivery names only work as [mapping](#category-mapping) keys.
+Only the target categories listed above work as prefixes. A made-up category, such as `slack_channel` for a [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#selecting-targets) delivery, and transport and delivery names, only work as [mapping](#category-mapping) keys.
 
 In the Home Assistant Actions UI, the **Custom Targets** section can be used to add in anything you like. This is in addition to the regular targets, so for things like `notify` entities, it's easier using that selector, or choosing them by area, floor or label.
 
@@ -2704,7 +2770,7 @@ A Delivery gets configured automatically for every usable [transport](https://su
 
 For example, if there is an [SMTP Integration](https://www.home-assistant.io/integrations/smtp/) an `email` Delivery will be set up, with the SMTP `action`.
 
-Whether a standard delivery counts as `default` (auto-selected) or `explicit` (only fires when named) depends on whether its transport can definitively claim something in the notification. `email`, `sms`, `mobile_push`, `discord`, `matrix`, `mqtt`, `telegram`, `html5`, `alexa_devices`, `webostv` and the generic notify-entity delivery are all `default`: each has its own dedicated target category (an email address, a phone number, a `discord_channel:`/`matrix_room:`/`topic:`/`telegram_chat_id:`-qualified value, a matching `notify.*` entity, an LG TV's `media_player` entity), so they only actually fire once a notification's target or an available recipient's own details give them something to claim - a bare `message`, with nothing for any of them to match, reaches none of them. Transports without a dedicated category of their own - `kodi`, `tts`, the generic `media` transport, `alexa_media_player`, `chime`, `persistent`, `generic`, `ntfy`, `gotify`, `lametric`, `pushover` - stay `explicit` always, since there's no way to tell from the target alone that a notification was meant for them (a bare `media_player.x` entity, for instance, doesn't say whether the intent was an image, a sound, speech, or Kodi's own playback).
+Whether a standard delivery counts as `default` (auto-selected) or `explicit` (only fires when named) depends on whether its transport can definitively claim something in the notification. `email`, `sms`, `mobile_push`, `discord`, `matrix`, `mqtt`, `telegram`, `html5`, `alexa_devices`, `ntfy`, `lametric`, `webostv` and the generic notify-entity delivery are all `default`: each has its own dedicated target category (an email address, a phone number, a `discord_channel:`/`matrix_room:`/`topic:`/`telegram_chat_id:`-qualified value, a matching `notify.*` entity, such as the one the ntfy integration makes for each topic or LaMetric for each display, an LG TV's `media_player` entity), so they only actually fire once a notification's target or an available recipient's own details give them something to claim - a bare `message`, with nothing for any of them to match, reaches none of them. Transports without a dedicated category of their own - `kodi`, `tts`, the generic `media` transport, `alexa_media_player`, `chime`, `persistent`, `generic`, `gotify`, `pushover` - stay `explicit` always, since there's no way to tell from the target alone that a notification was meant for them (a bare `media_player.x` entity, for instance, doesn't say whether the intent was an image, a sound, speech, or Kodi's own playback).
 
 In any case, the `inclusion` key can be used, either in the Transport or Delivery configuration, to override any of the automatic choices. See [Delivery Inclusion](#delivery-inclusion) for more on how that works.
 
@@ -2714,7 +2780,7 @@ You may want to create multiple Deliveries for the same channel, for example a p
 
 Or more simply, you can customize the standard delivery created for each transport, here's an example, which refines the standard `sms` delivery, created because the home already has a working SMS integration, and switches on the delivery only if notification priority is critical or high
 
-If the conditions were more complex than this, a `condition` block could be applied.
+If the conditions were more complex than this, a `conditions` block could be applied.
 
 Customizing Standard Delivery
 
@@ -2810,18 +2876,19 @@ delivery:
         actions: false
 ```
 
-| Feature          | Switched off                                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `message`        | No message is sent                                                                                                   |
-| `title`          | No title is sent. It's used as the message if there isn't one                                                        |
-| `images`         | No images, whether from a camera or a URL                                                                            |
-| `snapshot_image` | No image is taken from a camera, though a `snapshot_url` can still be sent                                           |
-| `extra_images`   | Only the first image of a `media` list is sent                                                                       |
-| `video`          | No video clip                                                                                                        |
-| `actions`        | No buttons from `actions`, `action_groups` or the camera snooze. Tapping the notification still opens the same thing |
-| `spoken`         | The `message` is used even if there's a `spoken_message`                                                             |
+| Feature          | Switched off                                                                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `message`        | No message is sent                                                                                                                                          |
+| `title`          | No title is sent. It's used as the message if there isn't one                                                                                               |
+| `images`         | No images, whether from a camera or a URL                                                                                                                   |
+| `snapshot_image` | No image is taken from a camera, though a `snapshot_url` can still be sent                                                                                  |
+| `extra_images`   | Only the first image of a `media` list is sent                                                                                                              |
+| `video`          | No video clip                                                                                                                                               |
+| `live_video`     | No live video from a camera. Only [Herald](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#herald) has it, and it's off until switched on |
+| `actions`        | No buttons from `actions`, `action_groups` or the camera snooze. Tapping the notification still opens the same thing                                        |
+| `spoken`         | The `message` is used even if there's a `spoken_message`                                                                                                    |
 
-Switching a feature on only has an effect where the transport can do something with it, as [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#features) can with images.
+Switching a feature on only has an effect where the transport can do something with it, as [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#features) can with images, or with [live video for Herald](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#herald).
 
 ## Controlling Targets
 
@@ -2852,7 +2919,7 @@ A list of `inclusion` options controls how deliveries are included, each deliver
 | `default`           | Y       | Use this delivery for every notification if there are targets and its not overridden      |
 | `scenario`          | N       | Only use this delivery if a scenario enables it                                           |
 | `explicit`          | N       | Only use this delivery if a notification asks for it, or a scenario enables it            |
-| `fallback`          | N       | Use this delivery only if no other delivery was selected                                  |
+| `fallback`          | N       | Use this delivery only if nothing else was delivered and nothing failed                   |
 | `fallback_on_error` | N       | Use this delivery if no other delivery was successful and at least one of them had errors |
 
 `explicit` and `scenario` work the same way when a notification is sent. The difference is in the `supernotify.notify` action editor, whose **Delivery** list offers `default` and `explicit` deliveries, but not ones only a scenario, or a fallback, should use.
@@ -2939,7 +3006,7 @@ An `area_id`, `floor_id` or `label_id` target counts by what's in it, so targeti
 
 ### Delivery Control
 
-A delivery without its own `inclusion` takes its transport's, which is `default` for email, SMS, mobile push, notify entities, Alexa Devices, HTML5, Discord, Matrix, MQTT and Telegram, and `explicit` for the rest - see [Standard Delivery](#standard-delivery) above for why. These are `default` despite some of their targets (a channel/user ID, a room ID/alias, a topic, a chat ID) being opaque values, because each has its own dedicated target category (`discord_channel`/`matrix_room`/`topic`/`telegram_chat_id`) no other transport uses - a target explicitly qualified with one reaches its delivery automatically, and the delivery is simply skipped otherwise. MQTT's topic can also come from a `data:` keyword instead of a target - unlike Discord/Matrix/Telegram, that alone wouldn't tell it whether a given notification is even relevant - so its standard delivery only counts as truly asked-for, and allowed to rely on a `data:`-only topic, when the call names `mqtt` explicitly; swept in implicitly with no `topic:` target, it's simply skipped instead of attempting every notification. See [Suppression Reasons](https://supernotify.rhizomatics.org.uk/latest/developer/concepts/#suppression-reasons) and the [Target-Driven Implicit Selection roadmap item](https://supernotify.rhizomatics.org.uk/latest/help/roadmap/index.md) for the fuller picture. To give every delivery the same default instead, go to **Settings** > **Devices & services** > **Supernotify** > **Configure** > **Delivery Control** and set **Default inclusion**. A transport's own `delivery_defaults` in YAML still override it, as does a delivery's own `inclusion`.
+A delivery without its own `inclusion` takes its transport's, which is `default` for email, SMS, mobile push, notify entities, Alexa Devices, HTML5, Discord, Matrix, MQTT, Telegram, ntfy, LaMetric and LG webOS TV, and `explicit` for the rest - see [Standard Delivery](#standard-delivery) above for why. These are `default` despite some of their targets (a channel/user ID, a room ID/alias, a topic, a chat ID) being opaque values, because each has its own dedicated target category (`discord_channel`/`matrix_room`/`topic`/`telegram_chat_id`) no other transport uses - a target explicitly qualified with one reaches its delivery automatically, and the delivery is simply skipped otherwise. MQTT's topic can also come from a `data:` keyword instead of a target - unlike Discord/Matrix/Telegram, that alone wouldn't tell it whether a given notification is even relevant - so its standard delivery only counts as truly asked-for, and allowed to rely on a `data:`-only topic, when the call names `mqtt` explicitly; swept in implicitly with no `topic:` target, it's simply skipped instead of attempting every notification. See [Suppression Reasons](https://supernotify.rhizomatics.org.uk/latest/developer/concepts/#suppression-reasons) and the [Target-Driven Implicit Selection roadmap item](https://supernotify.rhizomatics.org.uk/latest/help/roadmap/index.md) for the fuller picture. To give every delivery the same default instead, go to **Settings** > **Devices & services** > **Supernotify** > **Configure** > **Delivery Control** and set **Default inclusion**. A transport's own `delivery_defaults` in YAML still override it, as does a delivery's own `inclusion`.
 
 The same page has **Spoken delivery occupancy**, a default `occupancy` for spoken deliveries, such as Alexa and TTS announcements, for example `only_in` so a spoken delivery only happens when someone's home. For a delivery with its own fixed target - the Alexa Devices `_announce_all`/`_speak_all` deliveries, for example - `occupancy` decides whether the whole delivery fires at all, since there's no per-recipient list for it to narrow; for a delivery that resolves its targets from recipients, it also narrows which recipients it reaches, same as for any other delivery. Recipients without a Person are never in or out, so `only_in` and `only_out` always leave them out - see [Users without Person entries](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#users-without-person-entries). Left as *Not controlled*, and *Each transport's own default* for inclusion, nothing changes.
 
@@ -3052,8 +3119,6 @@ delivery:
               include:
                 - media_player\.chime_[A-Za-z0-9_]+
                 - mqtt\.siren_[A-Za-z0-9_]+
-            # don't deliver to a target already notified in this action
-            unique_targets: true
         # bunch of data that only makes sense to the transport
         data:
             noise_level: scarey
@@ -3061,10 +3126,10 @@ delivery:
         # standard targets to use
         target:
             entity_id:
-                switch.hall_light
-                switch.garage_buzzer
+                - switch.hall_light
+                - switch.garage_buzzer
             person_id:
-                person.joe_bob
+                - person.joe_bob
         # use these targets always, whether or not the notification has explicit targets
         target_usage: merge_always
         # if there's no targets don't notify ( which always happen anyway because of the merge targets above )
@@ -3089,8 +3154,8 @@ delivery:
                 - mon
                 - wed
                 - fri
-        # Send this delivery last ( this has affect on unique selection choice, so another delivery might hit a target first)
-        selection_rank: last
+        # Send this delivery last - FIRST, ANY (the usual) or LAST, in capitals ( this has affect on unique selection choice, so another delivery might hit a target first)
+        selection_rank: LAST
         # fix the message and title, ignoring what's sent on notification
         message: ALERT!
         title: Overridden title
@@ -3143,6 +3208,8 @@ Recently sent messages are only remembered in memory, so they're forgotten when 
 
 Set `force_resend: true` on the top level of the notification action data to override any dupe detection, just for that message. It can also be set in a delivery's `data`, to always send that delivery even when it's a duplicate.
 
+A notification with a [tracker](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification) is never treated as a duplicate either, since it takes the place of the last one.
+
 ## Outcome
 
 A notification where nothing was sent because everything was a duplicate has the `dupe` outcome, which can be used to choose what is [archived](https://supernotify.rhizomatics.org.uk/latest/configuration/archiving/index.md), and shows in the logbook. If some of a notification was sent, and the rest was a duplicate, the outcome is for what was sent. A delivery skipped as a duplicate has `DUPE` as its [`last_skip_reason`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/index.md).
@@ -3159,7 +3226,7 @@ Each delivery can be individually configured, or have defaults provided by a `tr
 
 | Where                       | Where              | Schema                                                                                                                                                               | Notes                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Action Data                 | Runtime call       | [Delivery Customization](https://supernotify.rhizomatics.org.uk/latest/developer/reference/schemas/Delivery_Customization/index.md)                                  | Only `target`,`enabled` and `data` can be overridden                                                                                                                                                                                                                                                                                            |
+| Action Data                 | Runtime call       | [Delivery Customization](https://supernotify.rhizomatics.org.uk/latest/developer/reference/schemas/Delivery_Customization/index.md)                                  | Only `target`,`enabled` and `data` can be overridden. `enabled` can also be left empty so the call only changes the delivery if it's already selected. Left out, or `enabled: true`, it switches the delivery on, even if a scenario switched it off                                                                                            |
 | Recipient delivery override | Runtime call       | [Delivery Customization](https://supernotify.rhizomatics.org.uk/latest/developer/reference/schemas/Delivery_Customization/index.md)                                  | Only `target`,`enabled` and `data` can be overridden                                                                                                                                                                                                                                                                                            |
 | Scenario delivery override  | Runtime call       | [Delivery Customization](https://supernotify.rhizomatics.org.uk/latest/developer/reference/schemas/Delivery_Customization/index.md)                                  | Multiple scenarios applied in no special order. Only `target`,`enabled` and `data` can be overridden. `enabled` can also be left empty so scenario only applies to deliveries already selected. `enabled: true` will force the delivery on and `enabled: false` will force it off, whether an implicit delivery or selected by another scenario |
 | Delivery definition         | Configuration      | [Delivery](https://supernotify.rhizomatics.org.uk/latest/developer/reference/schemas/Delivery_Definition/index.md)                                                   | `message` and `title` are the exceptions which override Action Data                                                                                                                                                                                                                                                                             |
@@ -3649,8 +3716,11 @@ html_email:
   target: assistant@myhome.net
 slack:
   enabled: true
-  target: slack_channel:A20H2AN55DX
+  target:
+    slack_channel: A20H2AN55DX
 ```
+
+A made-up category like `slack_channel` needs this mapping form. Only the [target categories](https://supernotify.rhizomatics.org.uk/latest/usage/targets/#category-prefixes) Supernotify knows, such as `telegram_chat_id`, work as a `category:value` prefix.
 
 A delivery left out isn't changed for the recipient, and emptying the field removes all the changes.
 
@@ -3675,7 +3745,8 @@ Then change Jane's recipient, and under **Advanced - Delivery Overrides** set **
 ```yaml
 slack:
   enabled: true
-  target: slack_channel:A20H2AN55DX
+  target:
+    slack_channel: A20H2AN55DX
 ```
 
 leaving out `enabled` if the slack delivery is usually enabled for everyone.
@@ -3785,7 +3856,7 @@ more_attention:
         before: "06:30:00"
 ```
 
-In this example, selecting the scenario by name in a notification call switches on a set of delivery transports, which saves repetitive declaration in many notification calls. Delivery Selection is made `implicit` so not switching off any other deliveries that would have applied.
+In this example, selecting the scenario by name in a notification call switches on a set of deliveries, which saves repetitive declaration in many notification calls. A scenario adds to the deliveries the notification would have had, so it doesn't switch off any others that would have applied.
 
 ```yaml
 scenarios:
@@ -3867,7 +3938,7 @@ alert:
       - its_raining_again
 ```
 
-See the [Rain Alert Recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/index.md) for the two together.
+See the [Rain Alert Recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/index.md) for the two together, and [A Separate Notify Target for Alerts](https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/index.md) for using one from any integration.
 
 ## Overriding Delivery Selection and Configuration
 
@@ -3875,7 +3946,7 @@ Each delivery section within scenario has an `enabled` value, which defaults to 
 
 - `true` - This delivery will be enabled even if it is not an implicit delivery
 - `false` - This delivery will be disabled, whether it is an implicit one, or selected by another scenario
-- *Empty* - The delivery configuration will only be used to override the definition of a delivery that has already been selected, and if not, will be ignored when the scenario applied. Especially useful with [Wildcard Deliveries].
+- *Empty* - The delivery configuration will only be used to override the definition of a delivery that has already been selected, and if not, will be ignored when the scenario applied. Especially useful with [Wildcard Deliveries](#wildcard-deliveries).
 
 If two active scenarios disagree on the same delivery, `false` always wins over any number of scenarios saying `true` - see [When Scenarios Disagree](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#when-scenarios-disagree) for the full explanation and the one way to override it.
 
@@ -3937,10 +4008,12 @@ Individual deliveries can be overridden, including the content of the messages u
   scenarios:
     emotional:
       delivery:
-        alexa:
+        alexa_devices_speak_all:
           data:
-            title_template: '<amazon:emotion name="excited" intensity="medium">{{notification_message}}</amazon:emotion>'
+            message_template: '<amazon:emotion name="excited" intensity="medium">{{notification_message}}</amazon:emotion>'
 ```
+
+`message_template` gets the message so far as `notification_message`, and `title_template` the title so far as `notification_title`.
 
 ## Using Scenarios to Suppress Notifications
 
@@ -4007,7 +4080,7 @@ This is separate from whether the scenario itself is enabled, which is what the 
 
 Scenarios with conditions have `binary_sensor` that are read-only: writing its state does not enable or disable the scenario. Scenarios without conditions can be externally controlled by your own automations, dashboard toggles etc and have read/write binary sensors. This can be useful if the condition would be too complex to write in Home Assistant conditions logic.
 
-Manual control of scenarios via `binary_sensor` only affects which ones get automatically selected for deliveries. If a delivery declares `apply_scenarios`, then those scenarios will be selected regardless of manual setting.
+Manual control of scenarios via `binary_sensor` only affects which ones get automatically selected for deliveries. If a notification names scenarios in `apply_scenarios`, then those scenarios will be selected regardless of manual setting.
 
 ### Live Scenarios
 
@@ -4027,7 +4100,7 @@ An individual scenario can be kept out of it, which is useful for one expensive 
 scenarios:
   everything_open:
     expose_state: false
-    condition:
+    conditions:
       - condition: template
         value_template: "{{ states.binary_sensor | selectattr('state','eq','on') | list | count > 3 }}"
 ```
@@ -4114,7 +4187,7 @@ Both forms can be combined freely and nest to any depth.
 
 Source: https://supernotify.rhizomatics.org.uk/latest/configuration/yaml/
 
-By default, advanced configuration - `delivery`, `scenarios`, `cameras`, `action_groups`, `links` and `snooze` - lives in `configuration.yaml`, under a top-level `supernotify` section, or split out, see below. Everything else (template/media paths, archive, duplicate detection, housekeeping, the action name, [recipients](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#adding-or-changing-a-recipient) and [transports](https://supernotify.rhizomatics.org.uk/latest/transports/#customizing-transports)) is managed entirely from the Integrations web page - see [Getting Started](https://supernotify.rhizomatics.org.uk/latest/quick_start/index.md).
+By default, advanced configuration - `delivery`, `scenarios`, `scenario_control`, `cameras`, `action_groups` and `snooze` - lives in `configuration.yaml`, under a top-level `supernotify` section, or split out, see below. Everything else (template/media paths, archive, duplicate detection, housekeeping, the action name, [recipients](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#adding-or-changing-a-recipient) and [transports](https://supernotify.rhizomatics.org.uk/latest/transports/#customizing-transports)) is managed entirely from the Integrations web page - see [Quick Start](https://supernotify.rhizomatics.org.uk/latest/quick_start/index.md).
 
 Those settings are ignored if they're in the `supernotify` YAML section, and a single repair lists the ones found, so they can be set in the integration's options instead and removed from the YAML.
 
@@ -4146,7 +4219,7 @@ notify:
       ...
 ```
 
-That form is no longer read. If Home Assistant still finds one, a repair appears in **Settings → System → Repairs** offering to migrate it automatically: it writes a `supernotify.yaml` file with your delivery/transports/scenarios/cameras/action_groups/links/snooze settings, imports your recipients and transports into the integration, and adds the `supernotify: !include supernotify.yaml` line above to `configuration.yaml` for you, reloading immediately (no restart needed). A `name:` in the old block is preserved as the Integration's configured name automatically, independent of whether you run this repair.
+That form is no longer read. If Home Assistant still finds one, a repair appears in **Settings → System → Repairs** offering to migrate it automatically: it writes a `supernotify.yaml` file with your `delivery`, `scenarios`, `cameras`, `action_groups` and `snooze` settings, imports your recipients and transports into the integration, and adds the `supernotify: !include supernotify.yaml` line above to `configuration.yaml` for you, reloading immediately (no restart needed). A `name:` in the old block is preserved as the Integration's configured name automatically, independent of whether you run this repair.
 
 You can just as easily do this move by hand instead of using the repair - either way works. Either way, the old `notify:` block itself is left in place and simply ignored; delete it yourself once you're happy the new configuration works. The repair keeps reappearing (and the old block stays harmless either way) until you do - once it's gone, the repair clears itself automatically on the next restart.
 
@@ -4166,7 +4239,7 @@ There are several ways of supplying targets:
 
 ### Built-into the SMTP Notify configuration
 
-The `recipient` field is a mandatory field. Not recommended, other than as a back-up address if no other target provided.
+The SMTP integration needs at least one recipient. Not recommended, other than as a back-up address if no other target provided.
 
 ### Supernotify Delivery
 
@@ -4213,24 +4286,24 @@ Out of the box, there's support in Home Assistant for [Google Mail Integration](
 
 ### Amazon Simple Email Service
 
-In this example, the username and password live separately in the `secrets.yaml` file, see [Storing Secrets](https://www.home-assistant.io/docs/configuration/secrets/) for more on that.
-
 [Amazon SES](https://aws.amazon.com/ses/) is a cheap and easy to use service, with the overhead of having to set up an Amazon AWS service if you don't have one already. The free tier saves money for new AWS accounts, although you can send 1000 emails for $0.10 USD so it doesn't save all that much ( more if you send attachments like images, though only $0.12 USD per Gb at 2025 prices.)
 
-SMTP config
+Add the [SMTP integration](https://www.home-assistant.io/integrations/smtp/) under *Settings → Devices & services → Add integration*, with these settings:
 
-```yaml
-- name: email
-  platform: smtp
-  port: 587
-  timeout: 30
-  encryption: starttls
-  sender: hass@myhouse.org
-  recipient: admin@myhouse.org
-  server: email-smtp.eu-west-2.amazonaws.com
-  username: !secret aws_smtp_key
-  password: !secret aws_smtp_secret
-```
+| Setting             | Value                                                     |
+| ------------------- | --------------------------------------------------------- |
+| Sender email        | An address verified in SES, such as `hass@myhouse.org`    |
+| Host                | `email-smtp.eu-west-2.amazonaws.com`, for your AWS region |
+| Port                | `587`                                                     |
+| Connection security | `STARTTLS`                                                |
+| Username            | Your SES SMTP user name                                   |
+| Password            | Your SES SMTP password                                    |
+
+Then add at least one recipient, such as `admin@myhouse.org`.
+
+Note
+
+From Home Assistant 2027.1, SMTP can only be set up from the UI, and a `platform: smtp` entry under `notify:` in YAML is ignored.
 
 Amazon have more help on how to get their SMTP set up at [Set up email sending with Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/send-email.html)
 
@@ -5461,7 +5534,7 @@ The default template escapes the message, title and links, so HTML in a `message
 
 By default, Supernotify uses its own SMTP connection rather than the Home Assistant one. The Home Assistant SMTP integration is moving to recipients set up one by one as notify entities, rather than any address given at the time, and its notify action has no e-mail priority.
 
-If you already have the SMTP integration installed, Supernotify can reuse the connection details automatically if it was set up from the UI (but not if its defined in YAML). Or you can skip that altogether and use the `connection` section of the Supernotify transport to define it directly.
+If you already have the SMTP integration installed, Supernotify can reuse the connection details automatically if it was set up from the UI (but not if it's defined in YAML, which Home Assistant ignores from 2027.1). Or you can skip that altogether and use the `connection` section of the Supernotify transport to define it directly.
 
 If you really want to use only the native Home Assistant integration, then override the defaults using `mode: ha_smtp` in the `options` section of a delivery or transport, see section below on configuring.
 
@@ -5550,7 +5623,7 @@ In addition, all of the other `email` options are available, such as for tuning 
 
 ### Reusing the Home Assistant SMTP Integration Configuration
 
-If no `connection` block is configured, this transport falls back to the connection details (server, port, encryption, username, password, `verify_ssl`, sender, sender name) from a configured [SMTP Integration](https://www.home-assistant.io/integrations/smtp/) config entry, so you don't have to duplicate credentials. This only applies to ConfigFlow (UI) based SMTP integration setups, not the legacy YAML `platform: smtp` style. Omit `connection` entirely to use this.
+If no `connection` block is configured, this transport falls back to the connection details (server, port, encryption, username, password, `verify_ssl`, sender, sender name) from a configured [SMTP Integration](https://www.home-assistant.io/integrations/smtp/) config entry, so you don't have to duplicate credentials. This only applies to ConfigFlow (UI) based SMTP integration setups, not the legacy YAML `platform: smtp` style, which Home Assistant ignores from 2027.1. Omit `connection` entirely to use this.
 
 Where the Home Assistant SMTP integration isn't set up, the connection is taken in the same way from the custom [Email Notifier](https://github.com/microteq/email_notifier) integration, or its fork by [Wheemer](https://github.com/Wheemer/email_notifier). Only its connection is used, not the default recipients of its account. For other ways of sending email, see [Other Email Options](https://supernotify.rhizomatics.org.uk/latest/configuration/email/#other-email-options).
 
@@ -5717,6 +5790,7 @@ Several of these now have their own transports. `mqtt`, `ntfy` and `tts` are [de
 | rest_command                           | All of `data`                                                                                                                                                                                                                                                                                                                                                                        | Empty                                                                  |
 | notify_events                          | All [permitted](https://www.home-assistant.io/integrations/notify_events#message-optional-parameters) `data` elements                                                                                                                                                                                                                                                                | Empty                                                                  |
 | ntfy (`ntfy.publish`)                  | **[Deprecated](#deprecated-actions)**, use the [ntfy transport](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md). All [permitted](https://www.home-assistant.io/integrations/ntfy/#publish-notification) `data` elements. `snapshot_url` will be used for `attach` and `action_url` for `click`. A separate publish is made for each `email` or `call` target | `entity_id` map of `notify` domain targets (the ntfy topics), required |
+| herald                                 | `message` and `title` plus all `data` elements, an `id` from the notification's [tracker](#herald) if it has one, and the camera as [live video](#herald) if switched on                                                                                                                                                                                                             | Empty, so set `entity_id` in `data`                                    |
 | script (`turn_on` and `turn_off` only) | `variables` contains a mapping of `message`,`title` plus any `variables` items in `data`. Other `data` elements added in their own right                                                                                                                                                                                                                                             | `entity_id` map                                                        |
 | script (script name as action)         | `message` and `title` plus all `data` elements                                                                                                                                                                                                                                                                                                                                       | Empty                                                                  |
 | tts (`speak`)                          | **[Deprecated](#deprecated-actions)**, use the [tts transport](https://supernotify.rhizomatics.org.uk/latest/transports/tts/index.md). `message` plus all [permitted](https://www.home-assistant.io/integrations/tts/#action-speak) data elements. `media_player_entity_id` set from `media_player` targets, if not already in `data`                                                | `entity_id` map of `tts` targets                                       |
@@ -5884,6 +5958,42 @@ In-use template for HASS.Agent
 See [Devices Not in Use](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/#devices-not-in-use) for how idle devices are handled.
 
 The older HASS.Agent Notifier integration isn't supported. The [media player transport](https://supernotify.rhizomatics.org.uk/latest/transports/media/index.md) and others can use the `media_player` HASS.Agent makes for the PC.
+
+### Herald
+
+[Herald](https://github.com/iwinties/herald) shows alerts on a TV, over whatever is playing. Switch on the `live_video` feature for a delivery that calls `herald.show_card` to show the notification's `camera_entity_id` as live video:
+
+TV with live video
+
+```yaml
+delivery:
+  tv_live:
+    transport: generic
+    action: herald.show_card
+    inclusion: explicit
+    data:
+      entity_id: notify.living_room_tv
+    options:
+      features:
+        live_video: true
+```
+
+- It's off unless switched on, since not every alert needs video, and live video can mislead when an alert is late
+- A `video` already in the `data` of the delivery or the notification is used instead. Use `video: {}` in a notification for no video that time
+- If the camera is unavailable, its `alt_camera` is used where there's one. The `alt_camera` and `device_tracker` come from your [camera settings](https://supernotify.rhizomatics.org.uk/latest/configuration/multimedia/#cameras)
+- Only the message and title are sent if no camera is available, or the `camera_entity_id` is an `image` entity
+- `live_video` is only for the notification's camera. A `clip_url` isn't sent to Herald
+
+Alerts can be lost with Herald 0.15.6 or earlier
+
+These versions refuse the whole card, message included, if Home Assistant can't open the camera. That can happen with a camera that's switched off but not `unavailable`. Supernotify doesn't usually wait for the action to finish, so it still counts the card as delivered. Use a later version of Herald once there is one. Until then, give the delivery a [`fallback`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#fallback-for-one-delivery), so Supernotify waits, and uses the other delivery if the card is refused.
+
+A notification with a [`tracker_id` or `tracker_device_id`](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification) updates the last card with the same tracker, rather than adding another. This works with or without `live_video`.
+
+- To clear the card, use a delivery that calls `herald.clear_card`, with the same tracker
+- The card's `id` is made from the tracker, and isn't the same text. Set an `id` in the `data` instead if anything outside Supernotify has to refer to the card, such as an automation calling Herald itself
+
+See the [Herald recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/herald_tv/index.md) for a doorbell, and for cards that are updated or cleared.
 
 ### Input Text Integration
 
@@ -6135,7 +6245,7 @@ delivery:
 ## HTML5 Data Keys
 
 - `html5_urgency` — `low` | `normal` | `high` (default mapped from priority)
-- `html5_tag` — notifications sharing a tag replace each other
+- `html5_tag` — notifications sharing a tag replace each other. Without one, it's made from the notification's [tracker](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification), if it has one, so an update replaces the last one silently unless `html5_renotify` is set
 - `html5_actions` — list of `{action, title, icon}` buttons
 - `html5_attach_image` — camera snapshot as `image` URL (default `true`, `false` to switch it off)
 - `html5_icon`, `html5_badge` — icon / badge URLs
@@ -6523,7 +6633,7 @@ Set these in `extra_data:`, or in a delivery's `data:`. Supernotify removes them
 | `mobile_push_critical_level`      | Apple    | `interruption-level` to use instead of the one from the priority: `passive`, `active`, `time-sensitive` or `critical`                                  |
 | `mobile_push_subtitle`            | Apple    | Line shown between the title and the message                                                                                                           |
 | `mobile_push_critical_ttl`        | Android  | FCM `ttl`, how long it may wait to be delivered. `0` for a `critical` notification if not set                                                          |
-| `mobile_push_critical_priority`   | Android  | FCM `priority`, `high` or `normal`. `high` for a `critical` notification if not set                                                                    |
+| `mobile_push_critical_priority`   | Android  | FCM `priority`, `high` or `normal`. `high` for a `critical` or `high` notification if not set                                                          |
 | `mobile_push_channel_override`    | Android  | Notification `channel`, which sets its sound and vibration                                                                                             |
 | `mobile_push_alarm_stream`        | Android  | Use the `alarm_stream` channel, which sounds through Do Not Disturb and silent mode                                                                    |
 | `mobile_push_alarm_stream_max`    | Android  | As `mobile_push_alarm_stream`, and TTS at full alarm volume                                                                                            |
@@ -6543,6 +6653,8 @@ Any other key in `data` is passed to the Companion App as it is.
 ## Critical on Android
 
 A `critical` notification goes to Android phones the way the [companion app documents critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications): `ttl: 0` and `priority: high`, so a phone saving battery gets it straight away, and the `alarm_stream` channel, so it sounds even with Do Not Disturb on or the phone on silent - the Android counterpart of iOS's `interruption-level: critical`.
+
+A `high` notification is also sent with `priority: high`, so that a phone saving battery gets it straight away, but with nothing else changed. It makes a sound only as the phone is set to. To leave it to wait, set `mobile_push_critical_priority: normal` in the data of that notification, not on the delivery, where it would hold back `critical` ones too.
 
 The companion app's own `channel` and `ttl`, when set in the data, are kept as they are, so a critical notification can still use a channel of its own (`mobile_push_critical_priority: normal` changes the `high` priority):
 
@@ -6949,20 +7061,20 @@ A delivery with neither is skipped.
 
 All are optional, and only the fields `ntfy.publish` accepts are passed on: its schema rejects anything else, so `data` meant for other deliveries, like Mobile Push's `clickAction`, is dropped.
 
-| Key                 | Type         | Default                   | Description                                                                                                          |
-| ------------------- | ------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `ntfy_device_id`    | `str`        | —                         | Device id of an ntfy topic, used when no ntfy `notify` entity is targeted                                            |
-| `ntfy_priority`     | `int` 1–5    | from priority             | Override the priority (5=urgent, 1=min); anything else is ignored                                                    |
-| `ntfy_tags`         | `list[str]`  | —                         | Tags, shown as emoji where they match an [ntfy shortcode](https://docs.ntfy.sh/emojis/), e.g. `["warning", "house"]` |
-| `ntfy_click`        | `str` (URL)  | notification action `uri` | URL opened when the notification is tapped                                                                           |
-| `ntfy_attach_image` | `bool`       | `true`                    | Attach the notification's image, `false` to switch it off                                                            |
-| `ntfy_filename`     | `str`        | `snapshot.jpg`            | Filename for the attachment                                                                                          |
-| `ntfy_icon`         | `str` (URL)  | —                         | JPEG or PNG icon URL                                                                                                 |
-| `ntfy_markdown`     | `bool`       | `false`                   | Render the message as Markdown                                                                                       |
-| `ntfy_delay`        | `str`        | —                         | Delay delivery: `"10m"`, `"1h30m"`, `"45s"` or `"HH:MM"`, between 10 seconds and 3 days                              |
-| `ntfy_sequence_id`  | `str`        | —                         | Id that a later notification with the same id updates                                                                |
-| `ntfy_email`        | `str`        | —                         | Also forward to this e-mail address                                                                                  |
-| `ntfy_actions`      | `list[dict]` | —                         | Up to 3 action buttons, see below                                                                                    |
+| Key                 | Type         | Default                                                                                                                   | Description                                                                                                          |
+| ------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `ntfy_device_id`    | `str`        | —                                                                                                                         | Device id of an ntfy topic, used when no ntfy `notify` entity is targeted                                            |
+| `ntfy_priority`     | `int` 1–5    | from priority                                                                                                             | Override the priority (5=urgent, 1=min); anything else is ignored                                                    |
+| `ntfy_tags`         | `list[str]`  | —                                                                                                                         | Tags, shown as emoji where they match an [ntfy shortcode](https://docs.ntfy.sh/emojis/), e.g. `["warning", "house"]` |
+| `ntfy_click`        | `str` (URL)  | notification action `uri`                                                                                                 | URL opened when the notification is tapped                                                                           |
+| `ntfy_attach_image` | `bool`       | `true`                                                                                                                    | Attach the notification's image, `false` to switch it off                                                            |
+| `ntfy_filename`     | `str`        | `snapshot.jpg`                                                                                                            | Filename for the attachment                                                                                          |
+| `ntfy_icon`         | `str` (URL)  | —                                                                                                                         | JPEG or PNG icon URL                                                                                                 |
+| `ntfy_markdown`     | `bool`       | `false`                                                                                                                   | Render the message as Markdown                                                                                       |
+| `ntfy_delay`        | `str`        | —                                                                                                                         | Delay delivery: `"10m"`, `"1h30m"`, `"45s"` or `"HH:MM"`, between 10 seconds and 3 days                              |
+| `ntfy_sequence_id`  | `str`        | from the [tracker](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification), if any | Id that a later notification with the same id updates                                                                |
+| `ntfy_email`        | `str`        | —                                                                                                                         | Also forward to this e-mail address                                                                                  |
+| `ntfy_actions`      | `list[dict]` | —                                                                                                                         | Up to 3 action buttons, see below                                                                                    |
 
 The image is the `snapshot_url` in `media`, or else grabbed from its camera. Either way, it's sent as a URL, so ntfy must be able to reach Home Assistant's media folder.
 
@@ -7040,7 +7152,7 @@ Place a notification on Home Assistant application screen.
 
 The `title` and `message` are shown as they are, with no other `data`, and no target.
 
-Pass a `notification_id` in the action's `extra_data`, or fixed in the delivery's `data`. A later notification with the same ID replaces the earlier one, rather than adding another, and without an ID a new notification is always added.
+Pass a `notification_id` in the action's `extra_data`, or fixed in the delivery's `data`. A later notification with the same ID replaces the earlier one, rather than adding another, and without an ID or a tracker a new notification is always added. A [`tracker_id` or `tracker_device_id`](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification) on the notification replaces the earlier one too. The ID is then made from the tracker and isn't the same text, so set a `notification_id` if an automation needs to dismiss it.
 
 Unlike other discovered transports, the `persistent` delivery isn't selected by default, since a popup for every notification would be intrusive. Name it in `delivery`, or set `inclusion` to include it.
 
@@ -7379,7 +7491,7 @@ data:
 
 These Telegram Bot action fields are also passed on from `data`: `config_entry_id`, `disable_web_page_preview`, `keyboard`, `message_tag`, `message_thread_id`, `one_time_keyboard` and `resize_keyboard`. Anything else in `data` is left out, since the Telegram Bot actions reject fields they don't know, and a notification's `data` is shared with all its deliveries.
 
-Without `telegram_inline_keyboard`, Supernotify's own [actions and action groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) become buttons, up to 5, other than notification level actions. Switch them off with the `actions` [feature](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features).
+Without `telegram_inline_keyboard`, Supernotify's own [actions and action groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) become buttons, up to 5, other than notification level actions. A `URI` action becomes a button that opens its `uri`, where that's an `https` address, or a path such as `/lovelace/cameras` and Home Assistant's own address is `https`. Any other link is left out, since Home Assistant's Telegram Bot can't make a button of it, and is listed as `links_not_https` in the debug trace. Switch them off with the `actions` [feature](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features).
 
 ## Formatting
 
@@ -7651,6 +7763,7 @@ Ideas for Home Assistant notifications using Supernotify, with example configura
 
 Select a tag to see only the recipes with that tag, and select it again to see them all.
 
+- [A Separate Notify Target for Alerts](https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/index.md) scenarionotify_entitymobile_pushttsfallbackalert
 - [Alert Quietly When it Rains](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/index.md) alertscenarionotify_entitymobile_pushwildcardsweather
 - [Alexa Whispering Low Priority Announcements](https://supernotify.rhizomatics.org.uk/latest/recipes/alexa_whisper/index.md) alexascenarioconditiontts
 - [All Sirens Go!](https://supernotify.rhizomatics.org.uk/latest/recipes/all_sirens_go/index.md) alexacriticalemergencyrest_apichimemqttsiren
@@ -7681,8 +7794,70 @@ Select a tag to see only the recipes with that tag, and select it again to see t
 - [Simple Mobile Push Notifications](https://supernotify.rhizomatics.org.uk/latest/recipes/simple_mobile_push/index.md) mobile_pushandroidapplezero_yaml_config
 - [Someone's at the Door](https://supernotify.rhizomatics.org.uk/latest/recipes/someone_at_the_door/index.md) doorbellalexavoice_assistantcameramobile_pushchimeoccupancyzero_yaml_config
 - [Trigger MQTT Device for Notification](https://supernotify.rhizomatics.org.uk/latest/recipes/mqtt/index.md) mqttsiren
+- [TV Alerts and Live Doorbell Video with Herald](https://supernotify.rhizomatics.org.uk/latest/recipes/herald_tv/index.md) tvdoorbellcameraappliancesnotify_entitygenericzero_yaml_config
 - [Use Live Activities to Track Dishwasher Cycle](https://supernotify.rhizomatics.org.uk/latest/recipes/dishwasher_live_activity/index.md) androidlivemobile_push
 - [Voice Described CCTV with GenAI](https://supernotify.rhizomatics.org.uk/latest/recipes/voice_described_cctv/index.md) frigategenaialexattswildcardscameraaccessibilitytemplatecondition
+
+# Recipe - A Separate Notify Target for Alerts
+
+Source: https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/
+
+## Purpose
+
+Have a second notify target for alerts, which are pushed to phones *and* announced on a speaker, while normal notifications are only pushed, and announced if the push fails.
+
+This is especially useful for integrations which only let you choose a notify entity or `notify` action, and so can't be given a scenario, a delivery or a priority.
+
+## Implementation
+
+- The alert target is a scenario with a [`notify_entity`](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/#notify-entity). It needs no conditions, since sending to its notify entity applies it.
+- Normal notifications use the `mobile_push` delivery, whose [`fallback`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#fallback-for-one-delivery) is the speaker.
+
+## Example Configuration
+
+supernotify.yaml
+
+```yaml
+delivery:
+  mobile_push:
+    transport: mobile_push
+    fallback: speakers
+  speakers:
+    transport: tts
+    inclusion: fallback
+    target: media_player.living_room
+    target_usage: fixed
+
+scenarios:
+  alert:
+    alias: Alert
+    notify_entity: alert
+    delivery:
+      mobile_push:
+      speakers:
+      .*:
+        enabled: false
+```
+
+| Sent to                                      | Push works         | Push fails   |
+| -------------------------------------------- | ------------------ | ------------ |
+| `supernotify.notify` or `notify.supernotify` | Push               | Announcement |
+| `notify.alert`                               | Push, announcement | Announcement |
+
+`notify.alert` is both a notify entity and an action, so it suits an integration that asks for either.
+
+The `.*` switches off every other delivery for alerts, such as email, which would otherwise be sent as well if it's included by default. Leave it out to keep them. See [Why the `.*` is needed](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/#why-the-is-needed).
+
+Note
+
+A push to a phone that's switched off or out of signal doesn't count as failed. For Android phones, add [`tracking`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#tracking) to `mobile_push` to fall back when the phone doesn't confirm it arrived.
+
+## Variations
+
+- Add more scenarios in the same way, each with its own `notify_entity`, for as many notify targets as you need.
+- Announce with a script, or an Alexa transport, by changing the `speakers` delivery.
+- Set a `priority` or sound for alerts in the scenario, as the [Rain Alert Recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/rain_alert/index.md) does.
+- To only change which *people* are notified, there's no need for a scenario, since every recipient already has its own [notify entity](https://supernotify.rhizomatics.org.uk/latest/configuration/people/#notify-entity).
 
 # Recipe - Alexa Alternative Integration
 
@@ -7722,7 +7897,7 @@ delivery:
 scenarios:
     normal_day:
       alias: Ordinary notifications
-      condition:
+      conditions:
         condition: and
         conditions:
           - "{{notification_priority not in ['critical','high','low']}}"
@@ -8581,6 +8756,210 @@ Here is an example working config for a Heiman HS2WD-E plugin Zigbee siren
 ### Other Ideas
 
 See the `maximal.yaml` example configuration in the `examples` directory of this repo for more ideas of how to use SuperNotify.
+
+# Recipe - TV Alerts and Live Doorbell Video with Herald
+
+Source: https://supernotify.rhizomatics.org.uk/latest/recipes/herald_tv/
+
+## Purpose
+
+Show Home Assistant notifications, appliance updates and live doorbell cameras over whatever is playing on your TV without pausing your show or switching HDMI inputs, using [Herald](https://github.com/iwinties/herald) as a Supernotify delivery.
+
+Herald exposes a standard Home Assistant `notify.<tv>` entity (for example `notify.living_room_tv`) alongside rich actions such as `herald.show_card`, `herald.clear_card` and `herald.set_chip`. That gives you two ways to connect Supernotify depending on how much control you want:
+
+1. **Zero-config text alerts (`notify_entity`):** Works out of the box with no extra Supernotify delivery YAML, including area, floor, label and group targets.
+1. **Styled cards, live cameras and in-place updates (`generic` → `herald.show_card`):** Adds placement, chime sound, live camera video, and card `id` replacement so repeated alerts update in place instead of stacking.
+
+## Prerequisites
+
+- [Herald](https://github.com/iwinties/herald) installed on your TV (Android TV 8+, Google TV, Fire TV Fire OS 7/8, or the Samsung Tizen / LG webOS preview receivers) and paired in Home Assistant via HACS or Marketplace.
+- Your paired TV's notify entity (check **Settings → Devices & services → Herald**, e.g. `notify.living_room_tv`).
+
+## Implementation
+
+### Option 1 - Basic TV Alerts with Zero Configuration (`notify_entity`)
+
+Because Herald registers a standard Home Assistant `notify` entity, Supernotify's built-in [`notify_entity`](https://supernotify.rhizomatics.org.uk/latest/transports/notify_entity/index.md) transport can send text alerts straight away:
+
+Zero-Config TV Alert
+
+```yaml
+action: supernotify.notify
+data:
+  title: Laundry
+  message: Washing machine cycle finished
+  target:
+    - notify.living_room_tv
+```
+
+You can also target TVs by area, floor or label (for example, label all of your Herald notify entities `tv_alerts`):
+
+Target TVs by Label
+
+```yaml
+action: supernotify.notify
+data:
+  title: Front gate
+  message: Gate left open for 10 minutes
+  target:
+    label_id: tv_alerts
+```
+
+### Option 2 - Styled Cards and Live Doorbell Video (`generic`)
+
+To set card placement, chime sound, card replacement IDs or live camera video, configure a [`generic`](https://supernotify.rhizomatics.org.uk/latest/transports/generic/index.md) delivery calling `herald.show_card`.
+
+Because `herald.show_card` expects the TV entity inside `data.entity_id` (rather than as a service `target`), set `entity_id` under the delivery's `data:` block. Supernotify's schema coercion automatically drops unused `target` keys before calling Herald.
+
+Supernotify Config Snippet
+
+```yaml
+delivery:
+  herald_living_room:
+    transport: generic
+    action: herald.show_card
+    data:
+      entity_id: notify.living_room_tv
+      style:
+        placement: top_right
+        duration: 20
+        sound: chime
+```
+
+Now any automation can combine phone snapshots (`mobile_push`) with a live TV camera popup (`herald_living_room`) in one `supernotify.notify` call:
+
+Doorbell Automation (Phone Snapshot + Live TV Video)
+
+```yaml
+alias: Someone at the door
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.front_doorbell
+    to: "on"
+actions:
+  - action: supernotify.notify
+    data:
+      title: Front door
+      message: Someone is at the front door
+      media:
+        camera_entity_id: camera.porch
+      delivery:
+        mobile_push: {}
+        herald_living_room:
+          data:
+            id: front_door
+            video:
+              camera: camera.porch
+              muted: true
+            style:
+              placement: top_right
+              duration: 30
+              sound: chime
+```
+
+A `style` in the call replaces the delivery's whole `style`, rather than being merged with it, so repeat `placement` and `sound` along with the new `duration`. Leave `style` out of the call to use the delivery's own.
+
+Passing `id: front_door` means a second ring updates the open camera card in place instead of stacking duplicates. A second ring soon after the first is skipped by [duplicate detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md), unless you add `force_resend: true`.
+
+## Variations
+
+### Replaceable Appliance Alerts and Auto-Clear
+
+For long-running appliances (washing machine, dishwasher, dryer), give each update the same `tracker_id`, so it replaces the previous TV card:
+
+Appliance Update Card
+
+```yaml
+action: supernotify.notify
+data:
+  title: Washer
+  message: Spin cycle (5 min remaining)
+  tracker_id: washer_cycle
+  delivery: herald_living_room
+```
+
+Updates with a tracker are always sent, even where only the minutes have changed, see [Updating the Last Notification](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification). Naming the delivery sends the update only to the TV.
+
+If you want a persistent corner status chip with a live countdown while a cycle runs, pair that with `herald.set_chip` and clear it with `herald.clear_chip` when the door opens. To dismiss an open card early from Supernotify, add a second generic delivery calling `herald.clear_card`:
+
+Optional Clear Delivery
+
+```yaml
+delivery:
+  herald_clear_living_room:
+    transport: generic
+    action: herald.clear_card
+    data:
+      entity_id: notify.living_room_tv
+```
+
+Then call it with the `tracker_id` of the card to clear:
+
+Clear the Washer Card
+
+```yaml
+action: supernotify.notify
+data:
+  message: Clear washer card
+  tracker_id: washer_cycle
+  delivery_selection: fixed
+  delivery: herald_clear_living_room
+```
+
+Supernotify always needs a `message`, though it isn't shown here. `delivery_selection: fixed` keeps it from being sent to phones, or anywhere else.
+
+Use the tracker for both the update and the clear. The card's own `id` is made from it, so `id: washer_cycle` won't find the card. To call Herald directly, set an `id` in the `data` of both instead.
+
+### Quiet TV Alerts Only When Someone Is Watching
+
+Combine Supernotify's delivery conditions with Herald's `media_player.<tv>` entity (or TV power sensor) so TV cards only fire when the TV is actually on:
+
+Conditioned TV Delivery
+
+```yaml
+delivery:
+  herald_living_room:
+    transport: generic
+    action: herald.show_card
+    data:
+      entity_id: notify.living_room_tv
+      style:
+        placement: top_right
+        duration: 15
+    conditions:
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: media_player.living_room_tv
+            state:
+              - "off"
+              - unavailable
+```
+
+## Notes for AutoNotify (Camera and Appliance Packages)
+
+- **Appliance AutoNotify:** Choose the `herald_living_room` delivery, or the TV's notify entity as a target, in the appliance's settings. Each update is a new card, since Appliance AutoNotify doesn't send a tracker yet. Once it does, replacing the card will need the `herald_living_room` delivery rather than the notify entity. Live progress updates only go to phones.
+- **Camera AutoNotify:** The TV shows the text of the alert. For live video too, switch on the `live_video` feature, in a delivery of its own if other alerts should stay as text, and choose that delivery in Camera AutoNotify's settings:
+
+Live Video for Camera AutoNotify
+
+```yaml
+delivery:
+  herald_living_room_live:
+    transport: generic
+    action: herald.show_card
+    inclusion: explicit
+    data:
+      entity_id: notify.living_room_tv
+      style:
+        placement: top_right
+        duration: 30
+    options:
+      features:
+        live_video: true
+```
+
+The camera comes from the notification, so one delivery does for every camera. An alert without a camera, or with none available, is shown as text. With Herald 0.15.6 or earlier, an alert can be lost if Home Assistant can't open the camera, see [Herald](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#herald). Each update to an alert is a new card, with its own video.
 
 # Recipe - Home Alone
 
