@@ -4,6 +4,10 @@ tags:
   - tv
   - doorbell
   - camera
+  - herald
+  - video
+  - fire_tv
+  - webOS
   - appliances
   - notify_entity
   - generic
