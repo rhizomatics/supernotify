@@ -1556,11 +1556,18 @@ Implicit (default) - implied by a mapping
         message: Garden sensor triggered
         delivery:
             mobile_push: # tunes an existing (default or scenario) delivery
+                enabled: # empty, so it isn't switched on
                 data:
                     clickAction: https://my.home.net/dashboard
 ```
 
 In this example, `mobile_push` is tuned but not selected - the default deliveries, and any switched on by a scenario, go out as normal.
+
+A call is for a single notification, so a delivery named in it is taken as one you want used. Its `enabled` can change that:
+
+- `true`, or left out - Switch this delivery on, even if it isn't a default one, or a scenario switched it off
+- `false` - Switch it off
+- *Empty* - Change it only if it's being sent anyway, as [in a scenario](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/#overriding-delivery-selection-and-configuration), though a call can't use wildcards for the delivery names. With `explicit`, that's only if a scenario or recipient switches it on, and with `fixed` it's never sent
 
 Explicit - implied by a list
 
@@ -1592,7 +1599,7 @@ Here `email` is chosen even if its `condition` or `priority` is not met, and eve
 
 In the action editor, `supernotify.notify` has a **Delivery** picker of the configured deliveries. When added, it starts with the implicit deliveries used by default, and you can add to or take away from these as needed.
 
-Under **Advanced**, a free-form **Delivery Control** (`delivery_control`) takes anything `delivery:` would. The two are merged into one `delivery:` before the notification is made. A delivery in both takes its form from Delivery Control, so it can be picked in the dropdown and tuned in Delivery Control:
+Under **Advanced**, a free-form **Delivery Control** (`delivery_control`) takes anything `delivery:` would. The two are merged into one `delivery:` before the notification is made. A delivery in both takes its form from Delivery Control, so it can be picked in the dropdown and tuned in Delivery Control. One that's picked is sent, even if its `enabled` is empty in Delivery Control:
 
 Delivery picked, and tuned in Delivery Control
 
@@ -1621,7 +1628,7 @@ Each scenario can set a delivery's `enabled` to `true`, `false`, or leave it emp
 
 If more than one scenario is active at once and they disagree on the same delivery, **`false` always wins**, regardless of how many other active scenarios enabled it - there's no priority or ordering between scenarios.
 
-The only way to override a scenario's `false` is for the action call itself to explicitly re-enable that delivery in its own `delivery:` data. This is a deliberate fail-safe default (a scenario that says "don't send this" is never silently overruled by another scenario), but it also means there's currently no way for a scenario author to mark their `enabled: true` as one that should win a conflict.
+The only way to override a scenario's `false` is for the action call itself to explicitly re-enable that delivery in its own `delivery:` data, with `enabled: true` or no `enabled` at all. This is a deliberate fail-safe default (a scenario that says "don't send this" is never silently overruled by another scenario), but it also means there's currently no way for a scenario author to mark their `enabled: true` as one that should win a conflict.
 
 ## Using from an Automation
 
@@ -1766,7 +1773,7 @@ Extra Data for Integration
           zify_back_channel: 1041
 ```
 
-Since `extra_data` goes to every delivery, transport tuning is better defined in the `data` section of the specific delivery, so it only affects that delivery. This can be done in the delivery configuration, or for a single notification in a `delivery` override, as in the `mobile_push` example above.
+Since `extra_data` goes to every delivery, transport tuning is better defined in the `data` section of the specific delivery, so it only affects that delivery. This can be done in the delivery configuration, or for a single notification in a `delivery` override, as in the `mobile_push` example above. Leave `enabled:` empty in the override if it shouldn't also switch the delivery on.
 
 Transport Tuning in a Delivery
 
@@ -3173,7 +3180,7 @@ Each delivery can be individually configured, or have defaults provided by a `tr
 
 | Where                       | Where              | Schema                                                                                                                                                               | Notes                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Action Data                 | Runtime call       | [Delivery Customization](https://supernotify.rhizomatics.org.uk/latest/developer/reference/schemas/Delivery_Customization/index.md)                                  | Only `target`,`enabled` and `data` can be overridden                                                                                                                                                                                                                                                                                            |
+| Action Data                 | Runtime call       | [Delivery Customization](https://supernotify.rhizomatics.org.uk/latest/developer/reference/schemas/Delivery_Customization/index.md)                                  | Only `target`,`enabled` and `data` can be overridden. `enabled` can also be left empty so the call only changes the delivery if it's already selected. Left out, or `enabled: true`, it switches the delivery on, even if a scenario switched it off                                                                                            |
 | Recipient delivery override | Runtime call       | [Delivery Customization](https://supernotify.rhizomatics.org.uk/latest/developer/reference/schemas/Delivery_Customization/index.md)                                  | Only `target`,`enabled` and `data` can be overridden                                                                                                                                                                                                                                                                                            |
 | Scenario delivery override  | Runtime call       | [Delivery Customization](https://supernotify.rhizomatics.org.uk/latest/developer/reference/schemas/Delivery_Customization/index.md)                                  | Multiple scenarios applied in no special order. Only `target`,`enabled` and `data` can be overridden. `enabled` can also be left empty so scenario only applies to deliveries already selected. `enabled: true` will force the delivery on and `enabled: false` will force it off, whether an implicit delivery or selected by another scenario |
 | Delivery definition         | Configuration      | [Delivery](https://supernotify.rhizomatics.org.uk/latest/developer/reference/schemas/Delivery_Definition/index.md)                                                   | `message` and `title` are the exceptions which override Action Data                                                                                                                                                                                                                                                                             |
