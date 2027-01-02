@@ -518,7 +518,7 @@ async def test_scenario_override_only_preselected_delivery(hass: HomeAssistant) 
 async def test_enabled_in_call(
     hass: HomeAssistant, enabled: dict[str, Any], selection: str | None, scenario: bool | None, sent: list[str]
 ) -> None:
-    """A call's `enabled` means what a scenario's does, except that a call can overrule a scenario"""
+    """A delivery named in a call is meant to be used, unless `enabled` is false, or empty to only change it"""
     ctx = TestingContext(
         homeassistant=hass,
         deliveries={

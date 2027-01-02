@@ -145,7 +145,7 @@ The application of this principle in the `mobile_push` case is:
     !!! note
         Scenarios have the flexibility to override this, and enable, disable or change deliveries. A scenario delivery with `enabled: true` or no `enabled` key switches the delivery on as well as changing it, and only an empty `enabled:` just changes it. That stays for existing installs, with a log line at startup naming what each scenario switches on.
 
-        The same goes for a delivery in the `delivery:` mapping of an action call, which existing calls rely on: `enabled: true` or no `enabled` key switches it on, even over a scenario that switched it off, and only an empty `enabled:` just changes it.
+    An action call is different from a scenario. A scenario is an abstract rule, which can apply to no notifications or to many, while a call states a specific intention for a single notification. So naming a delivery in a call is selecting it, even over a scenario that switched it off. `enabled: false` switches it off, and an empty `enabled:` acts as it does in a scenario, and changes the delivery only if something else selected it.
 
     Presets, rules, and anything a script or AI Task returns, keep the two apart. Each transport entry in a preset says whether it forces the transport on, forces it off, or changes it only if something else selected it - see [Selecting versus Changing Deliveries](rfcs/0014-presets.md#selecting-versus-changing-deliveries).
 
