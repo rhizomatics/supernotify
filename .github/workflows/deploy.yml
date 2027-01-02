@@ -187,7 +187,8 @@ jobs:
 
   deploy-pages:
     needs: publish
-    if: ${{ github.event_name != 'pull_request' && needs.publish.result == 'success' }}
+    # without a status function, GitHub skips this for a release, since `ci`, which `publish` needs, is skipped there
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.publish.result == 'success' }}
     permissions:
       contents: read
       pages: write
