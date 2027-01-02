@@ -821,7 +821,11 @@ async def test_deliver_snapshot_url_fallback_when_no_image_grabbed() -> None:
             {"mobile_push_critical_priority": "normal"},
             {"ttl": 0, "priority": "normal", "channel": "alarm_stream"},
         ),
-        ("Samsung", PRIORITY_HIGH, {}, {}),
+        # woken for, but not lost if out of reach, as a ttl of 0 would be
+        ("Samsung", PRIORITY_HIGH, {}, {"priority": "high"}),
+        ("Samsung", PRIORITY_HIGH, {"mobile_push_critical_priority": "normal"}, {"priority": "normal"}),
+        ("Samsung", PRIORITY_MEDIUM, {}, {}),
+        ("Apple", PRIORITY_HIGH, {}, {}),
         ("Samsung", PRIORITY_MEDIUM, {"mobile_push_alarm_stream": True}, {"channel": "alarm_stream"}),
         ("Samsung", PRIORITY_MEDIUM, {"mobile_push_alarm_stream_max": True}, {"channel": "alarm_stream"}),
         ("Apple", PRIORITY_CRITICAL, {}, {}),

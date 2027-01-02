@@ -862,6 +862,26 @@ def test_build_inline_keyboard_skips_action_missing_title_or_action() -> None:
     assert result == [[["OK", "ok"]]]
 
 
+def test_build_inline_keyboard_uri_action_is_a_link() -> None:
+    """The Companion App's `URI` action, which telegram_bot makes a link of given an https URL as its callback"""
+    long_url = "https://my.home/api/frigate/notifications/1792602227.86265-dyoaxn/snapshot.jpg"
+    actions = [
+        {"action": "URI", "title": "Snapshot", "uri": long_url},
+        {"action": "URI", "title": "Cameras", "uri": "/lovelace/cameras"},
+    ]
+    assert _build_inline_keyboard(actions, lambda path: f"https://my.home{path}") == [
+        [["Snapshot", long_url], ["Cameras", "https://my.home/lovelace/cameras"]]
+    ]
+
+
+@pytest.mark.parametrize("uri", ["http://192.168.1.2:8123/x", "app://com.example", "/lovelace/cameras", None])
+def test_build_inline_keyboard_leaves_out_links_telegram_cannot_open(uri: str | None) -> None:
+    """Without taking one of the 5 places"""
+    actions = [{"action": "URI", "title": "Open", "uri": uri}, *({"action": f"a{i}", "title": "A"} for i in range(5))]
+    result = _build_inline_keyboard(actions, lambda path: f"http://my.home{path}")
+    assert [callback for _, callback in result[0]] == ["a0", "a1", "a2", "a3", "a4"]
+
+
 def test_build_inline_keyboard_truncates_long_callback_data() -> None:
     long_callback = "x" * 100
     actions = [{"title": "OK", "action": long_callback}]

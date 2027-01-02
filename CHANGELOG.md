@@ -4,6 +4,14 @@
 
 [Camera Auto Notify](https://camera-autonotify.rhizomatics.org.uk/) automatic notifications from security cameras, so far supporting Frigate, OpenALPR and ANPR2MQTT. No blueprints, no automations, no YAML.
 
+# Unreleased
+
+## 🐛 Bug fixes
+### Telegram
+- A `URI` action, such as *View snapshot* from Camera AutoNotify, is now a button that opens its link. Before, tapping it did nothing. Telegram Bot can only do that for `https` addresses, so a button for any other link is left out
+### Mobile Push
+- `high` priority notifications are sent to Android phones with the Companion App's `priority: high`, as `critical` ones already were, so a phone saving battery gets them straight away. Before, they could wait until the phone was next used. Set `mobile_push_critical_priority: normal` to go back
+
 # v2.22.2
 
 ## 🐛 Bug fixes

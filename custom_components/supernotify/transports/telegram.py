@@ -46,6 +46,7 @@ from custom_components.supernotify.const import (
     ATTR_PHONE,
     ATTR_TELEGRAM_CHAT_ID,
     CONF_LEVEL,
+    CONF_URI,
     TRANSPORT_TELEGRAM,
 )
 from custom_components.supernotify.model import DebugTrace, SuppressionReason, TransportConfig, TransportFeature
@@ -54,6 +55,8 @@ from custom_components.supernotify.target import TargetEntityCategory
 from custom_components.supernotify.transport import Transport
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from custom_components.supernotify.envelope import Envelope
     from custom_components.supernotify.hass_api import HomeAssistantAPI
 from homeassistant.helpers.typing import ConfigType
@@ -73,6 +76,10 @@ _PRIORITY_MAP = {
 # Telegram Bot API limits
 _MAX_MESSAGE_LENGTH = 4096
 _MAX_CAPTION_LENGTH = 1024
+MAX_BUTTONS = 5
+
+# the Companion App's action for a button that opens its `uri`
+ACTION_URI = "URI"
 
 # telegram_bot service keys a notification's own `data` may set, beyond those the transport sets itself
 PASSTHROUGH_KEYS = (
@@ -142,7 +149,7 @@ def _normalise_inline_keyboard(keyboard: Any) -> list[Any]:  # ruff: ignore[any-
     return out
 
 
-def _build_inline_keyboard(actions: list[Any]) -> list[Any]:
+def _build_inline_keyboard(actions: list[Any], absolute: Callable[[str | None], str | None] | None = None) -> list[Any]:
     """Convert SuperNotify actions to HA telegram_bot inline keyboard format.
 
     SuperNotify actions are dicts with keys "title" (button label)
@@ -151,17 +158,16 @@ def _build_inline_keyboard(actions: list[Any]) -> list[Any]:
     2-element lists (NOT dicts with text/callback_data keys).
     Example shape: [[["OK", "/ack_ok"], ["Open HA", "/open"]]]
 
+    The Companion App's `URI` action becomes a link button, a path made into a full URL by `absolute`.
+    telegram_bot only makes links of `https` URLs, so a button for any other is left out.
+
     Limits to max 5 buttons (single row) and 64-byte callback_data.
     """
     if not actions or not isinstance(actions, list):
         return []
 
-    row = []
-    for i, action in enumerate(actions):
-        if i >= 5:
-            _LOGGER.warning("SUPERNOTIFY telegram: more than 5 actions, truncating to 5")
-            break
-
+    row: list[list[str]] = []
+    for action in actions:
         if not isinstance(action, dict):
             _LOGGER.warning("SUPERNOTIFY telegram: action not a dict, skipped")
             continue
@@ -178,6 +184,23 @@ def _build_inline_keyboard(actions: list[Any]) -> list[Any]:
 
         if not label or not callback:
             _LOGGER.warning("SUPERNOTIFY telegram: action missing 'title' or 'action' key, skipped")
+            continue
+
+        if callback == ACTION_URI:
+            uri = str(action.get(CONF_URI) or "")
+            if uri.startswith("/") and absolute:
+                uri = absolute(uri) or ""
+            if not uri.startswith("https://"):
+                _LOGGER.debug("SUPERNOTIFY telegram: %s left out, only https links can be buttons: %s", label, uri)
+                continue
+
+        if len(row) >= MAX_BUTTONS:
+            _LOGGER.warning("SUPERNOTIFY telegram: more than %s actions, leaving out the rest", MAX_BUTTONS)
+            break
+
+        if callback == ACTION_URI:
+            # a link, not limited as callback_data is
+            row.append([str(label), uri])
             continue
 
         # Truncate callback_data to 64 bytes UTF-8 per Telegram API
@@ -336,7 +359,7 @@ class TelegramTransport(Transport):
         if custom_keyboard:
             inline_keyboard = _normalise_inline_keyboard(custom_keyboard)
         else:
-            inline_keyboard = _build_inline_keyboard(envelope.buttons())
+            inline_keyboard = _build_inline_keyboard(envelope.buttons(), self.hass_api.abs_url)
 
         # Recipients: chat ids, and notify entities, which also tell HA which bot to use.
         # send_message/send_photo/send_document all accept the same keys.

@@ -104,7 +104,7 @@ data:
 
 These Telegram Bot action fields are also passed on from `data`: `config_entry_id`, `disable_web_page_preview`, `keyboard`, `message_tag`, `message_thread_id`, `one_time_keyboard` and `resize_keyboard`. Anything else in `data` is left out, since the Telegram Bot actions reject fields they don't know, and a notification's `data` is shared with all its deliveries.
 
-Without `telegram_inline_keyboard`, Supernotify's own [actions and action groups](../usage/mobile_actions.md) become buttons, up to 5, other than notification level actions. Switch them off with the `actions` [feature](../configuration/deliveries.md#features).
+Without `telegram_inline_keyboard`, Supernotify's own [actions and action groups](../usage/mobile_actions.md) become buttons, up to 5, other than notification level actions. A `URI` action becomes a button that opens its `uri`, where that's an `https` address, or a path such as `/lovelace/cameras` and Home Assistant's own address is `https`. Any other link is left out, since Home Assistant's Telegram Bot can't make a button of it. Switch them off with the `actions` [feature](../configuration/deliveries.md#features).
 
 ## Formatting
 
