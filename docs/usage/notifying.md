@@ -114,7 +114,7 @@ See [Duplicate Configuration](../configuration/dupe_detection.md) for more infor
 Give a notification a tracker to say what it's about. The next one with the same tracker takes its place, so:
 
 - It replaces the last one, where the transport can do that
-- There, it's never skipped as a duplicate of the last one, however alike the two are. [Duplicate detection](../configuration/dupe_detection.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
+- There, it's never skipped as a duplicate, however alike the two are, though the first with a new tracker can be. [Duplicate detection](../configuration/dupe_detection.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
 
 ```yaml
   - action: supernotify.notify

@@ -512,6 +512,9 @@ class Envelope(DupeCheckable):
 
     # DupeCheckable implementation
 
+    def tracked(self) -> tuple[str, int, str] | None:
+        return (self.delivery.name, self.target.hash_resolved(), self.tracker) if self.tracker else None
+
     def hash(self) -> int:
         """Alpha hash to reduce noise from messages with timestamps or incrementing counts"""
 

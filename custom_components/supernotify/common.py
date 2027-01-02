@@ -141,14 +141,21 @@ class CallRecord:
         return result
 
 
+# how many trackers are remembered, the least recently sent forgotten first
+TRACKED_MAX = 1000
+
+
 class DupeCheckable:
     id: str
     priority: str
-    tracker: str | None = None
 
     @abstractmethod
     def hash(self) -> int:
         raise NotImplementedError
+
+    def tracked(self) -> tuple[str, int, str] | None:
+        """What it would take the place of: its delivery, a hash of its targets, and its tracker, if it has one"""
+        return None
 
 
 class DupeChecker:
@@ -159,10 +166,13 @@ class DupeChecker:
         self.size: int = dupe_check_config.get(CONF_SIZE, 100)
         self.ttl: int = dupe_check_config.get(CONF_TTL, 120)
         self.timer = timer
-        # when each live send expires, and its tracker, key is (message hash, priority), oldest first
-        self.cache: dict[tuple[int, int], tuple[float, str | None]] = {}
+        # when each live send expires, key is (message hash, priority), oldest first
+        self.cache: dict[tuple[int, int], float] = {}
         # separate cache for dry runs, so a dry run never suppresses the live send that follows it
-        self.dry_run_cache: dict[tuple[int, int], tuple[float, str | None]] = {}
+        self.dry_run_cache: dict[tuple[int, int], float] = {}
+        # trackers sent, and by dry runs, oldest first. Kept beyond the TTL, since what was sent may still be showing
+        self.tracked: dict[tuple[str, int, str], None] = {}
+        self.dry_run_tracked: dict[tuple[str, int, str], None] = {}
 
     def check(self, dupe_candidate: DupeCheckable, dry_run: bool = False, replaces: bool = False) -> bool:
         """Return True if the candidate is a dupe of one recorded within the TTL.
@@ -170,16 +180,21 @@ class DupeChecker:
         A live send checks only the live cache. A dry run checks both caches, so it
         reports a dupe a live send would suppress.
 
-        One that replaces the last with the same tracker isn't a dupe of it, only of one with
-        another tracker or none, since there it would be a second saying the same.
+        Where it replaces the last with the same tracker, it's never a dupe once there is one,
+        which would be left out of date. The first for a tracker replaces nothing, so is checked.
         """
         if self.policy == ATTR_DUPE_POLICY_NONE:
+            return False
+        if (
+            replaces
+            and (tracked := dupe_candidate.tracked()) is not None
+            and (tracked in self.tracked or (dry_run and tracked in self.dry_run_tracked))
+        ):
             return False
         hashed: int = dupe_candidate.hash()
         ranked_priority: int = PRIORITY_VALUES.get(dupe_candidate.priority, 3)
         caches = (self.cache, self.dry_run_cache) if dry_run else (self.cache,)
-        replaced: str | None = dupe_candidate.tracker if replaces else None
-        dupe: bool = any(self._matches(cache, hashed, ranked_priority, replaced) for cache in caches)
+        dupe: bool = any(self._matches(cache, hashed, ranked_priority) for cache in caches)
         if dupe:
             _LOGGER.debug("SUPERNOTIFY Detected dupe: %s", dupe_candidate.id)
         return dupe
@@ -198,29 +213,26 @@ class DupeChecker:
         cache.pop(key, None)
         while len(cache) >= self.size:
             del cache[next(iter(cache))]
-        cache[key] = (self.timer() + self.ttl, dupe_candidate.tracker)
+        cache[key] = self.timer() + self.ttl
+        if (tracked := dupe_candidate.tracked()) is not None:
+            trackers = self.dry_run_tracked if dry_run else self.tracked
+            trackers.pop(tracked, None)
+            while len(trackers) >= TRACKED_MAX:
+                del trackers[next(iter(trackers))]
+            trackers[tracked] = None
 
-    def _expire(self, cache: dict[tuple[int, int], tuple[float, str | None]]) -> None:
+    def _expire(self, cache: dict[tuple[int, int], float]) -> None:
         now: float = self.timer()
-        for key in [k for k, (expires, _tracker) in cache.items() if expires <= now]:
+        for key in [k for k, expires in cache.items() if expires <= now]:
             del cache[key]
 
-    def _matches(
-        self,
-        cache: dict[tuple[int, int], tuple[float, str | None]],
-        hashed: int,
-        ranked_priority: int,
-        replaced: str | None,
-    ) -> bool:
+    def _matches(self, cache: dict[tuple[int, int], float], hashed: int, ranked_priority: int) -> bool:
         self._expire(cache)
-        priorities = [
-            prev_prior
-            for (prev_hash, prev_prior), (_expires, tracker) in cache.items()
-            if prev_hash == hashed and (replaced is None or tracker != replaced)
-        ]
         if self.policy == ATTR_DUPE_POLICY_MTSLP:
-            return any(prev_prior >= ranked_priority for prev_prior in priorities)
-        return self.policy == ATTR_DUPE_POLICY_MT and bool(priorities)
+            return any(prev_hash == hashed and prev_prior >= ranked_priority for prev_hash, prev_prior in cache)
+        if self.policy == ATTR_DUPE_POLICY_MT:
+            return any(prev_hash == hashed for prev_hash, _prev_prior in cache)
+        return False
 
 
 # leaves room for the digest of a tracker_id within 64 characters

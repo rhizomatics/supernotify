@@ -132,17 +132,32 @@ async def test_same_alert_for_another_tracker_is_a_dupe(
     assert len(calls) == 2
 
 
-async def test_update_after_another_alert_said_the_same(
+async def test_update_goes_out_whatever_another_tracker_said(
     hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]]
 ) -> None:
-    for tracker, message in (
-        ("a", "Person seen"),
-        ("b", "Person seen"),
-        ("b", "Person seen, with a dog"),
-        ("a", "Person seen"),
-    ):
+    """Otherwise the dryer's card would be left saying it's running"""
+    sent = [("dryer", "Running"), ("washer", "Half way"), ("washer", "Finished"), ("dryer", "Finished")]
+    sent += [(tracker, f"{left} min remaining") for left in (5, 4, 3) for tracker in ("washer", "dryer")]
+    for tracker, message in sent:
         await notify(hass, message, "tv", tracker_id=tracker)
-    assert [data["id"] for _, data in calls] == [tracker_key(None, t) for t in ("a", "b", "a")]
+    assert [data["id"] for _, data in calls] == [tracker_key(None, tracker) for tracker, _ in sent]
+
+
+async def test_every_card_cleared_whatever_the_message(
+    hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]]
+) -> None:
+    for tracker in ("washer", "dryer"):
+        await notify(hass, "Clear card", "tv_clear", tracker_id=tracker)
+    assert [data["id"] for _, data in calls] == [tracker_key(None, t) for t in ("washer", "dryer")]
+
+
+async def test_tracker_sent_elsewhere_is_still_new(
+    hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]]
+) -> None:
+    await notify(hass, "Person seen", "tv", tracker_id="first")
+    await notify(hass, "Another person seen", "sidebar", tracker_id="second")
+    await notify(hass, "Person seen", "tv", tracker_id="second")
+    assert [action for action, _ in calls] == ["herald.show_card", "persistent_notification.create"]
 
 
 @pytest.mark.parametrize(

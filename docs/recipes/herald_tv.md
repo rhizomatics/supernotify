@@ -144,7 +144,7 @@ data:
   delivery: herald_clear_living_room
 ```
 
-Supernotify always needs a `message`, though it isn't shown here. Name the card in it, since clearing two cards with the same message within 2 minutes is skipped as a duplicate. `delivery_selection: fixed` keeps it from being sent to phones, or anywhere else.
+Supernotify always needs a `message`, though it isn't shown here. `delivery_selection: fixed` keeps it from being sent to phones, or anywhere else.
 
 Use the tracker for both the update and the clear. The card's own `id` is made from it, so `id: washer_cycle` won't find the card. To call Herald directly, set an `id` in the `data` of both instead.
 

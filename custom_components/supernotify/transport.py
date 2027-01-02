@@ -189,6 +189,10 @@ class Transport:
         """
         return False
 
+    def clears_tracked(self, delivery: Delivery) -> bool:
+        """Whether this delivery clears what was last sent with the same tracker, rather than sending another"""
+        return False
+
     def action_event(self, options: dict[str, Any]) -> str | None:
         """The type of event fired when an action button sent by a delivery with these options is pressed, if any"""
         return None
