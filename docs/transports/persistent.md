@@ -19,7 +19,8 @@ The `title` and `message` are shown as they are, with no other `data`, and no ta
 Pass a `notification_id` in the action's `extra_data`, or fixed in the delivery's `data`. A later notification with
 the same ID replaces the earlier one, rather than adding another, and without an ID a new
 notification is always added. Without one, a [`tracker_id` or `tracker_device_id`](../usage/notifying.md#updating-the-last-notification)
-on the notification does the same.
+on the notification replaces the earlier one too. The ID is then made from the tracker and isn't the same text, so
+set a `notification_id` if an automation needs to dismiss it.
 
 Unlike other discovered transports, the `persistent` delivery isn't selected by default, since a popup for
 every notification would be intrusive. Name it in `delivery`, or set `inclusion` to include it.

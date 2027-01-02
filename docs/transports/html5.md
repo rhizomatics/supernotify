@@ -60,7 +60,7 @@ delivery:
 ## HTML5 Data Keys
 
 * `html5_urgency` — `low` | `normal` | `high` (default mapped from priority)
-* `html5_tag` — notifications sharing a tag replace each other
+* `html5_tag` — notifications sharing a tag replace each other. Without one, it's made from the notification's [tracker](../usage/notifying.md#updating-the-last-notification), if it has one
 * `html5_actions` — list of `{action, title, icon}` buttons
 * `html5_attach_image` — camera snapshot as `image` URL (default `true`, `false` to switch it off)
 * `html5_icon`, `html5_badge` — icon / badge URLs

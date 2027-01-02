@@ -146,6 +146,8 @@ data:
 
 Supernotify always needs a `message`, though it isn't shown here. `delivery_selection: fixed` keeps it from being sent to phones, or anywhere else.
 
+Use the tracker for both the update and the clear. The card's own `id` is made from it, so `id: washer_cycle` won't find the card. To call Herald directly, set an `id` in the `data` of both instead.
+
 ### Quiet TV Alerts Only When Someone Is Watching
 
 Combine Supernotify's delivery conditions with Herald's `media_player.<tv>` entity (or TV power sensor) so TV cards only fire when the TV is actually on:
@@ -172,7 +174,7 @@ delivery:
 
 ## Notes for AutoNotify (Camera and Appliance Packages)
 
-- **Appliance AutoNotify:** Choose the `herald_living_room` delivery, or the TV's notify entity as a target, in the appliance's settings. Each update is a new card, since Appliance AutoNotify doesn't send a tracker yet to replace the last one, and live progress updates only go to phones.
+- **Appliance AutoNotify:** Choose the `herald_living_room` delivery, or the TV's notify entity as a target, in the appliance's settings. Each update is a new card, since Appliance AutoNotify doesn't send a tracker yet. Once it does, replacing the card will need the `herald_living_room` delivery rather than the notify entity. Live progress updates only go to phones.
 - **Camera AutoNotify:** The TV shows the text of the alert. For live video too, switch on the `live_video` feature, in a delivery of its own if other alerts should stay as text, and choose that delivery in Camera AutoNotify's settings:
 
 ```yaml title="Live Video for Camera AutoNotify"

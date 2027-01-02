@@ -170,6 +170,9 @@ The application of this principle in the `mobile_push` case is:
     is about reaching a person, not about the calls made to integrations, so it keeps one `notification_id` for its whole
     life, and each send is recorded on it as another delivery attempt.
 
+    Calling `supernotify.notify` again with the same tracker is different. Each call is a notification of its own, decided
+    afresh, and the tracker only lets a transport replace the last one. See [RFC0020](rfcs/0020-pending-notifications.md#decisions).
+
 17. Every decision leaves a trace
 
     Whatever Supernotify decides, such as which deliveries, targets or devices are used and why others aren't, can be found

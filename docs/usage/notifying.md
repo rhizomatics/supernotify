@@ -111,10 +111,10 @@ See [Duplicate Configuration](../configuration/dupe_detection.md) for more infor
 
 ## Updating the Last Notification
 
-Give a notification a tracker to say which one it is. The next one with the same tracker is an update to it, so:
+Give a notification a tracker to say what it's about. The next one with the same tracker takes its place, so:
 
-- It's always sent, however alike the two are. [Duplicate detection](../configuration/dupe_detection.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
-- It replaces the last one, where the transport can do that. Anywhere else it's sent as usual, as another notification
+- It replaces the last one, where the transport can do that
+- It's never skipped as a duplicate, however alike the two are. [Duplicate detection](../configuration/dupe_detection.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
 
 ```yaml
   - action: supernotify.notify
@@ -122,23 +122,31 @@ Give a notification a tracker to say which one it is. The next one with the same
         title: Washer
         message: Spin cycle (5 min remaining)
         tracker_id: washer_cycle
+        delivery: persistent
 ```
+
+!!! warning "Phones and speakers get every update"
+    Other transports send each one as another notification, so choose the deliveries for frequent updates. To replace them on phones, set `mobile_push_notification_tag` in `extra_data`, see [Mobile Push](../transports/mobile_push.md). For progress on a phone, a [live activity](live_activities.md) is better.
 
 Use either of these, or both, and the same each time:
 
 | Field               | Use                                                                                             |
 |---------------------|-------------------------------------------------------------------------------------------------|
 | `tracker_id`        | Any text you choose, and keep unique                                                            |
-| `tracker_device_id` | The device it's about, such as an appliance, and not where it's sent. Add a `tracker_id` if there's more than one kind of notification about the device |
+| `tracker_device_id` | The device it's about, such as an appliance, and not where it's sent. Add a `tracker_id` if there's more than one kind of notification about the device. It isn't checked, so a wrong one doesn't stop the notification |
 
 These transports replace the last notification:
 
-| Transport                                                     | How                                                                                     |
-|---------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| [Generic](../transports/generic.md#herald), for Herald        | The card on the TV is updated, or cleared by a delivery calling `herald.clear_card`     |
-| [Persistent](../transports/persistent.md)                     | The notification in the Home Assistant sidebar is updated                               |
+| Transport                                              | How                                                                                 | To use your own ID    |
+|--------------------------------------------------------|-------------------------------------------------------------------------------------|-----------------------|
+| [Generic](../transports/generic.md#herald), for Herald | The card on the TV is updated, or cleared by a delivery calling `herald.clear_card` | `id`                  |
+| [HTML5](../transports/html5.md)                        | The browser's notification is updated, without alerting again unless `html5_renotify` is set | `html5_tag`  |
+| [ntfy](../transports/ntfy.md)                          | The message is updated                                                              | `ntfy_sequence_id`    |
+| [Persistent](../transports/persistent.md)              | The notification in the Home Assistant sidebar is updated                           | `notification_id`     |
 
-Phones aren't among them, so each update is another notification there. To replace those, set `mobile_push_notification_tag` in `extra_data`, see [Mobile Push](../transports/mobile_push.md). For progress on a phone, a [live activity](live_activities.md) is better. It uses the same tracker fields, but is separate, so the two don't affect each other.
+The ID they're sent is made from the tracker, and isn't the same text. Set your own ID in `data` if something else needs to refer to it.
+
+Each one is still a notification of its own, with its own entry in the archive. Scenarios, conditions and snoozes apply to it as usual, so can still stop it. Live activities use the same tracker fields, but are separate, so the two don't affect each other.
 
 A tracker isn't the same as `tracking`, which [checks that a notification arrived](../configuration/deliveries.md#tracking).
 

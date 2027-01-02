@@ -168,7 +168,7 @@ class NtfyTransport(Transport):
         icon = raw_data.pop("ntfy_icon", None)
         markdown = boolify(raw_data.pop("ntfy_markdown", False), default=False)
         delay = raw_data.pop("ntfy_delay", None)
-        sequence_id = raw_data.pop("ntfy_sequence_id", None)
+        sequence_id = raw_data.pop("ntfy_sequence_id", None) or envelope.tracker
         email = raw_data.pop("ntfy_email", None)
         actions = raw_data.pop("ntfy_actions", [])
 
