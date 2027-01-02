@@ -7794,7 +7794,7 @@ Select a tag to see only the recipes with that tag, and select it again to see t
 - [Simple Mobile Push Notifications](https://supernotify.rhizomatics.org.uk/latest/recipes/simple_mobile_push/index.md) mobile_pushandroidapplezero_yaml_config
 - [Someone's at the Door](https://supernotify.rhizomatics.org.uk/latest/recipes/someone_at_the_door/index.md) doorbellalexavoice_assistantcameramobile_pushchimeoccupancyzero_yaml_config
 - [Trigger MQTT Device for Notification](https://supernotify.rhizomatics.org.uk/latest/recipes/mqtt/index.md) mqttsiren
-- [TV Alerts and Live Doorbell Video with Herald](https://supernotify.rhizomatics.org.uk/latest/recipes/herald_tv/index.md) tvdoorbellcameraappliancesnotify_entitygenericzero_yaml_config
+- [TV Alerts and Live Doorbell Video with Herald](https://supernotify.rhizomatics.org.uk/latest/recipes/herald_tv/index.md) tvdoorbellcameraheraldvideofire_tvwebOSappliancesnotify_entitygenericzero_yaml_config
 - [Use Live Activities to Track Dishwasher Cycle](https://supernotify.rhizomatics.org.uk/latest/recipes/dishwasher_live_activity/index.md) androidlivemobile_push
 - [Voice Described CCTV with GenAI](https://supernotify.rhizomatics.org.uk/latest/recipes/voice_described_cctv/index.md) frigategenaialexattswildcardscameraaccessibilitytemplatecondition
 
