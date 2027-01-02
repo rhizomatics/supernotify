@@ -96,10 +96,14 @@ actions:
               camera: camera.porch
               muted: true
             style:
+              placement: top_right
               duration: 30
+              sound: chime
 ```
 
-Passing `id: front_door` means a second ring updates the open camera card in place instead of stacking duplicates.
+A `style` in the call replaces the delivery's whole `style`, rather than being merged with it, so repeat `placement` and `sound` along with the new `duration`. Leave `style` out of the call to use the delivery's own.
+
+Passing `id: front_door` means a second ring updates the open camera card in place instead of stacking duplicates. A second ring soon after the first is skipped by [duplicate detection](../configuration/dupe_detection.md), unless you add `force_resend: true`.
 
 ## Variations
 
@@ -112,13 +116,17 @@ action: supernotify.notify
 data:
   title: Washer
   message: Spin cycle (5 min remaining)
+  force_resend: true
+  delivery_selection: explicit
   delivery:
     herald_living_room:
       data:
         id: washer_cycle
-        style:
-          duration: 15
 ```
+
+`force_resend` is needed because [duplicate detection](../configuration/dupe_detection.md) ignores numbers, so "4 min remaining" soon after "5 min remaining" would be skipped as a repeat.
+
+With `delivery_selection: explicit` only the TV is sent the update. Without it, default deliveries such as `mobile_push` are used as well, see [Controlling Delivery Selection](../usage/notifying.md#controlling-delivery-selection).
 
 If you want a persistent corner status chip with a live countdown while a cycle runs, pair that with `herald.set_chip` and clear it with `herald.clear_chip` when the door opens. To dismiss an open card early from Supernotify, add a second generic delivery calling `herald.clear_card`:
 
@@ -130,6 +138,22 @@ delivery:
     data:
       entity_id: notify.living_room_tv
 ```
+
+Then call it with the `id` of the card to clear:
+
+```yaml title="Clear the Washer Card"
+action: supernotify.notify
+data:
+  message: Clear washer card
+  force_resend: true
+  delivery_selection: fixed
+  delivery:
+    herald_clear_living_room:
+      data:
+        id: washer_cycle
+```
+
+Supernotify always needs a `message`, though it isn't shown here. `delivery_selection: fixed` keeps it from being sent to phones, or anywhere else.
 
 ### Quiet TV Alerts Only When Someone Is Watching
 
@@ -157,5 +181,5 @@ delivery:
 
 ## Notes for AutoNotify (Camera and Appliance Packages)
 
-- **Appliance AutoNotify:** Works directly with either `notify_entity` (text updates) or a `generic` delivery pointed at `herald.show_card` (styled cards).
-- **Camera AutoNotify:** Because Supernotify's `generic` transport currently forwards `envelope.data` (and resolves `envelope.media` only for `notify` / `hass_agent` actions), Camera AutoNotify passes `media.camera_entity_id` to phones automatically while a `generic` `herald.show_card` delivery needs `video: {camera: ...}` in `delivery.<name>.data` (as shown in the doorbell example above) until native media mapping is added.
+- **Appliance AutoNotify:** Choose the `herald_living_room` delivery, or the TV's notify entity as a target, in the appliance's settings. Each update is a new card, since there's no Herald `id` to replace the last one, and live progress updates only go to phones.
+- **Camera AutoNotify:** The TV can show the text of the alert, but live video isn't automatic yet. Use your own automation for that, like the doorbell example above.
