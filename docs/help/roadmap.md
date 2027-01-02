@@ -230,7 +230,7 @@ Lessons from those two, and from the source of the [current integration](https:/
 
 ### Herald
 
-[Herald](https://github.com/iwinties/herald), which shows alerts and live camera video on TVs, is supported through *Generic*, calling `herald.show_card`, and not yet as a transport of its own. Generic can be given handling for the `herald` domain, as it has for other integrations, for example to show the notification's `camera_entity_id` as live video, which has to be set in the delivery's `data` now. Decided in [#486](https://github.com/rhizomatics/supernotify/pull/486), following [discussion #454](https://github.com/rhizomatics/supernotify/discussions/454).
+[Herald](https://github.com/iwinties/herald), which shows alerts and live camera video on TVs, is supported through *Generic*, calling `herald.show_card`, and not yet as a transport of its own. Generic has handling for the `herald` domain, as it has for other integrations, to show the notification's `camera_entity_id` as [live video](../transports/generic.md#herald) where the delivery has the `video` feature switched on. Decided in [#486](https://github.com/rhizomatics/supernotify/pull/486), following [discussion #454](https://github.com/rhizomatics/supernotify/discussions/454).
 
 ### HTML5
 
@@ -437,10 +437,10 @@ The SMTP password of a transport's `connection` is kept as Home Assistant keeps 
 
 ### AutoNotify on TVs and Other Screens
 
-Camera AutoNotify and Appliance AutoNotify already know most of what a TV could show, but some of it only reaches phones. This came up with the [Herald recipe](../recipes/herald_tv.md) ([#486](https://github.com/rhizomatics/supernotify/pull/486)). Proposed steps, where only step 3 depends on another:
+Camera AutoNotify and Appliance AutoNotify already know most of what a TV could show, but some of it only reaches phones. This came up with the [Herald recipe](../recipes/herald_tv.md) ([#486](https://github.com/rhizomatics/supernotify/pull/486)). Steps, where only step 3 depends on another:
 
-1. **Live camera video**: *Generic* passes the notification's `camera_entity_id` to Herald as its `video`. Camera AutoNotify already sends the camera, so needs no change. It should be an option of the delivery, since not everyone wants video for every alert, and live video is misleading for a late one.
-2. **Replace the last message**: `supernotify.notify` takes `tracker_id` and `tracker_device_id`, as the live actions do, and a transport that can update a message in place uses them, such as for Herald's card `id`. Whether that can be separate from pending notifications is a [question in RFC0020](../developer/rfcs/0020-pending-notifications.md#questions-for-review).
+1. **Live camera video** (done): *Generic* passes the notification's `camera_entity_id` to Herald as its `video`. Camera AutoNotify already sends the camera, so needs no change. It's the `video` feature of the delivery, off by default, since not everyone wants video for every alert, and live video is misleading for a late one.
+2. **Replace the last message** (proposed): `supernotify.notify` takes `tracker_id` and `tracker_device_id`, as the live actions do, and a transport that can update a message in place uses them, such as for Herald's card `id`. Whether that can be separate from pending notifications is a [question in RFC0020](../developer/rfcs/0020-pending-notifications.md#questions-for-review).
 3. **AutoNotify sends a tracker**, once step 2 is released: the review for a camera, and the appliance and its cycle for an appliance.
 4. **Live Activities beyond phones**, such as a progress or countdown chip on a TV. This is the *other transports* item of [Notification Lifecycle](#notification-lifecycle), and stays at its lower priority until there's demand.
 

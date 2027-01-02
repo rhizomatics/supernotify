@@ -182,4 +182,22 @@ delivery:
 ## Notes for AutoNotify (Camera and Appliance Packages)
 
 - **Appliance AutoNotify:** Choose the `herald_living_room` delivery, or the TV's notify entity as a target, in the appliance's settings. Each update is a new card, since there's no Herald `id` to replace the last one, and live progress updates only go to phones.
-- **Camera AutoNotify:** The TV can show the text of the alert, but live video isn't automatic yet. Use your own automation for that, like the doorbell example above.
+- **Camera AutoNotify:** The TV shows the text of the alert. For live video too, switch on the `video` feature, in a delivery of its own if other alerts should stay as text, and choose that delivery in Camera AutoNotify's settings:
+
+```yaml title="Live Video for Camera AutoNotify"
+delivery:
+  herald_living_room_live:
+    transport: generic
+    action: herald.show_card
+    inclusion: explicit
+    data:
+      entity_id: notify.living_room_tv
+      style:
+        placement: top_right
+        duration: 30
+    options:
+      features:
+        video: true
+```
+
+The camera comes from the notification, so one delivery does for every camera. An alert without a camera, or with none available, is shown as text. Each update to an alert is a new card, with its own video.

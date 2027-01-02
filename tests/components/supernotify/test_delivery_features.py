@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.core import State
 
 from custom_components.supernotify.delivery import Delivery
 from custom_components.supernotify.envelope import Envelope
@@ -209,3 +210,64 @@ async def test_camera_delivery_waits_for_the_image_only_with_snapshots_on() -> N
         with patch("custom_components.supernotify.notification._snap_notification_image", AsyncMock()) as snap:
             await notification.deliver()
         assert snap.called is enabled
+
+
+HERALD_TV: dict[str, Any] = {"action": "herald.show_card", "data": {"entity_id": "notify.living_room_tv"}}
+PORCH = {"camera_entity_id": "camera.porch"}
+
+
+@pytest.mark.parametrize(
+    ("features", "media", "data", "state", "video"),
+    [
+        ({"video": True}, PORCH, None, "idle", {"camera": "camera.porch"}),
+        ({}, PORCH, None, "idle", None),
+        ({"video": True}, None, None, "idle", None),
+        ({"video": True}, PORCH, {"video": {"url": "rtsp://nvr/porch"}}, "idle", {"url": "rtsp://nvr/porch"}),
+        ({"video": True}, PORCH, {"video": {}}, "idle", None),
+        ({"video": True}, {"camera_entity_id": "image.plate"}, None, "idle", None),
+        ({"video": True}, PORCH, None, "unavailable", None),
+        ({"video": True}, PORCH, None, None, None),
+    ],
+    ids=["on", "off by default", "no camera", "own video", "emptied", "image entity", "unavailable", "no such camera"],
+)
+async def test_herald_live_video(
+    features: dict[str, bool],
+    media: dict[str, Any] | None,
+    data: dict[str, Any] | None,
+    state: str | None,
+    video: dict[str, Any] | None,
+) -> None:
+    ctx, delivery = await _uut(GenericTransport, **HERALD_TV, options={"features": features})
+    with patch.object(ctx.hass_api, "get_state", return_value=State("camera.porch", state) if state else None):
+        sent = await _sent(ctx, delivery, [], envelope_data=data, **({"media": media} if media else {}))
+    assert sent["message"] == "hello"
+    assert sent.get("video") == video
+
+
+@pytest.mark.parametrize(
+    ("camera", "states", "video"),
+    [
+        ({"alt_camera": ["camera.drive"]}, {"camera.porch": "unavailable", "camera.drive": "idle"}, "camera.drive"),
+        ({"alt_camera": ["image.drive"]}, {"camera.porch": "unavailable", "image.drive": "idle"}, None),
+        (
+            {"device_tracker": "device_tracker.porch"},
+            {"camera.porch": "idle", "device_tracker.porch": "not_home"},
+            None,
+        ),
+        (
+            {"device_tracker": "device_tracker.porch"},
+            {"camera.porch": "idle", "device_tracker.porch": "home"},
+            "camera.porch",
+        ),
+    ],
+    ids=["alternative camera", "alternative without video", "tracked as down", "tracked as up"],
+)
+async def test_herald_live_video_follows_camera_settings(
+    camera: dict[str, Any], states: dict[str, str], video: str | None
+) -> None:
+    ctx, delivery = await _uut(GenericTransport, **HERALD_TV, options={"features": {"video": True}})
+    ctx.cameras = {"camera.porch": {"camera": "camera.porch", **camera}}
+    with patch.object(ctx.hass_api, "get_state", side_effect=lambda e: State(e, states[e]) if e in states else None):
+        sent = await _sent(ctx, delivery, [], media=PORCH)
+    assert sent["message"] == "hello"
+    assert sent.get("video") == ({"camera": video} if video else None)

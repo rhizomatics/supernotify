@@ -131,7 +131,7 @@ delivery:
 | `actions`        | No buttons from `actions`, `action_groups` or the camera snooze. Tapping the notification still opens the same thing  |
 | `spoken`         | The `message` is used even if there's a `spoken_message`                                                              |
 
-Switching a feature on only has an effect where the transport can do something with it, as [Generic](../transports/generic.md#features) can with images.
+Switching a feature on only has an effect where the transport can do something with it, as [Generic](../transports/generic.md#features) can with images, or with [live video for Herald](../transports/generic.md#herald).
 
 ## Controlling Targets
 

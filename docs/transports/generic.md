@@ -126,6 +126,7 @@ Several of these now have their own transports. `mqtt`, `ntfy` and `tts` are [de
 | rest_command | All of `data` | Empty |
 | notify_events | All [permitted](https://www.home-assistant.io/integrations/notify_events#message-optional-parameters) `data` elements | Empty |
 | ntfy (`ntfy.publish`) | **[Deprecated](#deprecated-actions)**, use the [ntfy transport](ntfy.md). All [permitted](https://www.home-assistant.io/integrations/ntfy/#publish-notification) `data` elements. `snapshot_url` will be used for `attach` and `action_url` for `click`. A separate publish is made for each `email` or `call` target | `entity_id` map of `notify` domain targets (the ntfy topics), required |
+| herald | `message` and `title` plus all `data` elements, and the camera as [live video](#herald) if switched on | Empty, so set `entity_id` in `data` |
 | script (`turn_on` and `turn_off` only) | `variables` contains a mapping of `message`,`title` plus any `variables` items in `data`. Other `data` elements added in their own right  | `entity_id` map |
 | script (script name as action) | `message` and `title` plus all `data` elements | Empty |
 | tts (`speak`) | **[Deprecated](#deprecated-actions)**, use the [tts transport](tts.md). `message` plus all [permitted](https://www.home-assistant.io/integrations/tts/#action-speak) data elements. `media_player_entity_id` set from `media_player` targets, if not already in `data` | `entity_id` map of `tts` targets |
@@ -283,6 +284,30 @@ A PC can be left out when nobody is using it, as long as the person's phone is n
 See [Devices Not in Use](mobile_push.md#devices-not-in-use) for how idle devices are handled.
 
 The older HASS.Agent Notifier integration isn't supported. The [media player transport](media.md) and others can use the `media_player` HASS.Agent makes for the PC.
+
+### Herald
+
+[Herald](https://github.com/iwinties/herald) shows alerts on a TV, over whatever is playing. Switch on the `video` feature for a delivery that calls `herald.show_card` to show the notification's `camera_entity_id` as live video:
+
+```yaml title="TV with live video"
+delivery:
+  tv_live:
+    transport: generic
+    action: herald.show_card
+    inclusion: explicit
+    data:
+      entity_id: notify.living_room_tv
+    options:
+      features:
+        video: true
+```
+
+- It's off unless switched on, since not every alert needs video, and live video can mislead when an alert is late
+- A `video` already in the `data` of the delivery or the notification is used instead. Use `video: {}` in a notification for no video that time
+- If the camera is unavailable, its `alt_camera` is used where there's one. The `alt_camera` and `device_tracker` come from your [camera settings](../configuration/multimedia.md#cameras)
+- Only the message and title are sent if no camera is available, or the `camera_entity_id` is an `image` entity
+
+See the [Herald recipe](../recipes/herald_tv.md) for a doorbell, and for cards that are updated or cleared.
 
 ### Input Text Integration
 
