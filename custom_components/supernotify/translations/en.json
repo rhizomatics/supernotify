@@ -206,6 +206,14 @@
                     "name": "Force Resend",
                     "description": "Send even if duplicate-detection would otherwise suppress this notification."
                 },
+                "tracker_device_id": {
+                    "name": "Tracker device",
+                    "description": "The device the notification is about, such as an appliance, not where it's sent. With a Tracker ID too, for more than one notification about it"
+                },
+                "tracker_id": {
+                    "name": "Tracker ID",
+                    "description": "Chosen by the caller, to say which notification this is. Another with the same tracker always goes out, and replaces the last one where the delivery can, such as a card on a TV"
+                },
                 "include_idle_devices": {
                     "name": "Include idle devices",
                     "description": "Also send to the recipients' mobile devices that nobody is using, like a sleeping Mac or a watch not worn."

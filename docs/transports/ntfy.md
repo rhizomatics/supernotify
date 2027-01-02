@@ -52,7 +52,7 @@ All are optional, and only the fields `ntfy.publish` accepts are passed on: its 
 | `ntfy_icon` | `str` (URL) | — | JPEG or PNG icon URL |
 | `ntfy_markdown` | `bool` | `false` | Render the message as Markdown |
 | `ntfy_delay` | `str` | — | Delay delivery: `"10m"`, `"1h30m"`, `"45s"` or `"HH:MM"`, between 10 seconds and 3 days |
-| `ntfy_sequence_id` | `str` | — | Id that a later notification with the same id updates |
+| `ntfy_sequence_id` | `str` | from the [tracker](../usage/notifying.md#updating-the-last-notification), if any | Id that a later notification with the same id updates |
 | `ntfy_email` | `str` | — | Also forward to this e-mail address |
 | `ntfy_actions` | `list[dict]` | — | Up to 3 action buttons, see below |
 

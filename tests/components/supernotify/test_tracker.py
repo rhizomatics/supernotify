@@ -1,0 +1,185 @@
+"""`tracker_id` and `tracker_device_id` of supernotify.notify, for a notification that updates the last one"""
+
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING, Any
+
+import pytest
+import voluptuous as vol
+from homeassistant.components import persistent_notification
+from homeassistant.setup import async_setup_component
+
+from custom_components.supernotify import DOMAIN
+from custom_components.supernotify.common import tracker_key
+from tests.components.supernotify.ha_testing import MockConfigEntry
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant, ServiceCall
+
+WASHER = tracker_key(None, "washer")
+DEVICE = "0c9b4f6e1d2a4c8e9f3b7a6d5e4c3b2a"
+CONFIG: dict[str, Any] = {
+    "recipients": [{"person": "person.joe", "mobile_devices": [{"mobile_app_id": "mobile_app_joes_phone"}]}],
+    "delivery": {
+        "mobile_push": {"transport": "mobile_push"},
+        "sidebar": {"transport": "persistent", "inclusion": "explicit"},
+        "tv": {"transport": "generic", "action": "herald.show_card", "inclusion": "explicit"},
+        "tv_clear": {"transport": "generic", "action": "herald.clear_card", "inclusion": "explicit"},
+        "chat": {"transport": "generic", "action": "testing.chat", "inclusion": "explicit", "target_required": "never"},
+    },
+}
+
+
+@pytest.fixture
+async def calls(hass: HomeAssistant) -> list[tuple[str, dict[str, Any]]]:
+    recorded: list[tuple[str, dict[str, Any]]] = []
+
+    async def _record(call: ServiceCall) -> None:
+        recorded.append((f"{call.domain}.{call.service}", dict(call.data)))
+
+    MockConfigEntry(domain="mobile_app", data={"device_name": "Joes Phone"}).add_to_hass(hass)
+    hass.services.async_register("notify", "mobile_app_joes_phone", _record)
+    hass.services.async_register(
+        "herald",
+        "show_card",
+        _record,
+        schema=vol.Schema({vol.Optional(k): str for k in ("id", "title", "message", "category")}),
+    )
+    hass.services.async_register(
+        "herald", "clear_card", _record, schema=vol.Schema({"id": str, "category": str, "all": bool})
+    )
+    # an action with no schema, so is sent everything
+    hass.services.async_register("testing", "chat", _record)
+    hass.states.async_set("person.joe", "home")
+    assert await async_setup_component(hass, DOMAIN, {DOMAIN: CONFIG})
+    await hass.async_block_till_done()
+    return recorded
+
+
+async def notify(hass: HomeAssistant, message: str, delivery: str, **data: Any) -> dict[str, Any]:
+    result = await hass.services.async_call(
+        DOMAIN,
+        "notify",
+        {"message": message, "delivery": delivery, **data},
+        blocking=True,
+        return_response=True,
+    )
+    await hass.async_block_till_done()
+    assert result is not None
+    return dict(result)
+
+
+@pytest.mark.parametrize(
+    ("tracker", "sent"),
+    [
+        ({}, 1),
+        ({"tracker_id": "", "tracker_device_id": None}, 1),
+        ({"tracker_id": "washer"}, 2),
+        ({"tracker_device_id": DEVICE}, 2),
+    ],
+    ids=["none", "empty", "id", "device"],
+)
+@pytest.mark.parametrize("delivery", ["tv", "mobile_push", "chat"])
+async def test_tracked_notification_is_never_a_dupe(
+    hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]], tracker: dict[str, Any], sent: int, delivery: str
+) -> None:
+    await notify(hass, "5 min remaining", delivery, **tracker)
+    await notify(hass, "4 min remaining", delivery, **tracker)
+    assert len(calls) == sent
+
+
+@pytest.mark.parametrize(
+    ("tracker", "expected"),
+    [
+        ({"tracker_id": "washer"}, WASHER),
+        ({"tracker_device_id": DEVICE}, DEVICE),
+        ({"tracker_device_id": DEVICE, "tracker_id": "washer"}, tracker_key(DEVICE, "washer")),
+        ({"tracker_id": "washer", "extra_data": {"id": "mine"}}, "mine"),
+        ({"tracker_id": "washer", "extra_data": {"category": "laundry"}}, WASHER),
+        ({}, None),
+    ],
+    ids=["id", "device", "both", "own id", "with a category", "none"],
+)
+async def test_herald_card_id(
+    hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]], tracker: dict[str, Any], expected: str | None
+) -> None:
+    await notify(hass, "hello", "tv", **tracker)
+    assert [(action, data.get("id")) for action, data in calls] == [("herald.show_card", expected)]
+
+
+@pytest.mark.parametrize(
+    ("extra_data", "expected"),
+    [({}, {"id": WASHER}), ({"category": "laundry"}, {"category": "laundry"}), ({"all": True}, {"all": True})],
+    ids=["tracker", "category", "all"],
+)
+async def test_herald_clear_card_chooses_cards_one_way(
+    hass: HomeAssistant,
+    calls: list[tuple[str, dict[str, Any]]],
+    extra_data: dict[str, Any],
+    expected: dict[str, Any],
+) -> None:
+    await notify(hass, "clear", "tv_clear", tracker_id="washer", extra_data=extra_data)
+    assert calls == [("herald.clear_card", expected)]
+
+
+async def test_persistent_notification_replaced(hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]]) -> None:
+    assert await async_setup_component(hass, persistent_notification.DOMAIN, {})
+    for message, data in (
+        ("5 min", {"tracker_id": "washer"}),
+        ("4 min", {"tracker_id": "washer"}),
+        ("oven on", {"tracker_id": "oven"}),
+        ("mine", {"tracker_id": "washer", "extra_data": {"notification_id": "mine"}}),
+    ):
+        await notify(hass, message, "sidebar", **data)
+    shown = persistent_notification._async_get_or_create_notifications(hass)
+    assert {k: v["message"] for k, v in shown.items()} == {
+        f"supernotify_{WASHER}": "4 min",
+        f"supernotify_{tracker_key(None, 'oven')}": "oven on",
+        "mine": "mine",
+    }
+
+
+async def test_phone_not_given_the_tracker_as_its_tag(
+    hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]]
+) -> None:
+    await notify(hass, "hello", "mobile_push", tracker_id="washer")
+    ((_, data),) = calls
+    assert "tag" not in data["data"]
+    assert "washer" not in str(data)
+    assert WASHER not in str(data)
+
+
+async def test_tracker_kept_out_of_other_actions_and_in_the_contents(
+    hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]]
+) -> None:
+    contents = await notify(hass, "hello", "chat", tracker_id="washer", tracker_device_id=DEVICE)
+    assert calls == [("testing.chat", {"message": "hello"})]
+    assert contents["tracker_id"] == "washer"
+    assert contents["tracker_device_id"] == DEVICE
+    assert "tracker_id" not in await notify(hass, "untracked", "chat")
+
+
+async def test_tracker_in_the_data_of_the_older_notify_action(
+    hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]]
+) -> None:
+    # not through the new action's schema, so a number stays one
+    for message in ("5 min", "4 min"):
+        await hass.services.async_call(
+            "notify",
+            "supernotify",
+            {"message": message, "data": {"delivery": "tv", "tracker_id": 42}},
+            blocking=True,
+        )
+    await hass.async_block_till_done()
+    assert [data["id"] for _, data in calls] == [tracker_key(None, "42")] * 2
+
+
+@pytest.mark.parametrize("tracker_id", [None, "washer"])
+@pytest.mark.parametrize("device", [DEVICE, "Washing Machine", "sensor.washer", "洗濯機", "x" * 48, "x" * 500])
+def test_key_is_safe_whatever_the_device(device: str, tracker_id: str | None) -> None:
+    key = tracker_key(device, tracker_id)
+    assert re.fullmatch(r"[A-Za-z0-9_-]{1,64}", key)
+    assert key == tracker_key(device, tracker_id)
+    assert key != tracker_key(device + "2", tracker_id)
+    assert key.startswith(DEVICE) == (device == DEVICE)

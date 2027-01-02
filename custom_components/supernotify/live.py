@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
-import hashlib
 import logging
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -20,8 +19,8 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
 
 from . import DOMAIN
-from .common import ensure_list
-from .const import ATTR_SOURCE
+from .common import ensure_list, tracker_key, tracker_label
+from .const import ATTR_SOURCE, ATTR_TRACKER_DEVICE_ID, ATTR_TRACKER_ID
 from .model import TransportFeature
 from .source import Source, parse_source
 from .target import Target
@@ -54,10 +53,6 @@ START_SETTLE: Final[dt.timedelta] = dt.timedelta(seconds=180)
 # the least wait for a timer restored after a restart, so the mobile app is set up again before anything is sent
 RESTORE_DELAY: Final[float] = 60
 
-# what a live activity is about, a device, which Home Assistant keeps unique, a free form id the caller keeps unique,
-# or both, for more than one on a device
-ATTR_TRACKER_DEVICE_ID: Final[str] = "tracker_device_id"
-ATTR_TRACKER_ID: Final[str] = "tracker_id"
 ATTR_TITLE: Final[str] = "title"
 ATTR_MESSAGE: Final[str] = "message"
 ATTR_PROGRESS: Final[str] = "progress"
@@ -82,23 +77,6 @@ class EndReason(StrEnum):
     ENDED = "ended"
     # nothing heard within its stale timeout
     STALE = "stale"
-
-
-def tracker_key(tracker_device_id: str | None, tracker_id: str | None) -> str:
-    """What a live activity is known by, also its Companion App tag, which iOS takes only as letters, digits, - and _,
-    up to 64 characters. A device's id is already that, and the caller's id, free form, goes in as a digest. Each kind is
-    kept apart: a device's is hex alone, with an id it's followed by `_`, and an id alone starts `id_`"""
-    if tracker_id is None:
-        return str(tracker_device_id)
-    digest = hashlib.sha256(tracker_id.encode()).hexdigest()[:16]
-    return f"{tracker_device_id}_{digest}" if tracker_device_id else f"id_{digest}"
-
-
-def tracker_label(tracker_device_id: str | None, tracker_id: str | None) -> str:
-    """A live activity's tracker as the caller gave it, for logs and errors"""
-    return ", ".join(
-        f"{name} {value}" for name, value in (("device", tracker_device_id), ("id", tracker_id)) if value is not None
-    )
 
 
 @dataclass

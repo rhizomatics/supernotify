@@ -206,6 +206,14 @@
                     "name": "Forza reinvio",
                     "description": "Invia anche se il rilevamento dei duplicati sopprimerebbe altrimenti questa notifica."
                 },
+                "tracker_device_id": {
+                    "name": "Dispositivo tracciato",
+                    "description": "Il dispositivo a cui si riferisce la notifica, come un elettrodomestico, non dove viene inviata. Insieme a un ID di tracciamento, per più notifiche sullo stesso dispositivo"
+                },
+                "tracker_id": {
+                    "name": "ID di tracciamento",
+                    "description": "Scelto da chi chiama, per indicare di quale notifica si tratta. Un'altra con lo stesso tracciamento viene sempre inviata e sostituisce l'ultima dove la delivery lo permette, come una scheda su una TV"
+                },
                 "include_idle_devices": {
                     "name": "Includi i dispositivi inattivi",
                     "description": "Invia anche ai dispositivi mobili dei destinatari che nessuno sta usando, come un Mac in stop o un orologio non indossato."

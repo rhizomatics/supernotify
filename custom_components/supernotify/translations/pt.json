@@ -171,6 +171,14 @@
                     "name": "Forçar reenvio",
                     "description": "Envia mesmo que a deteção de duplicados suprimisse esta notificação."
                 },
+                "tracker_device_id": {
+                    "name": "Dispositivo rastreado",
+                    "description": "O dispositivo a que se refere a notificação, como um eletrodoméstico, não para onde é enviada. Com um ID de rastreio, para mais do que uma notificação sobre ele"
+                },
+                "tracker_id": {
+                    "name": "ID de rastreio",
+                    "description": "Escolhido por quem chama, para indicar de que notificação se trata. Outra com o mesmo rastreio é sempre enviada, e substitui a última onde for possível, como um cartão numa TV"
+                },
                 "include_idle_devices": {
                     "name": "Incluir dispositivos inativos",
                     "description": "Envia também para os dispositivos móveis dos destinatários que ninguém está a usar, como um Mac em repouso ou um relógio que não está no pulso."

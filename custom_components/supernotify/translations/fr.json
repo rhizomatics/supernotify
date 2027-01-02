@@ -171,6 +171,14 @@
                     "name": "Forcer le renvoi",
                     "description": "Envoyer même si la détection des doublons supprimerait autrement cette notification."
                 },
+                "tracker_device_id": {
+                    "name": "Appareil suivi",
+                    "description": "L'appareil que concerne la notification, comme un électroménager, pas celui où elle est envoyée. Avec un identifiant de suivi, pour plusieurs notifications à son sujet"
+                },
+                "tracker_id": {
+                    "name": "Identifiant de suivi",
+                    "description": "Choisi par l'appelant, pour indiquer de quelle notification il s'agit. Une autre avec le même suivi est toujours envoyée, et remplace la dernière là où c'est possible, comme une carte sur un téléviseur"
+                },
                 "include_idle_devices": {
                     "name": "Inclure les appareils inactifs",
                     "description": "Envoyer aussi aux appareils mobiles des destinataires que personne n'utilise, comme un Mac en veille ou une montre non portée."

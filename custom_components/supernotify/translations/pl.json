@@ -171,6 +171,14 @@
                     "name": "Wymuś ponowne wysłanie",
                     "description": "Wyślij nawet, jeśli wykrywanie duplikatów w innym przypadku wstrzymałoby to powiadomienie."
                 },
+                "tracker_device_id": {
+                    "name": "Śledzone urządzenie",
+                    "description": "Urządzenie, którego dotyczy powiadomienie, np. sprzęt AGD, a nie to, na które jest wysyłane. Razem z identyfikatorem śledzenia, gdy powiadomień o nim jest więcej"
+                },
+                "tracker_id": {
+                    "name": "Identyfikator śledzenia",
+                    "description": "Wybrany przez wywołującego, aby wskazać, które to powiadomienie. Kolejne z tym samym identyfikatorem jest zawsze wysyłane i zastępuje ostatnie tam, gdzie to możliwe, np. kartę na telewizorze"
+                },
                 "include_idle_devices": {
                     "name": "Uwzględnij nieaktywne urządzenia",
                     "description": "Wyślij także na urządzenia mobilne odbiorców, z których nikt nie korzysta, np. uśpiony Mac lub niezałożony zegarek."

@@ -7,6 +7,12 @@
 # v2.23.0
 
 ## ✨ Enhancements
+### Notify Action
+- A notification can be an update to the last one, with a `tracker_id`, a `tracker_device_id`, or both, the same as for live activities
+  - It's never skipped as a duplicate, even where only the numbers have changed
+  - It replaces the last one as a card on a TV with Herald, or with HTML5, ntfy or a persistent notification. Anywhere else, phones included, it's another notification as before
+  - HTML5 replaces it without alerting again, unless `html5_renotify` is set
+  - See [Updating the Last Notification](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification)
 ### Generic
 - Live video on a TV with [Herald](https://github.com/iwinties/herald), for a delivery calling `herald.show_card`, where switched on with `features: {live_video: true}` ([#489](https://github.com/rhizomatics/supernotify/pull/489))
   - Uses the notification's `camera_entity_id`, so works for Camera AutoNotify, and follows the `alt_camera` and `device_tracker` of your cameras. A `video` in `data` is used instead where there is one

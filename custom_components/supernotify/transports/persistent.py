@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.typing import ConfigType
 
+from custom_components.supernotify import DOMAIN
 from custom_components.supernotify.const import (
     ATTR_NOTIFICATION_ID,
     TRANSPORT_PERSISTENT,
@@ -47,6 +48,9 @@ class PersistentTransport(Transport):
         data = envelope.data or {}
 
         notification_id = data.get(ATTR_NOTIFICATION_ID) or envelope.delivery.data.get(ATTR_NOTIFICATION_ID)
+        if notification_id is None and envelope.tracker:
+            # apart from any ID of the user's own, or of another integration
+            notification_id = f"{DOMAIN}_{envelope.tracker}"
         action_data = envelope.core_action_data()
         if notification_id is not None:
             action_data["notification_id"] = notification_id

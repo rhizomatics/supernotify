@@ -82,6 +82,7 @@ HASS_AGENT_MAX_BUTTONS = 5  # with any more, Windows won't show the notification
 # Herald, https://github.com/iwinties/herald, which shows cards over whatever is playing on a TV
 HERALD = "herald"
 ATTR_HERALD_VIDEO = "video"
+ATTR_HERALD_ID = "id"
 # what each kind of action can be sent, where it isn't the transport's usual message and title
 DOMAIN_FEATURES: dict[str, TransportFeature] = {
     HASS_AGENT: TransportFeature.MESSAGE | TransportFeature.TITLE | TransportFeature.ACTIONS,
@@ -290,8 +291,13 @@ class GenericTransport(Transport):
         else:
             action_data = core_action_data
             action_data.update(data)
-            if equiv_domain == HERALD and ATTR_HERALD_VIDEO not in data:
-                action_data.update(herald_video(envelope, self.context))
+            if equiv_domain == HERALD:
+                if ATTR_HERALD_VIDEO not in data:
+                    action_data.update(herald_video(envelope, self.context))
+                # clearing cards takes only one way to choose them
+                chosen: bool = service == "clear_card" and ("category" in data or "all" in data)
+                if envelope.tracker and ATTR_HERALD_ID not in data and not chosen:
+                    action_data[ATTR_HERALD_ID] = envelope.tracker
             build_targets = True
 
         if mini_envelopes:

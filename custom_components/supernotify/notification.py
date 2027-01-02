@@ -17,7 +17,7 @@ from custom_components.supernotify.delivery import DeliveryProvenance
 from custom_components.supernotify.schema import SelectionRank
 
 from .archive import ArchivableObject
-from .common import canonical_priority, ensure_list, nullable_ensure_list, sanitize, spoken_name
+from .common import canonical_priority, ensure_list, nullable_ensure_list, sanitize, spoken_name, tracker_key
 from .compat import humanize, vol
 from .const import (
     ATTR_ACTION_GROUPS,
@@ -44,6 +44,8 @@ from .const import (
     ATTR_SCENARIOS_REQUIRE,
     ATTR_SOURCE,
     ATTR_SPOKEN_MESSAGE,
+    ATTR_TRACKER_DEVICE_ID,
+    ATTR_TRACKER_ID,
     ATTR_TRACKING,
     ATTR_VIDEO,
     CONF_CONFIRM_RECEIPT,
@@ -241,6 +243,9 @@ class Notification(ArchivableObject):
         self.message_html: str | None = action_data.get(ATTR_MESSAGE_HTML)
         self.spoken_message: str | None = action_data.get(ATTR_SPOKEN_MESSAGE)
         self.force_resend: bool = action_data.get(ATTR_FORCE_RESEND, False)
+        # which notification this is, for a transport that can replace the last one sent with the same tracker
+        self.tracker_device_id: str | None = str(action_data.get(ATTR_TRACKER_DEVICE_ID) or "") or None
+        self.tracker_id: str | None = str(action_data.get(ATTR_TRACKER_ID) or "") or None
         self.include_idle_devices: bool = action_data.get(ATTR_INCLUDE_IDLE_DEVICES, False)
         # the call's own `tracking`, changing that of the deliveries selected - see confirm_receipt_for()
         self._tracking: dict[str, Any] = action_data.get(ATTR_TRACKING) or {}
@@ -312,6 +317,13 @@ class Notification(ArchivableObject):
         self._delivery_error: list[str] | None = None
         self.condition_variables: ConditionVariables
         self.unknown_names: dict[str, list[str]] = self._unknown_names()
+
+    @property
+    def tracker(self) -> str | None:
+        """The key of the notification's tracker, safe to use as an ID elsewhere, or None if it isn't tracked"""
+        if not self.tracker_id and not self.tracker_device_id:
+            return None
+        return tracker_key(self.tracker_device_id, self.tracker_id)
 
     def _unknown_names(self) -> dict[str, list[str]]:
         """Delivery and scenario names in the call that aren't configured, which are otherwise ignored.
@@ -1166,7 +1178,8 @@ class Notification(ArchivableObject):
                     _LOGGER.debug("SUPERNOTIFY Skipping %s, already sent the same by another delivery", delivery.name)
                     self.record_result(delivery, envelope, suppression_reason=SuppressionReason.DUPE)
                     continue
-                if not envelope.force_resend and self.context.dupe_checker.check(
+                # one that's tracked updates the last, so always goes out, however alike they are
+                if not (envelope.force_resend or envelope.tracker) and self.context.dupe_checker.check(
                     envelope, dry_run=self.dry_run == DRY_RUN_SIMULATE
                 ):
                     _LOGGER.debug("SUPERNOTIFY Suppressing dupe envelope, %s", self.message)
@@ -1322,6 +1335,8 @@ class Notification(ArchivableObject):
             "source",
             "original_trace",
             "tracking",
+            "tracker_device_id",
+            "tracker_id",
         ]
         # fine tune dict order to ease the eye-burden when reviewing archived notifications
         preferred_order = [
@@ -1334,6 +1349,8 @@ class Notification(ArchivableObject):
             "message_html",
             "priority",
             "source",
+            "tracker_device_id",
+            "tracker_id",
             "target",
             "stats",
             "delivered",

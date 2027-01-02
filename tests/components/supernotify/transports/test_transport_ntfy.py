@@ -693,3 +693,19 @@ async def test_schema_usage(hass: HomeAssistant, maximal: bool) -> None:
         },
     )
     await assert_schema_usage(hass, case, maximal)
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"), [({}, "id_abc"), ({"ntfy_sequence_id": "mine"}, "mine")], ids=["tracker", "own id"]
+)
+async def test_sequence_id_from_tracker(data: dict[str, str], expected: str) -> None:
+    ctx = _ctx()
+    await ctx.test_initialize()
+    uut = ctx.transport(TRANSPORT_NTFY)
+    envelope = _envelope(ctx, data={"ntfy_device_id": "abc123", **data})
+    envelope.tracker = "id_abc"
+
+    await uut.deliver(envelope)
+
+    sent = ctx.hass.services.async_call.call_args.kwargs["service_data"]  # type: ignore
+    assert sent["sequence_id"] == expected

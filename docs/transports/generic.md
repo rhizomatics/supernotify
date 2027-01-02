@@ -126,7 +126,7 @@ Several of these now have their own transports. `mqtt`, `ntfy` and `tts` are [de
 | rest_command | All of `data` | Empty |
 | notify_events | All [permitted](https://www.home-assistant.io/integrations/notify_events#message-optional-parameters) `data` elements | Empty |
 | ntfy (`ntfy.publish`) | **[Deprecated](#deprecated-actions)**, use the [ntfy transport](ntfy.md). All [permitted](https://www.home-assistant.io/integrations/ntfy/#publish-notification) `data` elements. `snapshot_url` will be used for `attach` and `action_url` for `click`. A separate publish is made for each `email` or `call` target | `entity_id` map of `notify` domain targets (the ntfy topics), required |
-| herald | `message` and `title` plus all `data` elements, and the camera as [live video](#herald) if switched on | Empty, so set `entity_id` in `data` |
+| herald | `message` and `title` plus all `data` elements, an `id` from the notification's [tracker](#herald) if it has one, and the camera as [live video](#herald) if switched on | Empty, so set `entity_id` in `data` |
 | script (`turn_on` and `turn_off` only) | `variables` contains a mapping of `message`,`title` plus any `variables` items in `data`. Other `data` elements added in their own right  | `entity_id` map |
 | script (script name as action) | `message` and `title` plus all `data` elements | Empty |
 | tts (`speak`) | **[Deprecated](#deprecated-actions)**, use the [tts transport](tts.md). `message` plus all [permitted](https://www.home-assistant.io/integrations/tts/#action-speak) data elements. `media_player_entity_id` set from `media_player` targets, if not already in `data` | `entity_id` map of `tts` targets |
@@ -310,6 +310,11 @@ delivery:
 
 !!! warning "Alerts can be lost with Herald 0.15.6 or earlier"
     These versions refuse the whole card, message included, if Home Assistant can't open the camera. That can happen with a camera that's switched off but not `unavailable`. Supernotify doesn't usually wait for the action to finish, so it still counts the card as delivered. Use a later version of Herald once there is one. Until then, give the delivery a [`fallback`](../configuration/deliveries.md#fallback-for-one-delivery), so Supernotify waits, and uses the other delivery if the card is refused.
+
+A notification with a [`tracker_id` or `tracker_device_id`](../usage/notifying.md#updating-the-last-notification) updates the last card with the same tracker, rather than adding another. This works with or without `live_video`.
+
+- To clear the card, use a delivery that calls `herald.clear_card`, with the same tracker
+- The card's `id` is made from the tracker, and isn't the same text. Set an `id` in the `data` instead if anything outside Supernotify has to refer to the card, such as an automation calling Herald itself
 
 See the [Herald recipe](../recipes/herald_tv.md) for a doorbell, and for cards that are updated or cleared.
 

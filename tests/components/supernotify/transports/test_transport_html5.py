@@ -89,6 +89,7 @@ def _make_envelope(
     """Build a mock Envelope exposing the attributes deliver() consumes."""
     envelope = MagicMock()
     envelope.message = message
+    envelope.tracker = None
     envelope.title = title
     envelope.data = data if data is not None else {}
     envelope.priority = priority
@@ -380,6 +381,20 @@ async def test_deliver_tag_passthrough() -> None:
     await uut.deliver(envelope)
 
     assert _action_data(uut)["tag"] == "doorbell"
+
+
+@pytest.mark.parametrize(
+    ("data", "tag"), [({}, "id_abc"), ({"html5_tag": ""}, "id_abc"), ({"html5_tag": "mine"}, "mine")]
+)
+async def test_deliver_tag_from_tracker(data: dict[str, Any], tag: str) -> None:
+    uut = _make_transport()
+    envelope = _make_envelope(data=data)
+    envelope.tracker = "id_abc"
+
+    await uut.deliver(envelope)
+
+    assert _action_data(uut)["tag"] == tag
+    assert "renotify" not in _action_data(uut)
 
 
 @pytest.mark.asyncio

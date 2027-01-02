@@ -16,6 +16,7 @@ Supported data keys (all optional):
                                           low/minimum -> low
     html5_tag                  str        notification tag: notifications
                                           sharing a tag replace each other
+                                          (default: from the tracker)
     html5_actions              list[dict] action buttons, each
                                           {action, title, icon}. Clicks fire
                                           `html5_notification.clicked`
@@ -172,7 +173,7 @@ class HTML5Transport(Transport):
 
         # Pop html5-specific data keys
         urgency_override = raw_data.pop("html5_urgency", None)
-        tag = raw_data.pop("html5_tag", None)
+        tag = raw_data.pop("html5_tag", None) or envelope.tracker
         actions = raw_data.pop("html5_actions", None)
         attach_image = boolify(raw_data.pop("html5_attach_image", True), default=True)
         icon = raw_data.pop("html5_icon", None)
