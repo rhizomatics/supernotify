@@ -741,6 +741,9 @@ class Notification(ArchivableObject):
         # apply the deliveries defined in the notification action call
         for delivery_name, delivery_override in self.delivery_overrides.items():
             delivery = resolve_name(delivery_name)
+            if delivery_override is not None and delivery_override.enabled is None:
+                # an empty `enabled`, as in a scenario, only changes the delivery if it's selected anyway
+                continue
             if (
                 (delivery_override is None or delivery_override.enabled is not False)
                 and delivery in self.context.delivery_registry.enabled_deliveries

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, Mock
 
+import pytest
 from homeassistant.const import CONF_ACTION, CONF_ALIAS, CONF_CONDITIONS, CONF_ENABLED
 from homeassistant.helpers.issue_registry import IssueSeverity
 from pytest_unordered import unordered
@@ -497,6 +498,67 @@ async def test_scenario_override_only_preselected_delivery(hass: HomeAssistant) 
     assert len(uut.delivered_envelopes) == 1
     # type:ignore
     assert uut.deliveries["text"][EnvelopeOutcome.SUCCESS][0].delivery_name == "text"  # type: ignore
+
+
+@pytest.mark.parametrize(
+    ("enabled", "selection", "scenario", "sent"),
+    [
+        # empty: changed if it's sent anyway, and not otherwise
+        ({"enabled": None}, None, None, ["text"]),
+        ({"enabled": None}, None, True, ["plain_email", "text"]),
+        ({"enabled": None}, None, False, ["text"]),
+        ({"enabled": None}, "fixed", True, []),
+        # left out or true: switched on, whatever a scenario says
+        ({}, None, None, ["plain_email", "text"]),
+        ({}, None, False, ["plain_email", "text"]),
+        ({"enabled": True}, None, False, ["plain_email", "text"]),
+        ({"enabled": False}, None, True, ["text"]),
+    ],
+)
+async def test_enabled_in_call(
+    hass: HomeAssistant, enabled: dict[str, Any], selection: str | None, scenario: bool | None, sent: list[str]
+) -> None:
+    """A delivery named in a call is meant to be used, unless `enabled` is false, or empty to only change it"""
+    ctx = TestingContext(
+        homeassistant=hass,
+        deliveries={
+            "plain_email": {CONF_TRANSPORT: "dummy", CONF_INCLUSION: "explicit"},
+            "text": {CONF_TRANSPORT: "dummy", CONF_INCLUSION: "default"},
+        },
+        transport_types=[DummyTransport],
+        scenarios={"Situation": {CONF_DELIVERY: {"plain_email": {"enabled": scenario}}}},
+    )
+    await ctx.test_initialize()
+    action_data: dict[str, Any] = {
+        ATTR_SCENARIOS_APPLY: ["Situation"],
+        "delivery": {"plain_email": {**enabled, "data": {"priority": "low"}}},
+    }
+    if selection:
+        action_data["delivery_selection"] = selection
+    uut = Notification(ctx, "testing 123", target="abc123", action_data=action_data)
+    await uut.initialize()
+    await uut.deliver()
+    assert sorted(e.delivery_name for e in uut.delivered_envelopes) == sent
+    # its data is used wherever it is sent
+    assert all(e.priority == "low" for e in uut.delivered_envelopes if e.delivery_name == "plain_email")
+
+
+async def test_empty_enabled_in_call_by_transport_name(hass: HomeAssistant) -> None:
+    """Every delivery of the transport is changed, where it's sent, and none switched on"""
+    ctx = TestingContext(
+        homeassistant=hass,
+        deliveries={
+            "quiet": {CONF_TRANSPORT: "dummy", CONF_INCLUSION: "explicit"},
+            "text": {CONF_TRANSPORT: "dummy", CONF_INCLUSION: "default"},
+        },
+        transport_types=[DummyTransport],
+    )
+    await ctx.test_initialize()
+    action_data = {"delivery": {"dummy": {"enabled": None, "data": {"priority": "low"}}}}
+    uut = Notification(ctx, "testing 123", target="abc123", action_data=action_data)
+    await uut.initialize()
+    await uut.deliver()
+    assert [(e.delivery_name, e.priority) for e in uut.delivered_envelopes] == [("text", "low")]
 
 
 async def test_scenario_supplied_target(hass: HomeAssistant) -> None:

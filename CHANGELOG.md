@@ -18,6 +18,8 @@
   - See [Herald](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#herald)
 
 ## 🐛 Bug fixes
+### Action Calls
+- A delivery with an empty `enabled:` in a call's `delivery:` mapping is now only changed, if it's being sent anyway, as it is in a scenario. Before, it was switched on, even where a scenario had switched it off. If you have a call that relies on that, use `enabled: true`, or leave `enabled` out, which still switches it on. See [Controlling Delivery Selection](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#controlling-delivery-selection)
 ### Telegram
 - A `URI` action, such as *View snapshot* from Camera AutoNotify, is now a button that opens its link. Before, tapping it did nothing. Telegram Bot can only do that for `https` addresses, so a button for any other link is left out
 ### Mobile Push
