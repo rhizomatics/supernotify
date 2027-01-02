@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import voluptuous as vol
-from homeassistant.components import persistent_notification
 from homeassistant.setup import async_setup_component
 
 from custom_components.supernotify import DOMAIN
@@ -51,6 +50,7 @@ async def calls(hass: HomeAssistant) -> list[tuple[str, dict[str, Any]]]:
     )
     # an action with no schema, so is sent everything
     hass.services.async_register("testing", "chat", _record)
+    hass.services.async_register("persistent_notification", "create", _record)
     hass.states.async_set("person.joe", "home")
     assert await async_setup_component(hass, DOMAIN, {DOMAIN: CONFIG})
     await hass.async_block_till_done()
@@ -124,7 +124,7 @@ async def test_herald_clear_card_chooses_cards_one_way(
 
 
 async def test_persistent_notification_replaced(hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]]) -> None:
-    assert await async_setup_component(hass, persistent_notification.DOMAIN, {})
+    """Home Assistant replaces one with the same ID. Checked by what's sent, as conftest.py mocks the creating of them"""
     for message, data in (
         ("5 min", {"tracker_id": "washer"}),
         ("4 min", {"tracker_id": "washer"}),
@@ -132,12 +132,12 @@ async def test_persistent_notification_replaced(hass: HomeAssistant, calls: list
         ("mine", {"tracker_id": "washer", "extra_data": {"notification_id": "mine"}}),
     ):
         await notify(hass, message, "sidebar", **data)
-    shown = persistent_notification._async_get_or_create_notifications(hass)
-    assert {k: v["message"] for k, v in shown.items()} == {
-        f"supernotify_{WASHER}": "4 min",
-        f"supernotify_{tracker_key(None, 'oven')}": "oven on",
-        "mine": "mine",
-    }
+    assert [(action, data["notification_id"], data["message"]) for action, data in calls] == [
+        ("persistent_notification.create", f"supernotify_{WASHER}", "5 min"),
+        ("persistent_notification.create", f"supernotify_{WASHER}", "4 min"),
+        ("persistent_notification.create", f"supernotify_{tracker_key(None, 'oven')}", "oven on"),
+        ("persistent_notification.create", "mine", "mine"),
+    ]
 
 
 async def test_phone_not_given_the_tracker_as_its_tag(
