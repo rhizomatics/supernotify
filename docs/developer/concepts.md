@@ -76,7 +76,7 @@ Each Supernotify `Transport` class is an adaptor for one of these integrations. 
 
 ### Transport Features
 
-Each transport declares what it can handle as `TransportFeature` flags: `MESSAGE`, `TITLE`, `IMAGES`, `VIDEO`, `ACTIONS`, `TEMPLATE_FILE`, `SNAPSHOT_IMAGE`, `SPOKEN` and `SOUND`. These decide how content is trimmed for the transport, whether a delivery is deferred for an image grab, and whether a spoken form of the message is used for duplicate checking.
+Each transport declares what it can handle as `TransportFeature` flags: `MESSAGE`, `TITLE`, `IMAGES`, `VIDEO`, `LIVE_VIDEO`, `ACTIONS`, `TEMPLATE_FILE`, `SNAPSHOT_IMAGE`, `SPOKEN` and `SOUND`. These decide how content is trimmed for the transport, whether a delivery is deferred for an image grab, and whether a spoken form of the message is used for duplicate checking.
 
 These are only defaults. `Delivery.supported_features` is what counts: `Transport.features_for()` can vary them by the delivery's action, as Generic does, and the delivery's own `features` option then switches any on or off. The `Envelope` leaves out the title, message or media of a feature switched off, and a transport that can show buttons gets them from `Envelope.buttons()`, which has none if `ACTIONS` is off.
 

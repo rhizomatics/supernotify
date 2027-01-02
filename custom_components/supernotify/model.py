@@ -72,6 +72,7 @@ class TransportFeature(IntFlag):
     SOUND = 256  # sirens, chimes, buzzers, all non-spoken audio
     EXTRA_IMAGES = 512  # sends the images of a `media` list after the first, where others send only the first
     LIVE = 1024  # shows live activities, started, updated in place and ended by the supernotify.live_* actions
+    LIVE_VIDEO = 2048  # video from a camera as it is now, where VIDEO is a clip
 
 
 class TransportConfig:

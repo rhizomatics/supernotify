@@ -20,6 +20,7 @@ from custom_components.supernotify.const import (
     ATTR_DATA,
     ATTR_IMAGE,
     ATTR_MEDIA,
+    ATTR_MEDIA_CAMERA_ENTITY_ID,
     ATTR_MEDIA_SNAPSHOT_URL,
     ATTR_MESSAGE,
     ATTR_PRIORITY,
@@ -34,6 +35,7 @@ from custom_components.supernotify.const import (
     PRIORITY_VALUES,
     TRANSPORT_GENERIC,
 )
+from custom_components.supernotify.media_grab import select_avail_camera
 from custom_components.supernotify.model import (
     DataFilter,
     DebugTrace,
@@ -58,6 +60,7 @@ from custom_components.supernotify.transport import (
 )
 
 if TYPE_CHECKING:
+    from custom_components.supernotify.context import Context
     from custom_components.supernotify.delivery import Delivery
     from custom_components.supernotify.envelope import Envelope
     from custom_components.supernotify.hass_api import HomeAssistantAPI
@@ -76,6 +79,9 @@ HASS_AGENT = "hass_agent"
 HASS_AGENT_ACTION_EVENT = "hass_agent_notifications"
 HASS_AGENT_ACTION_FIELDS = (ATTR_ACTION, ATTR_TITLE, CONF_URI)
 HASS_AGENT_MAX_BUTTONS = 5  # with any more, Windows won't show the notification at all
+# Herald, https://github.com/iwinties/herald, which shows cards over whatever is playing on a TV
+HERALD = "herald"
+ATTR_HERALD_VIDEO = "video"
 # what each kind of action can be sent, where it isn't the transport's usual message and title
 DOMAIN_FEATURES: dict[str, TransportFeature] = {
     HASS_AGENT: TransportFeature.MESSAGE | TransportFeature.TITLE | TransportFeature.ACTIONS,
@@ -284,6 +290,8 @@ class GenericTransport(Transport):
         else:
             action_data = core_action_data
             action_data.update(data)
+            if equiv_domain == HERALD and ATTR_HERALD_VIDEO not in data:
+                action_data.update(herald_video(envelope, self.context))
             build_targets = True
 
         if mini_envelopes:
@@ -366,6 +374,19 @@ def hass_agent_buttons(buttons: list[dict[str, Any]], limit: int) -> list[dict[s
             "SUPERNOTIFY HASS.Agent notification has more than %s actions, leaving out the rest", HASS_AGENT_MAX_BUTTONS
         )
     return [{k: v for k, v in b.items() if k in HASS_AGENT_ACTION_FIELDS} for b in buttons[: max(limit, 0)]]
+
+
+def herald_video(envelope: Envelope, context: Context) -> dict[str, Any]:
+    """The notification's camera as live video, for a delivery with the `live_video` feature switched on"""
+    camera: str | None = (envelope.media or {}).get(ATTR_MEDIA_CAMERA_ENTITY_ID)
+    if not envelope.delivery.supported_features & TransportFeature.LIVE_VIDEO:
+        return {}
+    if camera:
+        camera = select_avail_camera(context.hass_api, context.cameras, camera)
+    if not camera or not camera.startswith("camera.") or context.hass_api.get_state(camera) is None:
+        # an image entity has no video, and a camera with no state can't be opened, so send only the message
+        return {}
+    return {ATTR_HERALD_VIDEO: {"camera": camera}}
 
 
 def script(

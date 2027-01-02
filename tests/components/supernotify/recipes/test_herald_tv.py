@@ -87,6 +87,31 @@ async def test_doorbell_video_on_tv_and_push_to_phone(hass: HomeAssistant) -> No
     }
 
 
+@pytest.mark.parametrize(
+    ("camera_state", "video"), [("idle", {"camera": "camera.porch"}), ("unavailable", None)], ids=["live", "text only"]
+)
+async def test_camera_autonotify_gets_live_video(
+    hass: HomeAssistant, camera_state: str, video: dict[str, str] | None
+) -> None:
+    hass.states.async_set("camera.porch", camera_state)
+    calls = await setup_recipe(hass, "Live Video for Camera AutoNotify")
+    # as Camera AutoNotify sends it, knowing nothing of Herald
+    await notify(
+        hass,
+        {
+            "title": "Porch",
+            "message": "Person at the front door",
+            "media": {"camera_entity_id": "camera.porch"},
+            "delivery": ["herald_living_room_live"],
+            "delivery_selection": "explicit",
+        },
+    )
+
+    assert [action for action, _ in calls] == ["herald.show_card"]
+    assert calls[0][1]["message"] == "Person at the front door"
+    assert calls[0][1].get("video") == video
+
+
 async def test_appliance_card_shown_and_cleared_only_on_tv(hass: HomeAssistant) -> None:
     calls = await setup_recipe(hass, "Supernotify Config Snippet", "Optional Clear Delivery")
     await notify(hass, recipe_yaml("Appliance Update Card")["data"])
