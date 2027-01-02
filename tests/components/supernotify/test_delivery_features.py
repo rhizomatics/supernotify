@@ -219,16 +219,27 @@ PORCH = {"camera_entity_id": "camera.porch"}
 @pytest.mark.parametrize(
     ("features", "media", "data", "state", "video"),
     [
-        ({"video": True}, PORCH, None, "idle", {"camera": "camera.porch"}),
+        ({"live_video": True}, PORCH, None, "idle", {"camera": "camera.porch"}),
         ({}, PORCH, None, "idle", None),
-        ({"video": True}, None, None, "idle", None),
-        ({"video": True}, PORCH, {"video": {"url": "rtsp://nvr/porch"}}, "idle", {"url": "rtsp://nvr/porch"}),
-        ({"video": True}, PORCH, {"video": {}}, "idle", None),
-        ({"video": True}, {"camera_entity_id": "image.plate"}, None, "idle", None),
-        ({"video": True}, PORCH, None, "unavailable", None),
-        ({"video": True}, PORCH, None, None, None),
+        ({"video": True}, PORCH, None, "idle", None),
+        ({"live_video": True}, None, None, "idle", None),
+        ({"live_video": True}, PORCH, {"video": {"url": "rtsp://nvr/porch"}}, "idle", {"url": "rtsp://nvr/porch"}),
+        ({"live_video": True}, PORCH, {"video": {}}, "idle", None),
+        ({"live_video": True}, {"camera_entity_id": "image.plate"}, None, "idle", None),
+        ({"live_video": True}, PORCH, None, "unavailable", None),
+        ({"live_video": True}, PORCH, None, None, None),
     ],
-    ids=["on", "off by default", "no camera", "own video", "emptied", "image entity", "unavailable", "no such camera"],
+    ids=[
+        "on",
+        "off by default",
+        "clips only",
+        "no camera",
+        "own video",
+        "emptied",
+        "image entity",
+        "unavailable",
+        "no such camera",
+    ],
 )
 async def test_herald_live_video(
     features: dict[str, bool],
@@ -265,7 +276,7 @@ async def test_herald_live_video(
 async def test_herald_live_video_follows_camera_settings(
     camera: dict[str, Any], states: dict[str, str], video: str | None
 ) -> None:
-    ctx, delivery = await _uut(GenericTransport, **HERALD_TV, options={"features": {"video": True}})
+    ctx, delivery = await _uut(GenericTransport, **HERALD_TV, options={"features": {"live_video": True}})
     ctx.cameras = {"camera.porch": {"camera": "camera.porch", **camera}}
     with patch.object(ctx.hass_api, "get_state", side_effect=lambda e: State(e, states[e]) if e in states else None):
         sent = await _sent(ctx, delivery, [], media=PORCH)

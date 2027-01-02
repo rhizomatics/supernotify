@@ -377,9 +377,9 @@ def hass_agent_buttons(buttons: list[dict[str, Any]], limit: int) -> list[dict[s
 
 
 def herald_video(envelope: Envelope, context: Context) -> dict[str, Any]:
-    """The notification's camera as live video, for a delivery with the `video` feature switched on"""
+    """The notification's camera as live video, for a delivery with the `live_video` feature switched on"""
     camera: str | None = (envelope.media or {}).get(ATTR_MEDIA_CAMERA_ENTITY_ID)
-    if not envelope.delivery.supported_features & TransportFeature.VIDEO:
+    if not envelope.delivery.supported_features & TransportFeature.LIVE_VIDEO:
         return {}
     if camera:
         camera = select_avail_camera(context.hass_api, context.cameras, camera)

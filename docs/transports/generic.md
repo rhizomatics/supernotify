@@ -287,7 +287,7 @@ The older HASS.Agent Notifier integration isn't supported. The [media player tra
 
 ### Herald
 
-[Herald](https://github.com/iwinties/herald) shows alerts on a TV, over whatever is playing. Switch on the `video` feature for a delivery that calls `herald.show_card` to show the notification's `camera_entity_id` as live video:
+[Herald](https://github.com/iwinties/herald) shows alerts on a TV, over whatever is playing. Switch on the `live_video` feature for a delivery that calls `herald.show_card` to show the notification's `camera_entity_id` as live video:
 
 ```yaml title="TV with live video"
 delivery:
@@ -299,13 +299,17 @@ delivery:
       entity_id: notify.living_room_tv
     options:
       features:
-        video: true
+        live_video: true
 ```
 
 - It's off unless switched on, since not every alert needs video, and live video can mislead when an alert is late
 - A `video` already in the `data` of the delivery or the notification is used instead. Use `video: {}` in a notification for no video that time
 - If the camera is unavailable, its `alt_camera` is used where there's one. The `alt_camera` and `device_tracker` come from your [camera settings](../configuration/multimedia.md#cameras)
 - Only the message and title are sent if no camera is available, or the `camera_entity_id` is an `image` entity
+- `live_video` is only for the notification's camera. A `clip_url` isn't sent to Herald
+
+!!! warning "Alerts can be lost with Herald 0.15.6 or earlier"
+    These versions refuse the whole card, message included, if Home Assistant can't open the camera. That can happen with a camera that's switched off but not `unavailable`. Supernotify doesn't usually wait for the action to finish, so it still counts the card as delivered. Use a later version of Herald once there is one. Until then, give the delivery a [`fallback`](../configuration/deliveries.md#fallback-for-one-delivery), so Supernotify waits, and uses the other delivery if the card is refused.
 
 See the [Herald recipe](../recipes/herald_tv.md) for a doorbell, and for cards that are updated or cleared.
 

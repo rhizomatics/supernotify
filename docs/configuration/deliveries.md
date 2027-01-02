@@ -128,6 +128,7 @@ delivery:
 | `snapshot_image` | No image is taken from a camera, though a `snapshot_url` can still be sent                                            |
 | `extra_images`   | Only the first image of a `media` list is sent                                                                        |
 | `video`          | No video clip                                                                                                         |
+| `live_video`     | No live video from a camera. Only [Herald](../transports/generic.md#herald) has it, and it's off until switched on  |
 | `actions`        | No buttons from `actions`, `action_groups` or the camera snooze. Tapping the notification still opens the same thing  |
 | `spoken`         | The `message` is used even if there's a `spoken_message`                                                              |
 

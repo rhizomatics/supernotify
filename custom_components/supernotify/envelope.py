@@ -331,7 +331,7 @@ class Envelope(DupeCheckable):
             features: TransportFeature = self.delivery.supported_features
             if not features & TransportFeature.ACTIONS:
                 exclude_attrs.extend(["actions", "action_groups"])
-            if not features & TransportFeature.IMAGES and not features & TransportFeature.VIDEO:
+            if not features & (TransportFeature.IMAGES | TransportFeature.VIDEO | TransportFeature.LIVE_VIDEO):
                 exclude_attrs.append(ATTR_MEDIA)
             if not features & TransportFeature.MESSAGE:
                 exclude_attrs.extend(["message_html", "message"])

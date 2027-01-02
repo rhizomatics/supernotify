@@ -8,7 +8,7 @@
 
 ## ✨ Enhancements
 ### Generic
-- Live video on a TV with [Herald](https://github.com/iwinties/herald), for a delivery calling `herald.show_card`, where switched on with `features: {video: true}` ([#486](https://github.com/rhizomatics/supernotify/pull/486))
+- Live video on a TV with [Herald](https://github.com/iwinties/herald), for a delivery calling `herald.show_card`, where switched on with `features: {live_video: true}` ([#489](https://github.com/rhizomatics/supernotify/pull/489))
   - Uses the notification's `camera_entity_id`, so works for Camera AutoNotify, and follows the `alt_camera` and `device_tracker` of your cameras. A `video` in `data` is used instead where there is one
   - See [Herald](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#herald)
 
