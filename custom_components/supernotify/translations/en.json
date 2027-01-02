@@ -212,7 +212,7 @@
                 },
                 "tracker_id": {
                     "name": "Tracker ID",
-                    "description": "Chosen by the caller, to say which notification this is. Another with the same tracker always goes out, and replaces the last one where the delivery can, such as a card on a TV"
+                    "description": "Chosen by the caller, to say which notification this is. Another with the same tracker replaces the last one where the delivery can, such as a card on a TV, and isn't skipped as a duplicate there"
                 },
                 "include_idle_devices": {
                     "name": "Include idle devices",

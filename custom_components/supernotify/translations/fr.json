@@ -177,7 +177,7 @@
                 },
                 "tracker_id": {
                     "name": "Identifiant de suivi",
-                    "description": "Choisi par l'appelant, pour indiquer de quelle notification il s'agit. Une autre avec le même suivi est toujours envoyée, et remplace la dernière là où c'est possible, comme une carte sur un téléviseur"
+                    "description": "Choisi par l'appelant, pour indiquer de quelle notification il s'agit. Une autre avec le même suivi remplace la dernière là où c'est possible, comme une carte sur un téléviseur, et n'y est pas ignorée comme doublon"
                 },
                 "include_idle_devices": {
                     "name": "Inclure les appareils inactifs",

@@ -119,14 +119,30 @@ async def test_tracked_notification_is_no_dupe_where_it_replaces(
     assert len(calls) == (2 if tracked and replaces else 1)
 
 
-async def test_same_alert_for_another_tracker_is_a_dupe_on_a_phone(
+@pytest.mark.parametrize("delivery", ["tv", "sidebar", "mobile_push", "chat"])
+@pytest.mark.parametrize("first", [{"tracker_id": "first"}, {}], ids=["another", "none"])
+async def test_same_alert_for_another_tracker_is_a_dupe(
+    hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]], delivery: str, first: dict[str, Any]
+) -> None:
+    """It replaces nothing, so would be a second alert saying the same"""
+    await notify(hass, "Person at the barn door", delivery, **first)
+    await notify(hass, "Person at the barn door", delivery, tracker_id="second")
+    assert len(calls) == 1
+    await notify(hass, "Person at the barn door", delivery, tracker_id="third", force_resend=True)
+    assert len(calls) == 2
+
+
+async def test_update_after_another_alert_said_the_same(
     hass: HomeAssistant, calls: list[tuple[str, dict[str, Any]]]
 ) -> None:
-    for review in ("first", "second"):
-        await notify(hass, "Person at the barn door", "mobile_push", tracker_id=review)
-    assert len(calls) == 1
-    await notify(hass, "Person at the barn door", "mobile_push", tracker_id="third", force_resend=True)
-    assert len(calls) == 2
+    for tracker, message in (
+        ("a", "Person seen"),
+        ("b", "Person seen"),
+        ("b", "Person seen, with a dog"),
+        ("a", "Person seen"),
+    ):
+        await notify(hass, message, "tv", tracker_id=tracker)
+    assert [data["id"] for _, data in calls] == [tracker_key(None, t) for t in ("a", "b", "a")]
 
 
 @pytest.mark.parametrize(

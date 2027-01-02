@@ -1178,10 +1178,10 @@ class Notification(ArchivableObject):
                     _LOGGER.debug("SUPERNOTIFY Skipping %s, already sent the same by another delivery", delivery.name)
                     self.record_result(delivery, envelope, suppression_reason=SuppressionReason.DUPE)
                     continue
-                # one taking the place of the last always goes out, however alike they are
-                replaces: bool = envelope.tracker is not None and transport.replaces_tracked(delivery)
-                if not (envelope.force_resend or replaces) and self.context.dupe_checker.check(
-                    envelope, dry_run=self.dry_run == DRY_RUN_SIMULATE
+                if not envelope.force_resend and self.context.dupe_checker.check(
+                    envelope,
+                    dry_run=self.dry_run == DRY_RUN_SIMULATE,
+                    replaces=envelope.tracker is not None and transport.replaces_tracked(delivery),
                 ):
                     _LOGGER.debug("SUPERNOTIFY Suppressing dupe envelope, %s", self.message)
                     self.record_result(delivery, envelope, suppression_reason=SuppressionReason.DUPE)

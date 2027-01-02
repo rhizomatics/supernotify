@@ -114,7 +114,7 @@ See [Duplicate Configuration](../configuration/dupe_detection.md) for more infor
 Give a notification a tracker to say what it's about. The next one with the same tracker takes its place, so:
 
 - It replaces the last one, where the transport can do that
-- There, it's never skipped as a duplicate, however alike the two are. [Duplicate detection](../configuration/dupe_detection.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
+- There, it's never skipped as a duplicate of the last one, however alike the two are. [Duplicate detection](../configuration/dupe_detection.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
 
 ```yaml
   - action: supernotify.notify
@@ -126,7 +126,7 @@ Give a notification a tracker to say what it's about. The next one with the same
 ```
 
 !!! warning "Phones and speakers get updates as more notifications"
-    Other transports send each one as another notification, other than those skipped as duplicates, so choose the deliveries for frequent updates. To send every one, add `force_resend: true`. To replace them on phones, set `mobile_push_notification_tag` in `extra_data`, see [Mobile Push](../transports/mobile_push.md). For progress on a phone, a [live activity](live_activities.md) is better.
+    Other transports send each one as another notification, other than those skipped as duplicates, so choose the deliveries for frequent updates. To send every one, add `force_resend: true`. To replace them on phones, set `mobile_push_notification_tag` in `extra_data` as well, see [Mobile Push](../transports/mobile_push.md). For progress on a phone, a [live activity](live_activities.md) is better.
 
 Use either of these, or both, and the same each time:
 

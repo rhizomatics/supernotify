@@ -177,7 +177,7 @@
                 },
                 "tracker_id": {
                     "name": "Zuordnungskennung",
-                    "description": "Vom Aufrufer gewählt, um anzugeben, welche Benachrichtigung das ist. Eine weitere mit derselben Zuordnung wird immer gesendet und ersetzt die letzte, wo die Zustellung das kann, etwa eine Karte auf einem Fernseher"
+                    "description": "Vom Aufrufer gewählt, um anzugeben, welche Benachrichtigung das ist. Eine weitere mit derselben Zuordnung ersetzt die letzte, wo die Zustellung das kann, etwa eine Karte auf einem Fernseher, und wird dort nicht als Duplikat übersprungen"
                 },
                 "include_idle_devices": {
                     "name": "Inaktive Geräte einbeziehen",

@@ -177,7 +177,7 @@
                 },
                 "tracker_id": {
                     "name": "Koppelingskenmerk",
-                    "description": "Gekozen door de aanroeper, om aan te geven welke melding dit is. Een volgende met dezelfde koppeling wordt altijd verzonden en vervangt de laatste waar dat kan, zoals een kaart op een tv"
+                    "description": "Gekozen door de aanroeper, om aan te geven welke melding dit is. Een volgende met dezelfde koppeling vervangt de laatste waar dat kan, zoals een kaart op een tv, en wordt daar niet als duplicaat overgeslagen"
                 },
                 "include_idle_devices": {
                     "name": "Inactieve apparaten meenemen",

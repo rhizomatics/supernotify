@@ -185,7 +185,7 @@ class Transport:
     def replaces_tracked(self, delivery: Delivery) -> bool:
         """Whether a notification sent by this delivery takes the place of the last one with the same tracker
 
-        Where it does, it's never a duplicate. Anywhere else it would only be a repeat.
+        Where it does, it's never a duplicate of that one. Anywhere else it would only be a repeat.
         """
         return False
 
