@@ -111,7 +111,7 @@ See [Duplicate Configuration](https://supernotify.rhizomatics.org.uk/latest/conf
 Give a notification a tracker to say what it's about. The next one with the same tracker takes its place, so:
 
 - It replaces the last one, where the transport can do that
-- It's never skipped as a duplicate, however alike the two are. [Duplicate detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
+- There, it's never skipped as a duplicate, however alike the two are, though the first with a new tracker can be. [Duplicate detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
 
 ```yaml
   - action: supernotify.notify
@@ -122,9 +122,9 @@ Give a notification a tracker to say what it's about. The next one with the same
         delivery: persistent
 ```
 
-Phones and speakers get every update
+Phones and speakers get updates as more notifications
 
-Other transports send each one as another notification, so choose the deliveries for frequent updates. To replace them on phones, set `mobile_push_notification_tag` in `extra_data`, see [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md). For progress on a phone, a [live activity](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md) is better.
+Other transports send each one as another notification, other than those skipped as duplicates, so choose the deliveries for frequent updates. To send every one, add `force_resend: true`. To replace them on phones, set `mobile_push_notification_tag` in `extra_data` as well, see [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md). For progress on a phone, a [live activity](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md) is better.
 
 Use either of these, or both, and the same each time:
 

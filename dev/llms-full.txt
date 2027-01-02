@@ -1463,7 +1463,7 @@ See [Duplicate Configuration](https://supernotify.rhizomatics.org.uk/latest/conf
 Give a notification a tracker to say what it's about. The next one with the same tracker takes its place, so:
 
 - It replaces the last one, where the transport can do that
-- It's never skipped as a duplicate, however alike the two are. [Duplicate detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
+- There, it's never skipped as a duplicate, however alike the two are, though the first with a new tracker can be. [Duplicate detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
 
 ```yaml
   - action: supernotify.notify
@@ -1474,9 +1474,9 @@ Give a notification a tracker to say what it's about. The next one with the same
         delivery: persistent
 ```
 
-Phones and speakers get every update
+Phones and speakers get updates as more notifications
 
-Other transports send each one as another notification, so choose the deliveries for frequent updates. To replace them on phones, set `mobile_push_notification_tag` in `extra_data`, see [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md). For progress on a phone, a [live activity](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md) is better.
+Other transports send each one as another notification, other than those skipped as duplicates, so choose the deliveries for frequent updates. To send every one, add `force_resend: true`. To replace them on phones, set `mobile_push_notification_tag` in `extra_data` as well, see [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md). For progress on a phone, a [live activity](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md) is better.
 
 Use either of these, or both, and the same each time:
 
@@ -3208,7 +3208,7 @@ Recently sent messages are only remembered in memory, so they're forgotten when 
 
 Set `force_resend: true` on the top level of the notification action data to override any dupe detection, just for that message. It can also be set in a delivery's `data`, to always send that delivery even when it's a duplicate.
 
-A notification with a [tracker](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification) is never treated as a duplicate either, since it takes the place of the last one.
+A notification with a [tracker](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification) isn't a duplicate where it takes the place of one already sent, such as a card on a TV, nor where it clears one. The first with a new tracker replaces nothing, so is a duplicate if another has just said the same. Trackers are remembered until Home Assistant restarts or Supernotify is reloaded, the last 1,000 of them. Phones, speakers and anything else that can't replace it are checked as usual, tracker or not.
 
 ## Outcome
 
@@ -8878,7 +8878,7 @@ data:
   delivery: herald_living_room
 ```
 
-Updates with a tracker are always sent, even where only the minutes have changed, see [Updating the Last Notification](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification). Naming the delivery sends the update only to the TV.
+Updates with a tracker are always sent to the TV, even where only the minutes have changed, see [Updating the Last Notification](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification). Naming the delivery sends the update only to the TV.
 
 If you want a persistent corner status chip with a live countdown while a cycle runs, pair that with `herald.set_chip` and clear it with `herald.clear_chip` when the door opens. To dismiss an open card early from Supernotify, add a second generic delivery calling `herald.clear_card`:
 
