@@ -1178,7 +1178,7 @@ This page is about the buttons on an [Actionable Notification](https://companion
 | Transport                                                                                                                                                        | Mobile Actions as buttons                                                                                                                                                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md)                                                                     | Yes                                                                                                                                                                               |
-| [Telegram](https://supernotify.rhizomatics.org.uk/latest/transports/telegram/index.md)                                                                           | Yes, up to 5, with only the `title` and `action` used                                                                                                                             |
+| [Telegram](https://supernotify.rhizomatics.org.uk/latest/transports/telegram/index.md)                                                                           | Yes, up to 5, with only the `title` and `action` used, and the `uri` of a `URI` action where it's an `https` address                                                              |
 | [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#actions)                                                                             | For [HASS.Agent](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#hassagent), or any legacy `notify` action where the delivery switches on the `actions` feature |
 | [HTML5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md), [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md) | No, only their own `html5_actions` and `ntfy_actions`                                                                                                                             |
 
@@ -6542,7 +6542,7 @@ Set these in `extra_data:`, or in a delivery's `data:`. Supernotify removes them
 | `mobile_push_critical_level`      | Apple    | `interruption-level` to use instead of the one from the priority: `passive`, `active`, `time-sensitive` or `critical`                                  |
 | `mobile_push_subtitle`            | Apple    | Line shown between the title and the message                                                                                                           |
 | `mobile_push_critical_ttl`        | Android  | FCM `ttl`, how long it may wait to be delivered. `0` for a `critical` notification if not set                                                          |
-| `mobile_push_critical_priority`   | Android  | FCM `priority`, `high` or `normal`. `high` for a `critical` notification if not set                                                                    |
+| `mobile_push_critical_priority`   | Android  | FCM `priority`, `high` or `normal`. `high` for a `critical` or `high` notification if not set                                                          |
 | `mobile_push_channel_override`    | Android  | Notification `channel`, which sets its sound and vibration                                                                                             |
 | `mobile_push_alarm_stream`        | Android  | Use the `alarm_stream` channel, which sounds through Do Not Disturb and silent mode                                                                    |
 | `mobile_push_alarm_stream_max`    | Android  | As `mobile_push_alarm_stream`, and TTS at full alarm volume                                                                                            |
@@ -6562,6 +6562,8 @@ Any other key in `data` is passed to the Companion App as it is.
 ## Critical on Android
 
 A `critical` notification goes to Android phones the way the [companion app documents critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications): `ttl: 0` and `priority: high`, so a phone saving battery gets it straight away, and the `alarm_stream` channel, so it sounds even with Do Not Disturb on or the phone on silent - the Android counterpart of iOS's `interruption-level: critical`.
+
+A `high` notification is also sent with `priority: high`, so that a phone saving battery gets it straight away, but with nothing else changed. It makes a sound only as the phone is set to. To leave it to wait, set `mobile_push_critical_priority: normal` in the data of that notification, not on the delivery, where it would hold back `critical` ones too.
 
 The companion app's own `channel` and `ttl`, when set in the data, are kept as they are, so a critical notification can still use a channel of its own (`mobile_push_critical_priority: normal` changes the `high` priority):
 
@@ -7398,7 +7400,7 @@ data:
 
 These Telegram Bot action fields are also passed on from `data`: `config_entry_id`, `disable_web_page_preview`, `keyboard`, `message_tag`, `message_thread_id`, `one_time_keyboard` and `resize_keyboard`. Anything else in `data` is left out, since the Telegram Bot actions reject fields they don't know, and a notification's `data` is shared with all its deliveries.
 
-Without `telegram_inline_keyboard`, Supernotify's own [actions and action groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) become buttons, up to 5, other than notification level actions. Switch them off with the `actions` [feature](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features).
+Without `telegram_inline_keyboard`, Supernotify's own [actions and action groups](https://supernotify.rhizomatics.org.uk/latest/usage/mobile_actions/index.md) become buttons, up to 5, other than notification level actions. A `URI` action becomes a button that opens its `uri`, where that's an `https` address, or a path such as `/lovelace/cameras` and Home Assistant's own address is `https`. Any other link is left out, since Home Assistant's Telegram Bot can't make a button of it, and is listed as `links_not_https` in the debug trace. Switch them off with the `actions` [feature](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#features).
 
 ## Formatting
 
