@@ -4,7 +4,7 @@
 
 [Camera Auto Notify](https://camera-autonotify.rhizomatics.org.uk/) automatic notifications from security cameras, so far supporting Frigate, OpenALPR and ANPR2MQTT. No blueprints, no automations, no YAML.
 
-# Unreleased
+# v2.23.0
 
 ## ✨ Enhancements
 ### Notify Action
@@ -20,11 +20,23 @@
 
 ## 🐛 Bug fixes
 ### Action Calls
-- A delivery with an empty `enabled:` in a call's `delivery:` mapping is now only changed, if it's being sent anyway, as it is in a scenario. Before, it was switched on, even where a scenario had switched it off. If you have a call that relies on that, use `enabled: true`, or leave `enabled` out, which still switches it on. See [Controlling Delivery Selection](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#controlling-delivery-selection)
+- A delivery with an empty `enabled:` in a call's `delivery:` mapping is now only changed if it's being sent anyway, as it is in a scenario. Before, it was switched on, even where a scenario had switched it off
+  - If you have a call that relies on that, use `enabled: true`, or leave `enabled` out, which still switches it on. With `delivery_selection: fixed`, a delivery with an empty `enabled:` is never sent
+  - See [Controlling Delivery Selection](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#controlling-delivery-selection)
 ### Telegram
 - A `URI` action, such as *View snapshot* from Camera AutoNotify, is now a button that opens its link. Before, tapping it did nothing. Telegram Bot can only do that for `https` addresses, so a button for any other link is left out
 ### Mobile Push
 - `high` priority notifications are sent to Android phones with the Companion App's `priority: high`, as `critical` ones already were, so a phone saving battery gets them straight away. Before, they could wait until the phone was next used. To go back for a notification, set `mobile_push_critical_priority: normal` in its data. Don't set it on the delivery, where it would hold back `critical` ones too
+
+## 📚 Documentation
+- New recipe, [TV Alerts and Live Doorbell Video with Herald](https://supernotify.rhizomatics.org.uk/latest/recipes/herald_tv/)
+- New recipe, [A Separate Notify Target for Alerts](https://supernotify.rhizomatics.org.uk/latest/recipes/alert_notify_target/), for anything that asks for a notify entity or action ([#473](https://github.com/rhizomatics/supernotify/issues/473))
+- *Email*: the Amazon SES example uses the SMTP integration's settings in the UI, since Home Assistant 2027.1 ignores `platform: smtp` in YAML
+- *Troubleshooting*: why [a delivery's `fallback` isn't used](https://supernotify.rhizomatics.org.uk/latest/help/troubleshooting/)
+- Examples that didn't work are corrected, in *Deliveries*, *Scenarios*, *People* and the *Alexa* recipe. If you copied one, check yours for `selection_rank: last`, which needs capitals, `unique_targets`, which no longer exists, and a target such as `slack_channel:A20H2AN55DX`, which needs to be a mapping
+
+## 🤝 Contributors
+- [@iwinties](https://github.com/iwinties), for Herald's live video and its recipe
 
 # v2.22.2
 
