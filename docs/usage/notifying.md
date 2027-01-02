@@ -212,11 +212,12 @@ An explicit `delivery_selection` always wins over whatever the shape of `deliver
 In this example, `mobile_push` is tuned but not selected - the default deliveries, and any switched on by a
 scenario, go out as normal.
 
-The `enabled` of each delivery in a mapping means the same as [in a scenario](../configuration/scenarios.md#overriding-delivery-selection-and-configuration):
+The `enabled` of each delivery in a mapping means the same as [in a scenario](../configuration/scenarios.md#overriding-delivery-selection-and-configuration),
+though a call can't use wildcards for the delivery names:
 
 * `true`, or left out - Switch this delivery on, even if it isn't a default one, or a scenario switched it off
 * `false` - Switch it off
-* *Empty* - Change it only if it's being sent anyway
+* *Empty* - Change it only if it's being sent anyway. With `explicit`, that's only if a scenario or recipient switches it on, and with `fixed` it's never sent
 
 ```yaml title="Explicit - implied by a list"
   - action: supernotify.notify
@@ -250,7 +251,8 @@ as needed.
 
 Under **Advanced**, a free-form **Delivery Control** (`delivery_control`) takes anything `delivery:` would.
 The two are merged into one `delivery:` before the notification is made. A delivery in both takes its
-form from Delivery Control, so it can be picked in the dropdown and tuned in Delivery Control:
+form from Delivery Control, so it can be picked in the dropdown and tuned in Delivery Control. One that's picked is
+sent, even if its `enabled` is empty in Delivery Control:
 
 ```yaml title="Delivery picked, and tuned in Delivery Control"
   - action: supernotify.notify
@@ -424,7 +426,7 @@ The top level `extra_data` can hold anything that isn't a Supernotify action fie
 
 ```
 
-Since `extra_data` goes to every delivery, transport tuning is better defined in the `data` section of the specific delivery, so it only affects that delivery. This can be done in the delivery configuration, or for a single notification in a `delivery` override, as in the `mobile_push` example above.
+Since `extra_data` goes to every delivery, transport tuning is better defined in the `data` section of the specific delivery, so it only affects that delivery. This can be done in the delivery configuration, or for a single notification in a `delivery` override, as in the `mobile_push` example above. Leave `enabled:` empty in the override if it shouldn't also switch the delivery on.
 
 ```yaml title="Transport Tuning in a Delivery"
 supernotify:
