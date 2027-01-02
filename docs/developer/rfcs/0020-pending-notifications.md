@@ -67,6 +67,11 @@ Agreed so far in the discussion and on the prototype. Where the proposal above d
 
 ## Questions for review
 
+* Can `supernotify.notify` take a `tracker_id` and `tracker_device_id` without the notification becoming pending, only to replace the last one sent with the same tracker? This RFC is opt in per call, but doesn't say whether giving a tracker is what opts in.
+    - The need is for deliveries that can update a message in place, such as a card on a TV. [Camera AutoNotify](https://camera-autonotify.rhizomatics.org.uk/) has an ID for each Frigate review, but only `mobile_push_notification_tag` to send it in, which means nothing outside Mobile Push. [Appliance AutoNotify](https://appliance-autonotify.rhizomatics.org.uk/) sends no ID with its start and progress notifications when it uses the live actions.
+    - Proposed, not agreed: yes. A tracker only says which notification this is, and pending is asked for separately. Each transport uses the tracker if it can replace a message, and otherwise ignores it. It could then be released before the holding area, since nothing has to be stored.
+    - If so, does sending again under the same tracker always go out, as agreed for pending notifications on 2026-12-25? Otherwise [duplicate detection](../../configuration/dupe_detection.md), which ignores digits, drops "4 min remaining" soon after "5 min remaining" unless the caller adds `force_resend`.
+    - Should Mobile Push use the tracker as its tag where there's no `mobile_push_notification_tag`? Phones would then replace notifications they now keep. It also has to stay apart from the tag of a Live Activity with the same tracker, or one would replace the other.
 * Can SQLite meet the two conditions above, and is it worth it for the few notifications in flight at once? Home Assistant's backup includes an integration's own database file, but copies it while it's in use, so Supernotify would need to pause writes with the `async_pre_backup` and `async_post_backup` hooks, as the recorder does. The design also needs to say what happens to a damaged file at startup.
 * Should installations be able to restrict household dismissal further?
 * Should high-volume deployments have a configurable maximum number of active records? Without an expiry, records persist until cleared.

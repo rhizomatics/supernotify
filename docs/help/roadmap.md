@@ -431,6 +431,17 @@ The SMTP password of a transport's `connection` is kept as Home Assistant keeps 
 
 [RFC0016 - AutoNotify](../developer/rfcs/0016-autonotify.md) is a separate Marketplace integration built on the Supernotify library, with no YAML, deliveries or scenarios, where presets, rules and groups are aimed first. A separate brand is preferred over a simple/advanced toggle in one integration: it's easier to find, shares the AutoNotify idea that nothing needs configuring, and doesn't carry Supernotify's reputation for complexity.
 
+### AutoNotify on TVs and Other Screens
+
+Camera AutoNotify and Appliance AutoNotify already know most of what a TV could show, but some of it only reaches phones. This came up with the [Herald recipe](../recipes/herald_tv.md) ([#486](https://github.com/rhizomatics/supernotify/pull/486)). Proposed steps, where only step 3 depends on another:
+
+1. **Live camera video**: *Generic* passes the notification's `camera_entity_id` to Herald as its `video`. Camera AutoNotify already sends the camera, so needs no change. It should be an option of the delivery, since not everyone wants video for every alert, and live video is misleading for a late one.
+2. **Replace the last message**: `supernotify.notify` takes `tracker_id` and `tracker_device_id`, as the live actions do, and a transport that can update a message in place uses them, such as for Herald's card `id`. Whether that can be separate from pending notifications is a [question in RFC0020](../developer/rfcs/0020-pending-notifications.md#questions-for-review).
+3. **AutoNotify sends a tracker**, once step 2 is released: the review for a camera, and the appliance and its cycle for an appliance.
+4. **Live Activities beyond phones**, such as a progress or countdown chip on a TV. This is the *other transports* item of [Notification Lifecycle](#notification-lifecycle), and stays at its lower priority until there's demand.
+
+Nothing specific to Herald or TVs goes in either AutoNotify. They pass on what they know, and Supernotify decides how it's delivered.
+
 ### Notifying People in Home Assistant Core
 
 Home Assistant is moving towards notifying a person rather than their devices, in architecture discussion [#1552](https://github.com/home-assistant/architecture/discussions/1552). Each person gets an optional `notify_entities` list, and `notify.send_message` takes `person.*` targets, which core expands to those entities. A frontend proposal for a notification action that shows the Companion App options was closed ([frontend#55722](https://github.com/home-assistant/frontend/pull/55722)), to wait for this to be done in core first. As of 24 November 2026 there is no core or frontend PR, and no release has been named.
