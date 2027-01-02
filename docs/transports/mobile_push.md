@@ -60,7 +60,7 @@ the Companion App expects.
 | `mobile_push_critical_level`      | Apple    | `interruption-level` to use instead of the one from the priority: `passive`, `active`, `time-sensitive` or `critical` |
 | `mobile_push_subtitle`            | Apple    | Line shown between the title and the message                                                    |
 | `mobile_push_critical_ttl`        | Android  | FCM `ttl`, how long it may wait to be delivered. `0` for a `critical` notification if not set    |
-| `mobile_push_critical_priority`   | Android  | FCM `priority`, `high` or `normal`. `high` for a `critical` notification if not set             |
+| `mobile_push_critical_priority`   | Android  | FCM `priority`, `high` or `normal`. `high` for a `critical` or `high` notification if not set             |
 | `mobile_push_channel_override`    | Android  | Notification `channel`, which sets its sound and vibration                                       |
 | `mobile_push_alarm_stream`        | Android  | Use the `alarm_stream` channel, which sounds through Do Not Disturb and silent mode              |
 | `mobile_push_alarm_stream_max`    | Android  | As `mobile_push_alarm_stream`, and TTS at full alarm volume                                      |
@@ -83,6 +83,8 @@ A `critical` notification goes to Android phones the way the
 [companion app documents critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications):
 `ttl: 0` and `priority: high`, so a phone saving battery gets it straight away, and the `alarm_stream` channel, so it sounds even with Do Not Disturb on or the phone on silent - the Android counterpart of iOS's
 `interruption-level: critical`.
+
+A `high` notification is also sent with `priority: high`, so that a phone saving battery gets it straight away, but with nothing else changed. It makes a sound only as the phone is set to. To leave it to wait, set `mobile_push_critical_priority: normal` in the data of that notification, not on the delivery, where it would hold back `critical` ones too.
 
 The companion app's own `channel` and `ttl`, when set in the data, are kept as they are, so a critical notification can still use a channel of its own (`mobile_push_critical_priority: normal` changes the `high` priority):
 

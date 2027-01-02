@@ -17,7 +17,7 @@ icon: material/gesture-tap-button
 | Transport | Mobile Actions as buttons |
 |-----------|---------------------------|
 | [Mobile Push](../transports/mobile_push.md) | Yes |
-| [Telegram](../transports/telegram.md) | Yes, up to 5, with only the `title` and `action` used |
+| [Telegram](../transports/telegram.md) | Yes, up to 5, with only the `title` and `action` used, and the `uri` of a `URI` action where it's an `https` address |
 | [Generic](../transports/generic.md#actions) | For [HASS.Agent](../transports/generic.md#hassagent), or any legacy `notify` action where the delivery switches on the `actions` feature |
 | [HTML5](../transports/html5.md), [ntfy](../transports/ntfy.md) | No, only their own `html5_actions` and `ntfy_actions` |
 

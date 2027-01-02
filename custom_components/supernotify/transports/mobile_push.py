@@ -8,6 +8,7 @@ Priority mapping (auto, overridable via mobile_push_critical_level):
                 Android: ttl=0, priority=high, channel=alarm_stream (sounds through Do Not Disturb
                 and silent mode); a `ttl` or `channel` already in the data is kept
     high      → iOS: interruption_level=time-sensitive
+                Android: priority=high, so a phone saving battery gets it straight away
     medium    → iOS: interruption_level=active    (default)
     low       → iOS: interruption_level=passive
     minimum   → iOS: interruption_level=passive
@@ -19,7 +20,7 @@ New data keys (all optional):
     mobile_push_critical_ttl        int   Android FCM TTL (0=no caching/instant).
                                       Auto-set to 0 for critical priority if not set.
     mobile_push_critical_priority   str   Android FCM priority override ("high" or "normal").
-                                      Auto-set to "high" for critical priority if not set.
+                                      Auto-set to "high" for critical and high priority if not set.
     mobile_push_subtitle            str   iOS subtitle (line between title and message, iOS 10+)
     mobile_push_group               str   Notification group for visual stacking (iOS thread-id / Android group).
                                       Falls back to the camera entity id if there's a camera image,
@@ -381,10 +382,11 @@ class MobilePushTransport(Transport):
         elif critical and "ttl" not in given:
             android_data["ttl"] = ANDROID_CRITICAL_TTL
 
-        # FCM priority: high for critical, so a dozing phone gets it straight away
+        # FCM priority: high for critical and high, so a dozing phone gets it straight away - without the
+        # ttl of 0 for high, which would lose it if the phone can't be reached at that moment
         if push_data["critical_android_priority"] is not None:
             android_data["priority"] = push_data["critical_android_priority"]
-        elif critical:
+        elif critical or priority == const.PRIORITY_HIGH:
             android_data["priority"] = ANDROID_CRITICAL_PRIORITY
 
         return android_data
