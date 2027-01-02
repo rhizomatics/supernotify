@@ -63,7 +63,7 @@ Supernotify is reloaded, which includes changing any of its options.
 Set `force_resend: true` on the top level of the notification action data to override any dupe detection, just for
 that message. It can also be set in a delivery's `data`, to always send that delivery even when it's a duplicate.
 
-A notification with a [tracker](../usage/notifying.md#updating-the-last-notification) is never treated as a duplicate either, since it takes the place of the last one.
+A notification with a [tracker](../usage/notifying.md#updating-the-last-notification) isn't treated as a duplicate either, where it takes the place of the last one, such as a card on a TV. Phones, speakers and anything else that can't replace it are still checked, tracker or not.
 
 ## Outcome
 

@@ -182,6 +182,13 @@ class Transport:
         """What a delivery with this action and options supports, before its own `features` option is applied"""
         return self.supported_features
 
+    def replaces_tracked(self, delivery: Delivery) -> bool:
+        """Whether a notification sent by this delivery takes the place of the last one with the same tracker
+
+        Where it does, it's never a duplicate. Anywhere else it would only be a repeat.
+        """
+        return False
+
     def action_event(self, options: dict[str, Any]) -> str | None:
         """The type of event fired when an action button sent by a delivery with these options is pressed, if any"""
         return None

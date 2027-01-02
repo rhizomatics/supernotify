@@ -14,6 +14,7 @@ from custom_components.supernotify.model import DebugTrace, TransportConfig, Tra
 from custom_components.supernotify.transport import Transport
 
 if TYPE_CHECKING:
+    from custom_components.supernotify.delivery import Delivery
     from custom_components.supernotify.envelope import Envelope
     from custom_components.supernotify.hass_api import HomeAssistantAPI
 
@@ -29,6 +30,9 @@ class PersistentTransport(Transport):
     @property
     def supported_features(self) -> TransportFeature:
         return TransportFeature.MESSAGE | TransportFeature.TITLE
+
+    def replaces_tracked(self, delivery: Delivery) -> bool:
+        return True
 
     @property
     def default_config(self) -> TransportConfig:
