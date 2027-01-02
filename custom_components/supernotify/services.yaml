@@ -119,6 +119,13 @@ notify:
         force_resend:
           selector:
             boolean:
+        tracker_device_id:
+          selector:
+            device:
+        tracker_id:
+          example: washer_cycle
+          selector:
+            text:
         include_idle_devices:
           selector:
             boolean:

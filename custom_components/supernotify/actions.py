@@ -44,6 +44,8 @@ from .const import (
     ATTR_SCENARIOS_CONSTRAIN,
     ATTR_SCENARIOS_REQUIRE,
     ATTR_SOURCE,
+    ATTR_TRACKER_DEVICE_ID,
+    ATTR_TRACKER_ID,
     CONF_ACTION_GROUPS,
     CONF_ACTIONS,
     CONF_ARCHIVE,
@@ -76,8 +78,6 @@ from .live import (
     ATTR_STALE_TIMEOUT,
     ATTR_TARGET,
     ATTR_TITLE,
-    ATTR_TRACKER_DEVICE_ID,
-    ATTR_TRACKER_ID,
     ATTR_URL,
 )
 from .model import CommandType, QualifiedTargetType, RecipientType

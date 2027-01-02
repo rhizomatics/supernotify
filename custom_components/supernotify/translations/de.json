@@ -171,6 +171,14 @@
                     "name": "Erneutes Senden erzwingen",
                     "description": "Auch senden, wenn die Duplikaterkennung diese Benachrichtigung sonst unterdrücken würde."
                 },
+                "tracker_device_id": {
+                    "name": "Zugeordnetes Gerät",
+                    "description": "Das Gerät, um das es in der Benachrichtigung geht, etwa ein Haushaltsgerät, nicht wohin sie gesendet wird. Zusammen mit einer Zuordnungskennung für mehrere Benachrichtigungen dazu"
+                },
+                "tracker_id": {
+                    "name": "Zuordnungskennung",
+                    "description": "Vom Aufrufer gewählt, um anzugeben, welche Benachrichtigung das ist. Eine weitere mit derselben Zuordnung wird immer gesendet und ersetzt die letzte, wo die Zustellung das kann, etwa eine Karte auf einem Fernseher"
+                },
                 "include_idle_devices": {
                     "name": "Inaktive Geräte einbeziehen",
                     "description": "Auch an die Mobilgeräte der Empfänger senden, die gerade niemand verwendet, etwa ein schlafender Mac oder eine nicht getragene Uhr."

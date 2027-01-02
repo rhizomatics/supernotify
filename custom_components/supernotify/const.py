@@ -120,6 +120,10 @@ ATTR_REPLY_TEXT = "reply_text"
 ATTR_SCENARIOS_REQUIRE = "require_scenarios"
 ATTR_SCENARIOS_APPLY = "apply_scenarios"
 ATTR_FORCE_RESEND: Final[str] = "force_resend"
+# what a notification or live activity is about, so a later one can take its place: a device, which Home Assistant
+# keeps unique, a free form id the caller keeps unique, or both, for more than one on a device
+ATTR_TRACKER_DEVICE_ID: Final[str] = "tracker_device_id"
+ATTR_TRACKER_ID: Final[str] = "tracker_id"
 # a standard action-data field, to send to a person's mobile devices even when not in use
 ATTR_INCLUDE_IDLE_DEVICES: Final[str] = "include_idle_devices"
 # a standard action-data field, same as force_resend/debug - Notification.call_transport() is what

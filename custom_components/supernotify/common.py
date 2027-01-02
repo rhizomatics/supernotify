@@ -6,6 +6,7 @@ No same pkg dependencies permitted
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import logging
 import time
 from abc import abstractmethod
@@ -205,6 +206,25 @@ class DupeChecker:
         if self.policy == ATTR_DUPE_POLICY_MT:
             return any(prev_hash == hashed for prev_hash, _prev_prior in cache)
         return False
+
+
+def tracker_key(tracker_device_id: str | None, tracker_id: str | None) -> str:
+    """What a tracked notification or live activity is known by
+
+    Also a live activity's Companion App tag, which iOS takes only as letters, digits, - and _, up to 64 characters, and
+    a Herald card's id, which is much the same. A device's id is already that, and the caller's id, free form, goes in as a digest. Each kind is
+    kept apart: a device's is hex alone, with an id it's followed by `_`, and an id alone starts `id_`"""
+    if tracker_id is None:
+        return str(tracker_device_id)
+    digest = hashlib.sha256(tracker_id.encode()).hexdigest()[:16]
+    return f"{tracker_device_id}_{digest}" if tracker_device_id else f"id_{digest}"
+
+
+def tracker_label(tracker_device_id: str | None, tracker_id: str | None) -> str:
+    """A tracker as the caller gave it, for logs and errors"""
+    return ", ".join(
+        f"{name} {value}" for name, value in (("device", tracker_device_id), ("id", tracker_id)) if value is not None
+    )
 
 
 def boolify(value: Any, default: bool) -> bool:  # ruff: ignore[any-type]

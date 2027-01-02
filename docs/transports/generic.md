@@ -306,6 +306,7 @@ delivery:
 - A `video` already in the `data` of the delivery or the notification is used instead. Use `video: {}` in a notification for no video that time
 - If the camera is unavailable, its `alt_camera` is used where there's one. The `alt_camera` and `device_tracker` come from your [camera settings](../configuration/multimedia.md#cameras)
 - Only the message and title are sent if no camera is available, or the `camera_entity_id` is an `image` entity
+- A notification with a [`tracker_id` or `tracker_device_id`](../usage/notifying.md#updating-the-last-notification) updates the last card with the same tracker, rather than adding another. An `id` in the `data` is used instead where there is one
 - `live_video` is only for the notification's camera. A `clip_url` isn't sent to Herald
 
 !!! warning "Alerts can be lost with Herald 0.15.6 or earlier"

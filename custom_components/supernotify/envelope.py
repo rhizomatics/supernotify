@@ -111,6 +111,8 @@ class Envelope(DupeCheckable):
         self.spoken_message: str | None = None
         self._spoken_from_caller: bool = True
         self.force_resend: bool = False
+        # the key of the notification's tracker, to replace the last one sent with it, where the transport can
+        self.tracker: str | None = None
         self.data: dict[str, Any] = {}  # delivery/target/scenario/action data
         self.actions: list[dict[str, Any]] = []
         if notification:
@@ -141,6 +143,7 @@ class Envelope(DupeCheckable):
         self.confirm_receipt: dict[str, Any] | None = None
         if notification:
             self.notification_id = notification.id
+            self.tracker = notification.tracker
             self.confirm_receipt = notification.confirm_receipt_for(delivery)
             self.media = self._supported_media(notification.media)
             self.action_groups = notification.action_groups
@@ -324,6 +327,7 @@ class Envelope(DupeCheckable):
             "ha_context",
             "condition_variables",
             "force_resend",
+            "tracker",
             "confirm_receipt",
         ]
         if minimal:

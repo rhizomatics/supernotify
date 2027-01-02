@@ -171,6 +171,14 @@
                     "name": "Opnieuw verzenden forceren",
                     "description": "Verzend zelfs als detectie van duplicaten deze melding anders zou onderdrukken."
                 },
+                "tracker_device_id": {
+                    "name": "Gekoppeld apparaat",
+                    "description": "Het apparaat waar de melding om gaat, zoals een huishoudapparaat, niet waar ze naartoe wordt gestuurd. Samen met een koppelingskenmerk voor meerdere meldingen erover"
+                },
+                "tracker_id": {
+                    "name": "Koppelingskenmerk",
+                    "description": "Gekozen door de aanroeper, om aan te geven welke melding dit is. Een volgende met dezelfde koppeling wordt altijd verzonden en vervangt de laatste waar dat kan, zoals een kaart op een tv"
+                },
                 "include_idle_devices": {
                     "name": "Inactieve apparaten meenemen",
                     "description": "Ook verzenden naar mobiele apparaten van de ontvangers die niemand gebruikt, zoals een slapende Mac of een horloge dat niet gedragen wordt."

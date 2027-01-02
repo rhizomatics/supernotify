@@ -109,6 +109,39 @@ can also be turned off for individual notifications using `force_resend`.
 
 See [Duplicate Configuration](../configuration/dupe_detection.md) for more information.
 
+## Updating the Last Notification
+
+Give a notification a tracker to say which one it is. The next one with the same tracker is an update to it, so:
+
+- It's always sent, however alike the two are. [Duplicate detection](../configuration/dupe_detection.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
+- It replaces the last one, where the transport can do that. Anywhere else it's sent as usual, as another notification
+
+```yaml
+  - action: supernotify.notify
+    data:
+        title: Washer
+        message: Spin cycle (5 min remaining)
+        tracker_id: washer_cycle
+```
+
+Use either of these, or both, and the same each time:
+
+| Field               | Use                                                                                             |
+|---------------------|-------------------------------------------------------------------------------------------------|
+| `tracker_id`        | Any text you choose, and keep unique                                                            |
+| `tracker_device_id` | The device it's about, such as an appliance, and not where it's sent. Add a `tracker_id` if there's more than one kind of notification about the device |
+
+These transports replace the last notification:
+
+| Transport                                                     | How                                                                                     |
+|---------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [Generic](../transports/generic.md#herald), for Herald        | The card on the TV is updated, or cleared by a delivery calling `herald.clear_card`     |
+| [Persistent](../transports/persistent.md)                     | The notification in the Home Assistant sidebar is updated                               |
+
+Phones aren't among them, so each update is another notification there. To replace those, set `mobile_push_notification_tag` in `extra_data`, see [Mobile Push](../transports/mobile_push.md). For progress on a phone, a [live activity](live_activities.md) is better. It uses the same tracker fields, but is separate, so the two don't affect each other.
+
+A tracker isn't the same as `tracking`, which [checks that a notification arrived](../configuration/deliveries.md#tracking).
+
 ## Saying Where a Notification Came From
 
 Use `source` to say what sent a notification, and what it's about. It's optional, and most useful from an integration, blueprint or script that sends notifications on behalf of something else.

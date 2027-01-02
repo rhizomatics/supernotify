@@ -82,6 +82,8 @@ from .const import (
     ATTR_SPOKEN_MESSAGE,
     ATTR_TIMESTAMP,
     ATTR_TITLE,
+    ATTR_TRACKER_DEVICE_ID,
+    ATTR_TRACKER_ID,
     ATTR_TRACKING,
     CONF_ACTION_GROUP_NAMES,
     CONF_ACTION_GROUPS,
@@ -759,6 +761,9 @@ _ACTION_DATA_FIELDS_SCHEMA = vol.Schema(
         ),
         vol.Optional(ATTR_DEBUG, default=False): cv.boolean,
         vol.Optional(ATTR_FORCE_RESEND, default=False): cv.boolean,
+        # empty is the same as none, so a template with nothing to give doesn't stop the notification
+        vol.Optional(ATTR_TRACKER_DEVICE_ID): vol.Any(None, cv.string),
+        vol.Optional(ATTR_TRACKER_ID): vol.Any(None, cv.string),
         vol.Optional(ATTR_INCLUDE_IDLE_DEVICES, default=False): cv.boolean,
         vol.Optional(ATTR_TRACKING): TRACKING_SCHEMA,
         # anything, as it's checked by parse_source(), where what's invalid doesn't stop the notification

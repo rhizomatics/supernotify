@@ -11,6 +11,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import parse_yaml
 
 from custom_components.supernotify import DOMAIN
+from custom_components.supernotify.common import tracker_key
 from tests.components.supernotify.ha_testing import MockConfigEntry
 
 if TYPE_CHECKING:
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 
 RECIPE = Path(__file__).parents[4] / "docs" / "recipes" / "herald_tv.md"
 TV = "notify.living_room_tv"
+WASHER = tracker_key(None, "washer_cycle")
 
 # the fields used here of Herald's own action schemas, which reject any others
 TARGET_SCHEMA = {vol.Optional("entity_id"): vol.All(cv.ensure_list, [cv.entity_id])}
@@ -124,11 +126,11 @@ async def test_appliance_card_shown_and_cleared_only_on_tv(hass: HomeAssistant) 
                 "entity_id": [TV],
                 "title": "Washer",
                 "message": "Spin cycle (5 min remaining)",
-                "id": "washer_cycle",
+                "id": WASHER,
                 "style": {"placement": "top_right", "duration": 20, "sound": "chime"},
             },
         ),
-        ("herald.clear_card", {"entity_id": [TV], "id": "washer_cycle"}),
+        ("herald.clear_card", {"entity_id": [TV], "id": WASHER}),
     ]
 
 
@@ -139,8 +141,8 @@ async def test_appliance_card_updated_when_only_minutes_change(hass: HomeAssista
     await notify(hass, data | {"message": "Spin cycle (4 min remaining)"})
 
     assert [(data["id"], data["message"]) for _, data in calls] == [
-        ("washer_cycle", "Spin cycle (5 min remaining)"),
-        ("washer_cycle", "Spin cycle (4 min remaining)"),
+        (WASHER, "Spin cycle (5 min remaining)"),
+        (WASHER, "Spin cycle (4 min remaining)"),
     ]
 
 
