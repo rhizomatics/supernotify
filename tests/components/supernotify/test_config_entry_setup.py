@@ -939,6 +939,15 @@ async def test_notify_description_offers_configured_names(hass: HomeAssistant) -
             {"email": {"enabled": False}},
             {"delivery": {"email": {"enabled": False}}, "delivery_selection": "explicit"},
         ),
+        # picked, so sent, whatever an empty `enabled` would mean without the picking
+        (
+            ["email"],
+            {"email": {"enabled": None, "data": {"cc": "a@b.com"}}, "chime": {"enabled": None}},
+            {
+                "delivery": {"email": {"data": {"cc": "a@b.com"}}, "chime": {"enabled": None}},
+                "delivery_selection": "explicit",
+            },
+        ),
         # a legacy mapping in `delivery` itself - the config's form still wins
         ({"email": {"data": {"cc": "a@b.com"}}}, ["email"], {"delivery": {"email": None}}),
     ],

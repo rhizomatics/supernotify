@@ -9,6 +9,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import (
+    CONF_ENABLED,
     CONF_TARGET,
 )
 from homeassistant.core import (
@@ -154,6 +155,12 @@ def merge_delivery_fields(data: dict[str, Any]) -> dict[str, Any]:
     if isinstance(control, dict) or isinstance(picked, dict):
         merged: dict[str, Any] = dict(picked) if isinstance(picked, dict) else dict.fromkeys(ensure_list(picked))
         merged.update(control if isinstance(control, dict) else dict.fromkeys(ensure_list(control)))
+        if not isinstance(picked, dict):
+            # picking it is what selects it, so an empty `enabled`, for only if it's selected anyway, adds nothing
+            for name in ensure_list(picked):
+                tuned = merged[name]
+                if isinstance(tuned, dict) and tuned.get(CONF_ENABLED, False) is None:
+                    merged[name] = {k: v for k, v in tuned.items() if k != CONF_ENABLED}
         data[ATTR_DELIVERY] = merged
         if not isinstance(picked, dict):
             data.setdefault(ATTR_DELIVERY_SELECTION, DELIVERY_SELECTION_EXPLICIT)

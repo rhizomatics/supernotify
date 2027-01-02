@@ -204,12 +204,19 @@ An explicit `delivery_selection` always wins over whatever the shape of `deliver
         message: Garden sensor triggered
         delivery:
             mobile_push: # tunes an existing (default or scenario) delivery
+                enabled: # empty, so it isn't switched on
                 data:
                     clickAction: https://my.home.net/dashboard
 ```
 
 In this example, `mobile_push` is tuned but not selected - the default deliveries, and any switched on by a
 scenario, go out as normal.
+
+The `enabled` of each delivery in a mapping means the same as [in a scenario](../configuration/scenarios.md#overriding-delivery-selection-and-configuration):
+
+* `true`, or left out - Switch this delivery on, even if it isn't a default one, or a scenario switched it off
+* `false` - Switch it off
+* *Empty* - Change it only if it's being sent anyway
 
 ```yaml title="Explicit - implied by a list"
   - action: supernotify.notify
@@ -275,7 +282,7 @@ Each scenario can set a delivery's `enabled` to `true`, `false`, or leave it emp
 If more than one scenario is active at once and they disagree on the same delivery, **`false` always wins**, regardless of how many other active scenarios enabled it - there's no priority or ordering between scenarios.
 
 The only way to override a scenario's `false` is for the action
-call itself to explicitly re-enable that delivery in its own `delivery:` data. This is a deliberate fail-safe default (a scenario that says "don't send this" is never silently overruled by another scenario), but it also means there's currently no way for a scenario author to mark their `enabled: true` as one that should win a conflict.
+call itself to explicitly re-enable that delivery in its own `delivery:` data, with `enabled: true` or no `enabled` at all. This is a deliberate fail-safe default (a scenario that says "don't send this" is never silently overruled by another scenario), but it also means there's currently no way for a scenario author to mark their `enabled: true` as one that should win a conflict.
 
 ## Using from an Automation
 
