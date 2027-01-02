@@ -142,6 +142,7 @@ Let other integrations, and people's own scripts, give the action groups that ma
 
 ### Other Features
 
+- **Links** on a notification, each with a URL and description and optionally an id, icon and name, to show with it where a transport can. Not built: there was a `links` schema, but nothing read it, so it was removed rather than left looking supported
 - Create a Frigate event for a notification ([#349](https://github.com/rhizomatics/supernotify/issues/349))
 - Virtual PTZ ([#340](https://github.com/rhizomatics/supernotify/issues/340))
 - Transport overrides for scenarios
