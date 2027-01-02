@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -172,3 +173,13 @@ async def test_tracker_in_the_data_of_the_older_notify_action(
         )
     await hass.async_block_till_done()
     assert [data["id"] for _, data in calls] == [tracker_key(None, "42")] * 2
+
+
+@pytest.mark.parametrize("tracker_id", [None, "washer"])
+@pytest.mark.parametrize("device", [DEVICE, "Washing Machine", "sensor.washer", "洗濯機", "x" * 48, "x" * 500])
+def test_key_is_safe_whatever_the_device(device: str, tracker_id: str | None) -> None:
+    key = tracker_key(device, tracker_id)
+    assert re.fullmatch(r"[A-Za-z0-9_-]{1,64}", key)
+    assert key == tracker_key(device, tracker_id)
+    assert key != tracker_key(device + "2", tracker_id)
+    assert key.startswith(DEVICE) == (device == DEVICE)

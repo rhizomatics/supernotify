@@ -230,7 +230,7 @@ Lessons from those two, and from the source of the [current integration](https:/
 
 ### Herald
 
-[Herald](https://github.com/iwinties/herald), which shows alerts and live camera video on TVs, is supported through *Generic*, calling `herald.show_card`, and not yet as a transport of its own. Generic has handling for the `herald` domain, as it has for other integrations, to show the notification's `camera_entity_id` as [live video](../transports/generic.md#herald) where the delivery has the `live_video` feature switched on. Decided in [#486](https://github.com/rhizomatics/supernotify/pull/486), following [discussion #454](https://github.com/rhizomatics/supernotify/discussions/454).
+[Herald](https://github.com/iwinties/herald), which shows alerts and live camera video on TVs, is supported through *Generic*, calling `herald.show_card`, and not yet as a transport of its own. Generic has handling for the `herald` domain, as it has for other integrations, to set the card's `id` from the notification's tracker, and show its `camera_entity_id` as [live video](../transports/generic.md#herald) where the delivery has the `live_video` feature switched on. Decided in [#486](https://github.com/rhizomatics/supernotify/pull/486), following [discussion #454](https://github.com/rhizomatics/supernotify/discussions/454).
 
 ### HTML5
 
