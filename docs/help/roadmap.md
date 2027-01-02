@@ -228,6 +228,10 @@ Lessons from those two, and from the source of the [current integration](https:/
 - Not the older HASS.Agent Notifier integration
 - The PC's `media_player` needs nothing, as the media player transports reach it already. It's only there for a PC connected by MQTT
 
+### Herald
+
+[Herald](https://github.com/iwinties/herald), which shows alerts and live camera video on TVs, is supported through *Generic*, calling `herald.show_card`, and not yet as a transport of its own. Generic can be given handling for the `herald` domain, as it has for other integrations, for example to show the notification's `camera_entity_id` as live video, which has to be set in the delivery's `data` now. Decided in [#486](https://github.com/rhizomatics/supernotify/pull/486), following [discussion #454](https://github.com/rhizomatics/supernotify/discussions/454).
+
 ### HTML5
 
 - Turn Supernotify's own [ad-hoc actions and action groups](../usage/mobile_actions.md) into browser buttons, as `actions` of `{action, title, icon}`, as Mobile Push does for the Companion App, using the shared actions code from [#397](https://github.com/rhizomatics/supernotify/issues/397). Only `html5_actions` are sent now, and a notification level action's `uri` as the click URL. Clicks come back as `html5_notification.clicked` events, not `mobile_app_notification_action`, so snooze actions would need their own handling
