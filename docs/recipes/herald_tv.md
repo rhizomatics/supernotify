@@ -120,7 +120,7 @@ data:
   delivery: herald_living_room
 ```
 
-Updates with a tracker are always sent, even where only the minutes have changed, see [Updating the Last Notification](../usage/notifying.md#updating-the-last-notification). Naming the delivery sends the update only to the TV.
+Updates with a tracker are always sent to the TV, even where only the minutes have changed, see [Updating the Last Notification](../usage/notifying.md#updating-the-last-notification). Naming the delivery sends the update only to the TV.
 
 If you want a persistent corner status chip with a live countdown while a cycle runs, pair that with `herald.set_chip` and clear it with `herald.clear_chip` when the door opens. To dismiss an open card early from Supernotify, add a second generic delivery calling `herald.clear_card`:
 

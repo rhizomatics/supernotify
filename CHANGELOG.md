@@ -4,6 +4,14 @@
 
 [Camera Auto Notify](https://camera-autonotify.rhizomatics.org.uk/) automatic notifications from security cameras, so far supporting Frigate, OpenALPR and ANPR2MQTT. No blueprints, no automations, no YAML.
 
+# Unreleased
+
+## 🐛 Bug fixes
+### Notify Action
+- A notification with a tracker only skips duplicate detection where it replaces the last one: a card on a TV with Herald, HTML5, ntfy and persistent notifications. In v2.23.0 it did everywhere, so phones and speakers could be sent repeats
+  - The first alert with a new tracker is a duplicate if another has just said the same. Updates to one already showing, and clearing one, always go out
+  - Use `force_resend: true` to send every one everywhere. You need it with `mobile_push_notification_tag` for updates on a phone where only the numbers change
+
 # v2.23.0
 
 ## ✨ Enhancements

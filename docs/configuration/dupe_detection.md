@@ -63,7 +63,7 @@ Supernotify is reloaded, which includes changing any of its options.
 Set `force_resend: true` on the top level of the notification action data to override any dupe detection, just for
 that message. It can also be set in a delivery's `data`, to always send that delivery even when it's a duplicate.
 
-A notification with a [tracker](../usage/notifying.md#updating-the-last-notification) is never treated as a duplicate either, since it takes the place of the last one.
+A notification with a [tracker](../usage/notifying.md#updating-the-last-notification) isn't a duplicate where it takes the place of one already sent, such as a card on a TV, nor where it clears one. The first with a new tracker replaces nothing, so is a duplicate if another has just said the same. Trackers are remembered until Home Assistant restarts or Supernotify is reloaded, the last 1,000 of them. Phones, speakers and anything else that can't replace it are checked as usual, tracker or not.
 
 ## Outcome
 

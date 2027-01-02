@@ -177,7 +177,7 @@
                 },
                 "tracker_id": {
                     "name": "ID de rastreio",
-                    "description": "Escolhido por quem chama, para indicar de que notificação se trata. Outra com o mesmo rastreio é sempre enviada, e substitui a última onde for possível, como um cartão numa TV"
+                    "description": "Escolhido por quem chama, para indicar de que notificação se trata. Outra com o mesmo rastreio substitui a última onde for possível, como um cartão numa TV, e aí não é ignorada como duplicada"
                 },
                 "include_idle_devices": {
                     "name": "Incluir dispositivos inativos",

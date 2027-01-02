@@ -124,6 +124,16 @@ class GenericTransport(Transport):
     def supported_features(self) -> TransportFeature:
         return TransportFeature.MESSAGE | TransportFeature.TITLE
 
+    def replaces_tracked(self, delivery: Delivery) -> bool:
+        """Only Herald's cards, which `deliver()` gives an id from the tracker, other than in raw mode"""
+        if delivery.options.get(OPTION_RAW):
+            return False
+        domain: str = (delivery.action or "").partition(".")[0]
+        return (delivery.options.get(OPTION_GENERIC_DOMAIN_STYLE) or domain) == HERALD
+
+    def clears_tracked(self, delivery: Delivery) -> bool:
+        return self.replaces_tracked(delivery) and (delivery.action or "").endswith(".clear_card")
+
     def features_for(self, action: str | None, options: dict[str, Any]) -> TransportFeature:
         if options.get(OPTION_RAW):
             # everything is passed on, whatever the domain

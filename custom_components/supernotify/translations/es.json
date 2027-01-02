@@ -177,7 +177,7 @@
                 },
                 "tracker_id": {
                     "name": "ID de seguimiento",
-                    "description": "Elegido por quien llama, para indicar qué notificación es. Otra con el mismo seguimiento siempre se envía, y sustituye a la última donde sea posible, como una tarjeta en un televisor"
+                    "description": "Elegido por quien llama, para indicar qué notificación es. Otra con el mismo seguimiento sustituye a la última donde sea posible, como una tarjeta en un televisor, y allí no se omite como duplicada"
                 },
                 "include_idle_devices": {
                     "name": "Incluir dispositivos inactivos",

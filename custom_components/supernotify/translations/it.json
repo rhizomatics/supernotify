@@ -212,7 +212,7 @@
                 },
                 "tracker_id": {
                     "name": "ID di tracciamento",
-                    "description": "Scelto da chi chiama, per indicare di quale notifica si tratta. Un'altra con lo stesso tracciamento viene sempre inviata e sostituisce l'ultima dove la delivery lo permette, come una scheda su una TV"
+                    "description": "Scelto da chi chiama, per indicare di quale notifica si tratta. Un'altra con lo stesso tracciamento sostituisce l'ultima dove la delivery lo permette, come una scheda su una TV, e lì non viene scartata come duplicato"
                 },
                 "include_idle_devices": {
                     "name": "Includi i dispositivi inattivi",

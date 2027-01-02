@@ -177,7 +177,7 @@
                 },
                 "tracker_id": {
                     "name": "Identyfikator śledzenia",
-                    "description": "Wybrany przez wywołującego, aby wskazać, które to powiadomienie. Kolejne z tym samym identyfikatorem jest zawsze wysyłane i zastępuje ostatnie tam, gdzie to możliwe, np. kartę na telewizorze"
+                    "description": "Wybrany przez wywołującego, aby wskazać, które to powiadomienie. Kolejne z tym samym identyfikatorem zastępuje ostatnie tam, gdzie to możliwe, np. kartę na telewizorze, i nie jest tam pomijane jako duplikat"
                 },
                 "include_idle_devices": {
                     "name": "Uwzględnij nieaktywne urządzenia",

@@ -141,6 +141,10 @@ class CallRecord:
         return result
 
 
+# how many trackers are remembered, the least recently sent forgotten first
+TRACKED_MAX = 1000
+
+
 class DupeCheckable:
     id: str
     priority: str
@@ -148,6 +152,10 @@ class DupeCheckable:
     @abstractmethod
     def hash(self) -> int:
         raise NotImplementedError
+
+    def tracked(self) -> tuple[str, int, str] | None:
+        """What it would take the place of: its delivery, a hash of its targets, and its tracker, if it has one"""
+        return None
 
 
 class DupeChecker:
@@ -162,14 +170,26 @@ class DupeChecker:
         self.cache: dict[tuple[int, int], float] = {}
         # separate cache for dry runs, so a dry run never suppresses the live send that follows it
         self.dry_run_cache: dict[tuple[int, int], float] = {}
+        # trackers sent, and by dry runs, oldest first. Kept beyond the TTL, since what was sent may still be showing
+        self.tracked: dict[tuple[str, int, str], None] = {}
+        self.dry_run_tracked: dict[tuple[str, int, str], None] = {}
 
-    def check(self, dupe_candidate: DupeCheckable, dry_run: bool = False) -> bool:
+    def check(self, dupe_candidate: DupeCheckable, dry_run: bool = False, replaces: bool = False) -> bool:
         """Return True if the candidate is a dupe of one recorded within the TTL.
 
         A live send checks only the live cache. A dry run checks both caches, so it
         reports a dupe a live send would suppress.
+
+        Where it replaces the last with the same tracker, it's never a dupe once there is one,
+        which would be left out of date. The first for a tracker replaces nothing, so is checked.
         """
         if self.policy == ATTR_DUPE_POLICY_NONE:
+            return False
+        if (
+            replaces
+            and (tracked := dupe_candidate.tracked()) is not None
+            and (tracked in self.tracked or (dry_run and tracked in self.dry_run_tracked))
+        ):
             return False
         hashed: int = dupe_candidate.hash()
         ranked_priority: int = PRIORITY_VALUES.get(dupe_candidate.priority, 3)
@@ -194,6 +214,12 @@ class DupeChecker:
         while len(cache) >= self.size:
             del cache[next(iter(cache))]
         cache[key] = self.timer() + self.ttl
+        if (tracked := dupe_candidate.tracked()) is not None:
+            trackers = self.dry_run_tracked if dry_run else self.tracked
+            trackers.pop(tracked, None)
+            while len(trackers) >= TRACKED_MAX:
+                del trackers[next(iter(trackers))]
+            trackers[tracked] = None
 
     def _expire(self, cache: dict[tuple[int, int], float]) -> None:
         now: float = self.timer()

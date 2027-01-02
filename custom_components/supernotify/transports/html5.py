@@ -99,6 +99,7 @@ from custom_components.supernotify.target import TargetEntityCategory
 from custom_components.supernotify.transport import Transport
 
 if TYPE_CHECKING:
+    from custom_components.supernotify.delivery import Delivery
     from custom_components.supernotify.envelope import Envelope
     from custom_components.supernotify.hass_api import HomeAssistantAPI
 
@@ -137,6 +138,9 @@ class HTML5Transport(Transport):
             | TransportFeature.SNAPSHOT_IMAGE
             | TransportFeature.ACTIONS
         )
+
+    def replaces_tracked(self, delivery: Delivery) -> bool:
+        return True
 
     @property
     def default_config(self) -> TransportConfig:
