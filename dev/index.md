@@ -109,7 +109,6 @@ An alternative `supernotify.notify` action is now available that is much easier 
 
 ## Known Limitations
 
-- **Links** can be configured but not currently used.
 - YAML still required for Scenario, Action and additional custom Delivery
 - Versions of Home Assistant more than 6 major releases ( usually 6 months ) aren't tested against Supernotify
 - From version v2.22.0, Home Assistant 2026.8 is the oldest supported, since recipients' devices need the way it links devices
