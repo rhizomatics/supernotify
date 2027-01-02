@@ -146,6 +146,8 @@ These transports replace the last notification:
 
 The ID they're sent is made from the tracker, and isn't the same text. Set your own ID in `data` if something else needs to refer to it.
 
+Deliveries share the ID, so if two of them send one notification to the same TV, browser, topic or sidebar, only the later one is left.
+
 Each one is still a notification of its own, with its own entry in the archive. Scenarios, conditions and snoozes apply to it as usual, so can still stop it. Live activities use the same tracker fields, but are separate, so the two don't affect each other.
 
 A tracker isn't the same as `tracking`, which [checks that a notification arrived](../configuration/deliveries.md#tracking).

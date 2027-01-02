@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import logging
+import re
 import time
 from abc import abstractmethod
 from collections.abc import Callable, KeysView
@@ -208,12 +209,19 @@ class DupeChecker:
         return False
 
 
+# leaves room for the digest of a tracker_id within 64 characters
+SAFE_DEVICE_ID: re.Pattern[str] = re.compile(r"[A-Za-z0-9_-]{1,47}")
+
+
 def tracker_key(tracker_device_id: str | None, tracker_id: str | None) -> str:
     """What a tracked notification or live activity is known by
 
     Also a live activity's Companion App tag, which iOS takes only as letters, digits, - and _, up to 64 characters, and
     a Herald card's id, which is much the same. A device's id is already that, and the caller's id, free form, goes in as a digest. Each kind is
     kept apart: a device's is hex alone, with an id it's followed by `_`, and an id alone starts `id_`"""
+    if tracker_device_id and not SAFE_DEVICE_ID.fullmatch(tracker_device_id):
+        # not a device's id at all, such as its name, which would otherwise have the notification refused
+        tracker_device_id = f"device_{hashlib.sha256(tracker_device_id.encode()).hexdigest()[:16]}"
     if tracker_id is None:
         return str(tracker_device_id)
     digest = hashlib.sha256(tracker_id.encode()).hexdigest()[:16]
