@@ -10,7 +10,7 @@
 ### Telegram
 - A `URI` action, such as *View snapshot* from Camera AutoNotify, is now a button that opens its link. Before, tapping it did nothing. Telegram Bot can only do that for `https` addresses, so a button for any other link is left out
 ### Mobile Push
-- `high` priority notifications are sent to Android phones with the Companion App's `priority: high`, as `critical` ones already were, so a phone saving battery gets them straight away. Before, they could wait until the phone was next used. Set `mobile_push_critical_priority: normal` to go back
+- `high` priority notifications are sent to Android phones with the Companion App's `priority: high`, as `critical` ones already were, so a phone saving battery gets them straight away. Before, they could wait until the phone was next used. To go back for a notification, set `mobile_push_critical_priority: normal` in its data. Don't set it on the delivery, where it would hold back `critical` ones too
 
 # v2.22.2
 

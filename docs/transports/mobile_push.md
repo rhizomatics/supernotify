@@ -84,7 +84,7 @@ A `critical` notification goes to Android phones the way the
 `ttl: 0` and `priority: high`, so a phone saving battery gets it straight away, and the `alarm_stream` channel, so it sounds even with Do Not Disturb on or the phone on silent - the Android counterpart of iOS's
 `interruption-level: critical`.
 
-A `high` notification is also sent with `priority: high`, so that a phone saving battery gets it straight away, but with nothing else changed. It makes a sound only as the phone is set to.
+A `high` notification is also sent with `priority: high`, so that a phone saving battery gets it straight away, but with nothing else changed. It makes a sound only as the phone is set to. To leave it to wait, set `mobile_push_critical_priority: normal` in the data of that notification, not on the delivery, where it would hold back `critical` ones too.
 
 The companion app's own `channel` and `ttl`, when set in the data, are kept as they are, so a critical notification can still use a channel of its own (`mobile_push_critical_priority: normal` changes the `high` priority):
 

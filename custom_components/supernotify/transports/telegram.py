@@ -149,7 +149,11 @@ def _normalise_inline_keyboard(keyboard: Any) -> list[Any]:  # ruff: ignore[any-
     return out
 
 
-def _build_inline_keyboard(actions: list[Any], absolute: Callable[[str | None], str | None] | None = None) -> list[Any]:
+def _build_inline_keyboard(
+    actions: list[Any],
+    absolute: Callable[[str | None], str | None] | None = None,
+    left_out: list[dict[str, str]] | None = None,
+) -> list[Any]:
     """Convert SuperNotify actions to HA telegram_bot inline keyboard format.
 
     SuperNotify actions are dicts with keys "title" (button label)
@@ -159,7 +163,7 @@ def _build_inline_keyboard(actions: list[Any], absolute: Callable[[str | None], 
     Example shape: [[["OK", "/ack_ok"], ["Open HA", "/open"]]]
 
     The Companion App's `URI` action becomes a link button, a path made into a full URL by `absolute`.
-    telegram_bot only makes links of `https` URLs, so a button for any other is left out.
+    telegram_bot only makes links of `https` URLs, so a button for any other is left out, and added to `left_out`.
 
     Limits to max 5 buttons (single row) and 64-byte callback_data.
     """
@@ -192,6 +196,8 @@ def _build_inline_keyboard(actions: list[Any], absolute: Callable[[str | None], 
                 uri = absolute(uri) or ""
             if not uri.startswith("https://"):
                 _LOGGER.debug("SUPERNOTIFY telegram: %s left out, only https links can be buttons: %s", label, uri)
+                if left_out is not None:
+                    left_out.append({"title": str(label), "uri": uri})
                 continue
 
         if len(row) >= MAX_BUTTONS:
@@ -359,7 +365,10 @@ class TelegramTransport(Transport):
         if custom_keyboard:
             inline_keyboard = _normalise_inline_keyboard(custom_keyboard)
         else:
-            inline_keyboard = _build_inline_keyboard(envelope.buttons(), self.hass_api.abs_url)
+            left_out: list[dict[str, str]] = []
+            inline_keyboard = _build_inline_keyboard(envelope.buttons(), self.hass_api.abs_url, left_out)
+            if left_out and debug_trace:
+                debug_trace.record_delivery_artefact(envelope.delivery.name, "links_not_https", left_out)
 
         # Recipients: chat ids, and notify entities, which also tell HA which bot to use.
         # send_message/send_photo/send_document all accept the same keys.
