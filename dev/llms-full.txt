@@ -1458,6 +1458,50 @@ Notifications are checked for duplicates based on a selected policy. This can al
 
 See [Duplicate Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) for more information.
 
+## Updating the Last Notification
+
+Give a notification a tracker to say what it's about. The next one with the same tracker takes its place, so:
+
+- It replaces the last one, where the transport can do that
+- It's never skipped as a duplicate, however alike the two are. [Duplicate detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
+
+```yaml
+  - action: supernotify.notify
+    data:
+        title: Washer
+        message: Spin cycle (5 min remaining)
+        tracker_id: washer_cycle
+        delivery: persistent
+```
+
+Phones and speakers get every update
+
+Other transports send each one as another notification, so choose the deliveries for frequent updates. To replace them on phones, set `mobile_push_notification_tag` in `extra_data`, see [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md). For progress on a phone, a [live activity](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md) is better.
+
+Use either of these, or both, and the same each time:
+
+| Field               | Use                                                                                                                                                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tracker_id`        | Any text you choose, and keep unique                                                                                                                                                                                    |
+| `tracker_device_id` | The device it's about, such as an appliance, and not where it's sent. Add a `tracker_id` if there's more than one kind of notification about the device. It isn't checked, so a wrong one doesn't stop the notification |
+
+These transports replace the last notification:
+
+| Transport                                                                                       | How                                                                                          | To use your own ID |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------ |
+| [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#herald), for Herald | The card on the TV is updated, or cleared by a delivery calling `herald.clear_card`          | `id`               |
+| [HTML5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md)                | The browser's notification is updated, without alerting again unless `html5_renotify` is set | `html5_tag`        |
+| [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md)                  | The message is updated                                                                       | `ntfy_sequence_id` |
+| [Persistent](https://supernotify.rhizomatics.org.uk/latest/transports/persistent/index.md)      | The notification in the Home Assistant sidebar is updated                                    | `notification_id`  |
+
+The ID they're sent is made from the tracker, and isn't the same text. Set your own ID in `data` if something else needs to refer to it.
+
+Deliveries share the ID, so if two of them send one notification to the same TV, browser, topic or sidebar, only the later one is left.
+
+Each one is still a notification of its own, with its own entry in the archive. Scenarios, conditions and snoozes apply to it as usual, so can still stop it. Live activities use the same tracker fields, but are separate, so the two don't affect each other.
+
+A tracker isn't the same as `tracking`, which [checks that a notification arrived](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#tracking).
+
 ## Saying Where a Notification Came From
 
 Use `source` to say what sent a notification, and what it's about. It's optional, and most useful from an integration, blueprint or script that sends notifications on behalf of something else.
@@ -3163,6 +3207,8 @@ Recently sent messages are only remembered in memory, so they're forgotten when 
 ## Overriding
 
 Set `force_resend: true` on the top level of the notification action data to override any dupe detection, just for that message. It can also be set in a delivery's `data`, to always send that delivery even when it's a duplicate.
+
+A notification with a [tracker](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification) is never treated as a duplicate either, since it takes the place of the last one.
 
 ## Outcome
 
@@ -5744,7 +5790,7 @@ Several of these now have their own transports. `mqtt`, `ntfy` and `tts` are [de
 | rest_command                           | All of `data`                                                                                                                                                                                                                                                                                                                                                                        | Empty                                                                  |
 | notify_events                          | All [permitted](https://www.home-assistant.io/integrations/notify_events#message-optional-parameters) `data` elements                                                                                                                                                                                                                                                                | Empty                                                                  |
 | ntfy (`ntfy.publish`)                  | **[Deprecated](#deprecated-actions)**, use the [ntfy transport](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md). All [permitted](https://www.home-assistant.io/integrations/ntfy/#publish-notification) `data` elements. `snapshot_url` will be used for `attach` and `action_url` for `click`. A separate publish is made for each `email` or `call` target | `entity_id` map of `notify` domain targets (the ntfy topics), required |
-| herald                                 | `message` and `title` plus all `data` elements, and the camera as [live video](#herald) if switched on                                                                                                                                                                                                                                                                               | Empty, so set `entity_id` in `data`                                    |
+| herald                                 | `message` and `title` plus all `data` elements, an `id` from the notification's [tracker](#herald) if it has one, and the camera as [live video](#herald) if switched on                                                                                                                                                                                                             | Empty, so set `entity_id` in `data`                                    |
 | script (`turn_on` and `turn_off` only) | `variables` contains a mapping of `message`,`title` plus any `variables` items in `data`. Other `data` elements added in their own right                                                                                                                                                                                                                                             | `entity_id` map                                                        |
 | script (script name as action)         | `message` and `title` plus all `data` elements                                                                                                                                                                                                                                                                                                                                       | Empty                                                                  |
 | tts (`speak`)                          | **[Deprecated](#deprecated-actions)**, use the [tts transport](https://supernotify.rhizomatics.org.uk/latest/transports/tts/index.md). `message` plus all [permitted](https://www.home-assistant.io/integrations/tts/#action-speak) data elements. `media_player_entity_id` set from `media_player` targets, if not already in `data`                                                | `entity_id` map of `tts` targets                                       |
@@ -5941,6 +5987,11 @@ delivery:
 Alerts can be lost with Herald 0.15.6 or earlier
 
 These versions refuse the whole card, message included, if Home Assistant can't open the camera. That can happen with a camera that's switched off but not `unavailable`. Supernotify doesn't usually wait for the action to finish, so it still counts the card as delivered. Use a later version of Herald once there is one. Until then, give the delivery a [`fallback`](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#fallback-for-one-delivery), so Supernotify waits, and uses the other delivery if the card is refused.
+
+A notification with a [`tracker_id` or `tracker_device_id`](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification) updates the last card with the same tracker, rather than adding another. This works with or without `live_video`.
+
+- To clear the card, use a delivery that calls `herald.clear_card`, with the same tracker
+- The card's `id` is made from the tracker, and isn't the same text. Set an `id` in the `data` instead if anything outside Supernotify has to refer to the card, such as an automation calling Herald itself
 
 See the [Herald recipe](https://supernotify.rhizomatics.org.uk/latest/recipes/herald_tv/index.md) for a doorbell, and for cards that are updated or cleared.
 
@@ -6194,7 +6245,7 @@ delivery:
 ## HTML5 Data Keys
 
 - `html5_urgency` — `low` | `normal` | `high` (default mapped from priority)
-- `html5_tag` — notifications sharing a tag replace each other
+- `html5_tag` — notifications sharing a tag replace each other. Without one, it's made from the notification's [tracker](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification), if it has one, so an update replaces the last one silently unless `html5_renotify` is set
 - `html5_actions` — list of `{action, title, icon}` buttons
 - `html5_attach_image` — camera snapshot as `image` URL (default `true`, `false` to switch it off)
 - `html5_icon`, `html5_badge` — icon / badge URLs
@@ -7010,20 +7061,20 @@ A delivery with neither is skipped.
 
 All are optional, and only the fields `ntfy.publish` accepts are passed on: its schema rejects anything else, so `data` meant for other deliveries, like Mobile Push's `clickAction`, is dropped.
 
-| Key                 | Type         | Default                   | Description                                                                                                          |
-| ------------------- | ------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `ntfy_device_id`    | `str`        | —                         | Device id of an ntfy topic, used when no ntfy `notify` entity is targeted                                            |
-| `ntfy_priority`     | `int` 1–5    | from priority             | Override the priority (5=urgent, 1=min); anything else is ignored                                                    |
-| `ntfy_tags`         | `list[str]`  | —                         | Tags, shown as emoji where they match an [ntfy shortcode](https://docs.ntfy.sh/emojis/), e.g. `["warning", "house"]` |
-| `ntfy_click`        | `str` (URL)  | notification action `uri` | URL opened when the notification is tapped                                                                           |
-| `ntfy_attach_image` | `bool`       | `true`                    | Attach the notification's image, `false` to switch it off                                                            |
-| `ntfy_filename`     | `str`        | `snapshot.jpg`            | Filename for the attachment                                                                                          |
-| `ntfy_icon`         | `str` (URL)  | —                         | JPEG or PNG icon URL                                                                                                 |
-| `ntfy_markdown`     | `bool`       | `false`                   | Render the message as Markdown                                                                                       |
-| `ntfy_delay`        | `str`        | —                         | Delay delivery: `"10m"`, `"1h30m"`, `"45s"` or `"HH:MM"`, between 10 seconds and 3 days                              |
-| `ntfy_sequence_id`  | `str`        | —                         | Id that a later notification with the same id updates                                                                |
-| `ntfy_email`        | `str`        | —                         | Also forward to this e-mail address                                                                                  |
-| `ntfy_actions`      | `list[dict]` | —                         | Up to 3 action buttons, see below                                                                                    |
+| Key                 | Type         | Default                                                                                                                   | Description                                                                                                          |
+| ------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `ntfy_device_id`    | `str`        | —                                                                                                                         | Device id of an ntfy topic, used when no ntfy `notify` entity is targeted                                            |
+| `ntfy_priority`     | `int` 1–5    | from priority                                                                                                             | Override the priority (5=urgent, 1=min); anything else is ignored                                                    |
+| `ntfy_tags`         | `list[str]`  | —                                                                                                                         | Tags, shown as emoji where they match an [ntfy shortcode](https://docs.ntfy.sh/emojis/), e.g. `["warning", "house"]` |
+| `ntfy_click`        | `str` (URL)  | notification action `uri`                                                                                                 | URL opened when the notification is tapped                                                                           |
+| `ntfy_attach_image` | `bool`       | `true`                                                                                                                    | Attach the notification's image, `false` to switch it off                                                            |
+| `ntfy_filename`     | `str`        | `snapshot.jpg`                                                                                                            | Filename for the attachment                                                                                          |
+| `ntfy_icon`         | `str` (URL)  | —                                                                                                                         | JPEG or PNG icon URL                                                                                                 |
+| `ntfy_markdown`     | `bool`       | `false`                                                                                                                   | Render the message as Markdown                                                                                       |
+| `ntfy_delay`        | `str`        | —                                                                                                                         | Delay delivery: `"10m"`, `"1h30m"`, `"45s"` or `"HH:MM"`, between 10 seconds and 3 days                              |
+| `ntfy_sequence_id`  | `str`        | from the [tracker](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification), if any | Id that a later notification with the same id updates                                                                |
+| `ntfy_email`        | `str`        | —                                                                                                                         | Also forward to this e-mail address                                                                                  |
+| `ntfy_actions`      | `list[dict]` | —                                                                                                                         | Up to 3 action buttons, see below                                                                                    |
 
 The image is the `snapshot_url` in `media`, or else grabbed from its camera. Either way, it's sent as a URL, so ntfy must be able to reach Home Assistant's media folder.
 
@@ -7101,7 +7152,7 @@ Place a notification on Home Assistant application screen.
 
 The `title` and `message` are shown as they are, with no other `data`, and no target.
 
-Pass a `notification_id` in the action's `extra_data`, or fixed in the delivery's `data`. A later notification with the same ID replaces the earlier one, rather than adding another, and without an ID a new notification is always added.
+Pass a `notification_id` in the action's `extra_data`, or fixed in the delivery's `data`. A later notification with the same ID replaces the earlier one, rather than adding another, and without an ID or a tracker a new notification is always added. A [`tracker_id` or `tracker_device_id`](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification) on the notification replaces the earlier one too. The ID is then made from the tracker and isn't the same text, so set a `notification_id` if an automation needs to dismiss it.
 
 Unlike other discovered transports, the `persistent` delivery isn't selected by default, since a popup for every notification would be intrusive. Name it in `delivery`, or set `inclusion` to include it.
 
@@ -8814,7 +8865,7 @@ Passing `id: front_door` means a second ring updates the open camera card in pla
 
 ### Replaceable Appliance Alerts and Auto-Clear
 
-For long-running appliances (washing machine, dishwasher, dryer), reuse a fixed `id` under `herald_living_room` so status updates replace the previous TV card:
+For long-running appliances (washing machine, dishwasher, dryer), give each update the same `tracker_id`, so it replaces the previous TV card:
 
 Appliance Update Card
 
@@ -8823,17 +8874,11 @@ action: supernotify.notify
 data:
   title: Washer
   message: Spin cycle (5 min remaining)
-  force_resend: true
-  delivery_selection: explicit
-  delivery:
-    herald_living_room:
-      data:
-        id: washer_cycle
+  tracker_id: washer_cycle
+  delivery: herald_living_room
 ```
 
-`force_resend` is needed because [duplicate detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) ignores numbers, so "4 min remaining" soon after "5 min remaining" would be skipped as a repeat.
-
-With `delivery_selection: explicit` only the TV is sent the update. Without it, default deliveries such as `mobile_push` are used as well, see [Controlling Delivery Selection](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#controlling-delivery-selection).
+Updates with a tracker are always sent, even where only the minutes have changed, see [Updating the Last Notification](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification). Naming the delivery sends the update only to the TV.
 
 If you want a persistent corner status chip with a live countdown while a cycle runs, pair that with `herald.set_chip` and clear it with `herald.clear_chip` when the door opens. To dismiss an open card early from Supernotify, add a second generic delivery calling `herald.clear_card`:
 
@@ -8848,7 +8893,7 @@ delivery:
       entity_id: notify.living_room_tv
 ```
 
-Then call it with the `id` of the card to clear:
+Then call it with the `tracker_id` of the card to clear:
 
 Clear the Washer Card
 
@@ -8856,15 +8901,14 @@ Clear the Washer Card
 action: supernotify.notify
 data:
   message: Clear washer card
-  force_resend: true
+  tracker_id: washer_cycle
   delivery_selection: fixed
-  delivery:
-    herald_clear_living_room:
-      data:
-        id: washer_cycle
+  delivery: herald_clear_living_room
 ```
 
 Supernotify always needs a `message`, though it isn't shown here. `delivery_selection: fixed` keeps it from being sent to phones, or anywhere else.
+
+Use the tracker for both the update and the clear. The card's own `id` is made from it, so `id: washer_cycle` won't find the card. To call Herald directly, set an `id` in the `data` of both instead.
 
 ### Quiet TV Alerts Only When Someone Is Watching
 
@@ -8894,7 +8938,7 @@ delivery:
 
 ## Notes for AutoNotify (Camera and Appliance Packages)
 
-- **Appliance AutoNotify:** Choose the `herald_living_room` delivery, or the TV's notify entity as a target, in the appliance's settings. Each update is a new card, since there's no Herald `id` to replace the last one, and live progress updates only go to phones.
+- **Appliance AutoNotify:** Choose the `herald_living_room` delivery, or the TV's notify entity as a target, in the appliance's settings. Each update is a new card, since Appliance AutoNotify doesn't send a tracker yet. Once it does, replacing the card will need the `herald_living_room` delivery rather than the notify entity. Live progress updates only go to phones.
 - **Camera AutoNotify:** The TV shows the text of the alert. For live video too, switch on the `live_video` feature, in a delivery of its own if other alerts should stay as text, and choose that delivery in Camera AutoNotify's settings:
 
 Live Video for Camera AutoNotify

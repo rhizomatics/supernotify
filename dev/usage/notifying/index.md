@@ -106,6 +106,50 @@ Notifications are checked for duplicates based on a selected policy. This can al
 
 See [Duplicate Configuration](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) for more information.
 
+## Updating the Last Notification
+
+Give a notification a tracker to say what it's about. The next one with the same tracker takes its place, so:
+
+- It replaces the last one, where the transport can do that
+- It's never skipped as a duplicate, however alike the two are. [Duplicate detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/index.md) ignores numbers, so would otherwise skip "4 min remaining" soon after "5 min remaining"
+
+```yaml
+  - action: supernotify.notify
+    data:
+        title: Washer
+        message: Spin cycle (5 min remaining)
+        tracker_id: washer_cycle
+        delivery: persistent
+```
+
+Phones and speakers get every update
+
+Other transports send each one as another notification, so choose the deliveries for frequent updates. To replace them on phones, set `mobile_push_notification_tag` in `extra_data`, see [Mobile Push](https://supernotify.rhizomatics.org.uk/latest/transports/mobile_push/index.md). For progress on a phone, a [live activity](https://supernotify.rhizomatics.org.uk/latest/usage/live_activities/index.md) is better.
+
+Use either of these, or both, and the same each time:
+
+| Field               | Use                                                                                                                                                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tracker_id`        | Any text you choose, and keep unique                                                                                                                                                                                    |
+| `tracker_device_id` | The device it's about, such as an appliance, and not where it's sent. Add a `tracker_id` if there's more than one kind of notification about the device. It isn't checked, so a wrong one doesn't stop the notification |
+
+These transports replace the last notification:
+
+| Transport                                                                                       | How                                                                                          | To use your own ID |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------ |
+| [Generic](https://supernotify.rhizomatics.org.uk/latest/transports/generic/#herald), for Herald | The card on the TV is updated, or cleared by a delivery calling `herald.clear_card`          | `id`               |
+| [HTML5](https://supernotify.rhizomatics.org.uk/latest/transports/html5/index.md)                | The browser's notification is updated, without alerting again unless `html5_renotify` is set | `html5_tag`        |
+| [ntfy](https://supernotify.rhizomatics.org.uk/latest/transports/ntfy/index.md)                  | The message is updated                                                                       | `ntfy_sequence_id` |
+| [Persistent](https://supernotify.rhizomatics.org.uk/latest/transports/persistent/index.md)      | The notification in the Home Assistant sidebar is updated                                    | `notification_id`  |
+
+The ID they're sent is made from the tracker, and isn't the same text. Set your own ID in `data` if something else needs to refer to it.
+
+Deliveries share the ID, so if two of them send one notification to the same TV, browser, topic or sidebar, only the later one is left.
+
+Each one is still a notification of its own, with its own entry in the archive. Scenarios, conditions and snoozes apply to it as usual, so can still stop it. Live activities use the same tracker fields, but are separate, so the two don't affect each other.
+
+A tracker isn't the same as `tracking`, which [checks that a notification arrived](https://supernotify.rhizomatics.org.uk/latest/configuration/deliveries/#tracking).
+
 ## Saying Where a Notification Came From
 
 Use `source` to say what sent a notification, and what it's about. It's optional, and most useful from an integration, blueprint or script that sends notifications on behalf of something else.

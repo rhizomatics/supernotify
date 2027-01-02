@@ -10,7 +10,7 @@ Place a notification on Home Assistant application screen.
 
 The `title` and `message` are shown as they are, with no other `data`, and no target.
 
-Pass a `notification_id` in the action's `extra_data`, or fixed in the delivery's `data`. A later notification with the same ID replaces the earlier one, rather than adding another, and without an ID a new notification is always added.
+Pass a `notification_id` in the action's `extra_data`, or fixed in the delivery's `data`. A later notification with the same ID replaces the earlier one, rather than adding another, and without an ID or a tracker a new notification is always added. A [`tracker_id` or `tracker_device_id`](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#updating-the-last-notification) on the notification replaces the earlier one too. The ID is then made from the tracker and isn't the same text, so set a `notification_id` if an automation needs to dismiss it.
 
 Unlike other discovered transports, the `persistent` delivery isn't selected by default, since a popup for every notification would be intrusive. Name it in `delivery`, or set `inclusion` to include it.
 

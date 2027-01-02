@@ -440,6 +440,14 @@
       "type": "boolean",
       "default": false
     },
+    "tracker_device_id": {
+      "type": "string",
+      "nullable": true
+    },
+    "tracker_id": {
+      "type": "string",
+      "nullable": true
+    },
     "include_idle_devices": {
       "type": "boolean",
       "default": false
