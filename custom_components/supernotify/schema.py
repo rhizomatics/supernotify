@@ -11,7 +11,6 @@ from homeassistant.const import (
     CONF_CONDITION,
     CONF_CONDITIONS,
     CONF_DEBUG,
-    CONF_DESCRIPTION,
     CONF_DEVICE_ID,
     CONF_DEVICES,
     CONF_EMAIL,
@@ -19,9 +18,7 @@ from homeassistant.const import (
     CONF_EXCLUDE,
     CONF_HOST,
     CONF_ICON,
-    CONF_ID,
     CONF_INCLUDE,
-    CONF_NAME,
     CONF_PASSWORD,
     CONF_PORT,
     CONF_TARGET,
@@ -341,13 +338,6 @@ DELIVERY_CUSTOMIZE_SCHEMA = vol.All(
         },
     ),
 )
-LINK_SCHEMA = vol.Schema({
-    vol.Required(CONF_URL): cv.url,
-    vol.Required(CONF_DESCRIPTION): cv.string,
-    vol.Optional(CONF_ID): cv.string,
-    vol.Optional(CONF_ICON): cv.icon,
-    vol.Optional(CONF_NAME): cv.string,
-})
 
 # global scenario control options and defaults, advanced config, YAML only
 SCENARIO_CONTROL_SCHEMA = vol.Schema({
