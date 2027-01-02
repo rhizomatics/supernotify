@@ -941,6 +941,11 @@
         <changefreq>daily</changefreq>
     </url>
     <url>
+        <loc>https://supernotify.rhizomatics.org.uk/latest/recipes/herald_tv/</loc>
+        <lastmod>2027-01-02</lastmod>
+        <changefreq>daily</changefreq>
+    </url>
+    <url>
         <loc>https://supernotify.rhizomatics.org.uk/latest/recipes/home_alone/</loc>
         <lastmod>2027-01-02</lastmod>
         <changefreq>daily</changefreq>
